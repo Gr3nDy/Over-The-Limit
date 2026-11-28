@@ -1,7 +1,10 @@
 package otl.client;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.InputStreamReader;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -60,23 +63,28 @@ public class UtilitySettingsProfileTest {
         Field field=UtilitySettings.class.getDeclaredField("DEFAULTS");field.setAccessible(true);
         JsonObject defaults=(JsonObject)field.get(null);
         assertEquals("Default",defaults.get("profile").getAsString());
-        assertFalse(defaults.get("minimap").getAsBoolean());
+        assertTrue(defaults.get("minimap").getAsBoolean());
         assertEquals(100,defaults.get("minimap_size").getAsInt());
         assertTrue(defaults.get("minimap_border").getAsBoolean());
-        assertEquals(0,defaults.getAsJsonObject("hud_positions").entrySet().size());
+        assertEquals(8,defaults.getAsJsonObject("hud_positions").entrySet().size());
         assertFalse(defaults.has("map_favorites"));
         assertFalse(defaults.has("selected_channels"));
         assertFalse(defaults.has("dev_hosts"));
         assertEquals(25,defaults.get("minimap_opacity").getAsInt());
-        assertEquals(25,defaults.get("kill_background_opacity").getAsInt());
+        assertEquals(0,defaults.get("kill_background_opacity").getAsInt());
         assertEquals(100,defaults.get("chat_background_opacity").getAsInt());
         assertTrue(defaults.get("chat_scrollbar").getAsBoolean());
         // Every Team Bar option is per profile, including the display mode.
         assertFalse(defaults.get("team_bar_numbers").getAsBoolean());
         assertEquals(10,defaults.get("team_bar_players").getAsInt());
-        assertEquals(150,defaults.get("team_bar_size").getAsInt());
+        assertEquals(90,defaults.get("team_bar_size").getAsInt());
         assertEquals(50,defaults.get("team_bar_dead_opacity").getAsInt());
         assertTrue(defaults.get("team_bar_objectives").getAsBoolean());
         assertEquals("Default",defaults.get("profile").getAsString());
+    }
+    @Test public void shippedDefaultProfileMatchesRequestedJson()throws Exception{
+        JsonObject expected=new JsonParser().parse(new InputStreamReader(
+            getClass().getResourceAsStream("/default-profile.json"),StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals(expected,UtilitySettings.DEFAULTS);
     }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.9.7
+
+- Updated the shipped Default profile to the new HUD layout, module switches and PGM setting choices.
+- Existing profiles and saved settings are left untouched.
+
 ## v0.9.6
 
 - Fixed the crash when holding Tab on a Touchdown map: the Touchdown card now yields to the player list.

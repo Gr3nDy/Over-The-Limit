@@ -1369,7 +1369,7 @@ public final class OtlSmoke {
                 OtlModule minimapModule=module("minimap");
                 UtilitySettings.minimap=true;UtilitySettings.minimapSize=125;UtilitySettings.minimapOpacity=75;
                 minimapModule.reset();
-                require(UtilitySettings.minimapSize==100&&UtilitySettings.minimapOpacity==25&&!UtilitySettings.minimap,"Card reset did not restore module defaults");
+                require(UtilitySettings.minimapSize==100&&UtilitySettings.minimapOpacity==25&&UtilitySettings.minimap,"Card reset did not restore module defaults");
                 modules.initGui();int mx=ReflectionHelper.getPrivateValue(ModulesScreen.class,modules,"x"),mw=ReflectionHelper.getPrivateValue(ModulesScreen.class,modules,"w"),my=ReflectionHelper.getPrivateValue(ModulesScreen.class,modules,"y");
                 modules.mouseClicked(mx+mw-14,my+14,0);require(mc.currentScreen==editor,"Modules did not return to editor");
                 mc.displayGuiScreen(new ModulesScreen(editor));

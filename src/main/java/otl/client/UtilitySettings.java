@@ -14,19 +14,19 @@ public final class UtilitySettings {
     static String profile="Default";
     public static boolean chat=true, counts=true, otherFaces=true, showTabChat=true, mapPreview=true;
     /** Keep the channel strip off the HUD and draw it only while the chat is open. */
-    public static boolean tabChatTypingOnly=false;
+    public static boolean tabChatTypingOnly=true;
     static boolean previewOnCommand=true;
     static boolean largeMapPreview=false;
-    public static boolean leftHand=false;
+    public static boolean leftHand=true;
     public static boolean bowOptimizer=true;
-    static boolean bowOptimization=true,bowAccuracy=false;
-    static boolean bowArrowTrail=true,bowHideArrowParticles=true;
+    static boolean bowOptimization=false,bowAccuracy=true;
+    static boolean bowArrowTrail=false,bowHideArrowParticles=false;
     static boolean bowAccuracyPrefix=true;
-    static BowAccuracy.Mode bowAccuracyMode=BowAccuracy.Mode.ALWAYS;
+    static BowAccuracy.Mode bowAccuracyMode=BowAccuracy.Mode.HOLDING_BOW;
     static boolean bowAccuracyAnimate=true;
     static int bowAccuracyOpacity=25,bowAccuracyDecimals=2,bowAccuracySize=100;
     static int bowAccuracyFadeIn=0,bowAccuracyFadeOut=50;
-    public static boolean minimap=false;
+    public static boolean minimap=true;
     static boolean minimapStatic=false,minimapCutaway=true,minimapBorder=true;
     static boolean minimapHideUnavailable=false;
     static boolean minimapRotate=true,minimapCardinals=true,minimapCoordinates=true;
@@ -36,8 +36,8 @@ public final class UtilitySettings {
     public static int minimapHeadSize=125;
     static boolean bowHitSound=false,bowKillSound=false,bowHitMarker=true;
     static int bowHitMarkerSize=100;
-    static boolean mainHandLeft=false;
-    static LeftHand.Type handType=LeftHand.Type.ALL;
+    static boolean mainHandLeft=true;
+    static LeftHand.Type handType=LeftHand.Type.BLOCKS;
     static int tabChatPosition=0;
     static String tabPositionLabel(){
         return new String[]{"Bottom Left","Bottom Right","Top Left","Top Right"}[Math.max(0,Math.min(3,tabChatPosition))];
@@ -50,15 +50,15 @@ public final class UtilitySettings {
     /** Show other OTL players' boards, and share your own, over the OTL Supabase project. */
     public static boolean boardShare=true;
     /** Top-centre team bar: heads per team with the match timer in the middle. */
-    public static boolean teamBar=true;
+    public static boolean teamBar=false;
     /** Heads per side (1-75) and the bar's scale; below 10 heads they stay full size. */
-    public static int teamBarPlayers=10,teamBarSize=150,teamBarDeadOpacity=50;
+    public static int teamBarPlayers=10,teamBarSize=90,teamBarDeadOpacity=50;
     public static int teamBarBackgroundOpacity=25,teamBarOutlineOpacity=25;
     public static boolean teamBarHideBoss=false;
     public static boolean teamBarHideVanillaBossHealth=false;
-    public static boolean teamBarHideOnTab=false;
+    public static boolean teamBarHideOnTab=true;
     /** Hide the vanilla sidebar, which repeats the clock and objectives the bar already shows. */
-    public static boolean teamBarHideScoreboard=false;
+    public static boolean teamBarHideScoreboard=true;
     /** Draw each head as a rounded tile instead of a square one. */
     public static boolean teamBarRoundedHeads=false;
     /** Show each team's alive count instead of its heads. The one display switch. */
@@ -73,13 +73,13 @@ public final class UtilitySettings {
     public static boolean teamBarObjectives=true;
     public static boolean teamBarControlPoints=true;
     /** Line above the clock: 0 off, 1 the map name, 2 the gamemode from the sidebar title. */
-    public static int teamBarHeader=0;
+    public static int teamBarHeader=1;
     public static boolean killFeed=true,hideKillChat=true;
-    static KillFeedRules.HeadMode killFeedHeads=KillFeedRules.HeadMode.ONLY_ME;
+    static KillFeedRules.HeadMode killFeedHeads=KillFeedRules.HeadMode.ALL;
     static KillFeedRules.FilterMode killFeedFilter=KillFeedRules.FilterMode.ALL;
-    static int killFeedSize=96,killBorderOpacity=100,killBorderColor=0xFFBD45,deathBorderColor=0xFF5555,assistBorderColor=0x55FFFF;
-    static int killBackgroundOpacity=25,tabHudSize=100;
-    static boolean killFeedSlide=false;
+    static int killFeedSize=79,killBorderOpacity=100,killBorderColor=0xFFBD45,deathBorderColor=0xFF5555,assistBorderColor=0x55FFFF;
+    static int killBackgroundOpacity=0,tabHudSize=100;
+    static boolean killFeedSlide=true;
     public static boolean killConfirm=false;
     static boolean killConfirmSounds=false;
     static boolean totalExpKills=false;
@@ -98,7 +98,7 @@ public final class UtilitySettings {
         for(String part:path.split("/"))if(part.equals(".")||part.equals(".."))return null;
         return path;
     }
-    public static boolean rememberDrafts=false, unlimitedHistory=true, cycleTabs=true, bubbles=true, bubbleTeamAndChat=true, regionOverlay=false, customVotebook=true;
+    public static boolean rememberDrafts=false, unlimitedHistory=true, cycleTabs=true, bubbles=true, bubbleTeamAndChat=true, regionOverlay=false, customVotebook=false;
     /** Touchdown maps: a 3D football item and floating footballs instead of the flag banners. */
     public static boolean touchdown=true;
     public static boolean touchdownFootball3d=true, touchdownHideBallParticles=true;
@@ -112,9 +112,9 @@ public final class UtilitySettings {
     /** Auto GG while watching as an observer; off keeps a spectator quiet. */
     static boolean autoGgObserver=true;
     /** Milliseconds to wait before saying gg; 0 says it on the next tick. */
-    static int autoGgDelay=5000;
+    static int autoGgDelay=3600;
     /** Spread the wait anywhere up to the delay instead of always using exactly it. */
-    static boolean autoGgRandom=true;
+    static boolean autoGgRandom=false;
     public static boolean regionHud=false;
     public static boolean regionBuildable=false;
     static boolean regionHudPrefix=true;
@@ -439,6 +439,18 @@ public final class UtilitySettings {
         byte[] data=new GsonBuilder().setPrettyPrinting().create().toJson(j).getBytes(StandardCharsets.UTF_8);
         if(Files.isRegularFile(file)&&Arrays.equals(Files.readAllBytes(file),data))return;
         AtomicFiles.write(file,data);
+    }
+    static {
+        hudPositions.put(HudLayout.TEAM_BAR,new HudLayout.Position(.5,0.013779527559055118));
+        hudPositions.put(HudLayout.KILLS,new HudLayout.Position(1,0));
+        hudPositions.put(HudLayout.TABS,new HudLayout.Position(0,1));
+        hudPositions.put(HudLayout.MINIMAP,new HudLayout.Position(0,0));
+        hudPositions.put(HudLayout.CARD,new HudLayout.Position(1,.5));
+        hudPositions.put(HudLayout.CONFIRM,new HudLayout.Position(0.6882430647291942,0.45491803278688525));
+        hudPositions.put(HudLayout.REGION,new HudLayout.Position(1,0.5865384615384616));
+        hudPositions.put(HudLayout.BOW,new HudLayout.Position(0,0.341747572815534));
+        pgmSettings.put("chat",1);
+        pgmSettings.put("death",0);
     }
     /** Captured before any load, so a new profile always starts from factory settings. */
     static final JsonObject DEFAULTS=profileSnapshot();
