@@ -12,31 +12,36 @@ public class VoteBookAutoVoteTest {
         return card;
     }
 
-    @Test public void favoritesAndRandomAreIndependentPicks(){
+    @Test public void favoritesStillVoteAllAndRandomAddsExactlyOne(){
         boolean favoritesBefore=UtilitySettings.autoVoteFavorites,randomBefore=UtilitySettings.autoVoteRandom;
         Set<String> favoritesBeforeSet=new LinkedHashSet<>(UtilitySettings.mapFavorites);
         try{
             VoteBook.Book book=new VoteBook.Book();
-            VoteBook.Card allure=card("Allure"),other=card("Cherry City");
-            book.cards.add(allure);book.cards.add(other);
+            VoteBook.Card allure=card("Allure"),cherry=card("Cherry City"),third=card("Third Map"),fourth=card("Fourth Map");
+            book.cards.add(allure);book.cards.add(cherry);book.cards.add(third);book.cards.add(fourth);
             UtilitySettings.mapFavorites.clear();
             UtilitySettings.mapFavorites.add("CommunityMaps/master/ctw/allure");
+            UtilitySettings.mapFavorites.add("CommunityMaps/master/ctf/cherry_city");
+
             UtilitySettings.autoVoteFavorites=true;UtilitySettings.autoVoteRandom=true;
             List<VoteBook.Card> picks=VoteBook.autoVoteCards(book);
-            assertEquals(2,picks.size());assertTrue(picks.contains(allure));assertTrue(picks.contains(other));
+            assertEquals(3,picks.size());
+            assertTrue(picks.contains(allure));assertTrue(picks.contains(cherry));
+            int extras=0;
+            for(VoteBook.Card pick:picks)if(pick==third||pick==fourth)extras++;
+            assertEquals(1,extras);
 
             UtilitySettings.autoVoteRandom=false;
-            picks=VoteBook.autoVoteCards(book);
-            assertEquals(Collections.singletonList(allure),picks);
+            assertEquals(new HashSet<>(Arrays.asList(allure,cherry)),new HashSet<>(VoteBook.autoVoteCards(book)));
 
             UtilitySettings.autoVoteFavorites=false;UtilitySettings.autoVoteRandom=true;
             picks=VoteBook.autoVoteCards(book);
-            assertEquals(1,picks.size());assertTrue(picks.get(0)==allure||picks.get(0)==other);
+            assertEquals(1,picks.size());
 
             UtilitySettings.autoVoteFavorites=true;
-            UtilitySettings.mapFavorites.add("CommunityMaps/master/ctw/cherry_city");
-            picks=VoteBook.autoVoteCards(book);
-            assertEquals(2,picks.size()); // no duplicate random pick when every card is a favorite
+            VoteBook.Book allFavorites=new VoteBook.Book();
+            allFavorites.cards.add(allure);allFavorites.cards.add(cherry);
+            assertEquals(2,VoteBook.autoVoteCards(allFavorites).size());
 
             UtilitySettings.autoVoteFavorites=false;UtilitySettings.autoVoteRandom=false;
             assertTrue(VoteBook.autoVoteCards(book).isEmpty());

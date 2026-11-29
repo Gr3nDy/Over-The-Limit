@@ -517,6 +517,10 @@ public final class OtlSmoke {
     void checkAccuracy(Minecraft mc){
         require(accuracyPacketFailure==null,"Accuracy observer threw: "+accuracyPacketFailure);
         require(BowAccuracy.INSTANCE.stats.hits==1&&BowAccuracy.INSTANCE.stats.percentage(2).equals("33.33%"),"Server arrow-hit confirmation did not update live accuracy");
+        MapPreview.noteMapCommand();
+        BowAccuracy.INSTANCE.chat(new net.minecraftforge.client.event.ClientChatReceivedEvent((byte)0,new net.minecraft.util.ChatComponentText("Playing Allure by Author")));
+        require(BowAccuracy.INSTANCE.stats.shots==3&&BowAccuracy.INSTANCE.stats.hits==1,"/map reply reset live accuracy to a fresh 100%");
+        MapPreview.INSTANCE.commandReply("Playing Allure by Author");
         require(accuracySounds.replaced&&accuracySounds.markerColor==0xFFFFFFFF,"Native hit packet did not forward to sound replacement/white marker");
         require(BowAccuracy.INSTANCE.display.alpha(System.nanoTime(),BowAccuracy.Mode.ON_HIT)>0,"Confirmed hit did not reveal On Hit HUD");
         HudEditor editor=new HudEditor();mc.displayGuiScreen(editor);
@@ -3412,6 +3416,11 @@ public final class OtlSmoke {
                 // The screen was displayed on the previous state, so this captures a real frame.
                 ScreenShotHelper.saveScreenshot(mc.mcDataDir,"otl-modules-new.png",mc.displayWidth,mc.displayHeight,mc.getFramebuffer());
                 ModulesScreen browser=(ModulesScreen)mc.currentScreen;
+                int moduleY=ReflectionHelper.getPrivateValue(ModulesScreen.class,browser,"y");
+                require(ModulesScreen.serviceTop(moduleY)==moduleY+12,"Online status was not pinned to the module header");
+                require(net.minecraftforge.client.ClientCommandHandler.instance.getCommands().get("otl")==Otl.VERSION_COMMAND,
+                    "/otl version command was not registered");
+                require(Otl.VERSION_COMMAND.getRequiredPermissionLevel()==0,"/otl required permission instead of always working");
                 browser.keyTyped('b',org.lwjgl.input.Keyboard.KEY_B);
                 browser.keyTyped('o',org.lwjgl.input.Keyboard.KEY_O);
                 browser.keyTyped('w',org.lwjgl.input.Keyboard.KEY_W);

@@ -266,18 +266,18 @@ final class ModulesScreen extends GuiScreen {
         return tip;
     }
     static int serviceLeft(int searchLeft,int labelWidth){return searchLeft-8-10-labelWidth;}
+    /** The status stays in the header with the search box, never on the profile rail. */
+    static int serviceTop(int y){return y+12;}
 
     private void drawService(int mx,int my){
         String label=serviceLabel();
         int labelWidth=fontRendererObj.getStringWidth(label);
-        int left=serviceLeft(search.xPosition-17,labelWidth);
-        boolean compact=left<bodyX()+159;
-        int top=y+12;
-        if(compact){left=x+SIDE-16;top=y+46;}
+        int left=Math.max(bodyX()+120,serviceLeft(search.xPosition-17,labelWidth));
+        int top=serviceTop(y);
         int status=OtlService.status();
-        boolean hover=BedrockUi.hit(mx,my,left-3,top-4,compact?12:labelWidth+16,15);
+        boolean hover=BedrockUi.hit(mx,my,left-3,top-4,labelWidth+16,15);
         BedrockUi.rounded(left,top,6,6,2,OtlService.statusColour(status));
-        if(!compact)drawString(fontRendererObj,label,left+10,top-1,
+        drawString(fontRendererObj,label,left+10,top-1,
             status==OtlService.ONLINE||hover?BedrockUi.TEXT:BedrockUi.DIM);
         if(hover)drawHoveringText(serviceTip(),mx,my);
     }

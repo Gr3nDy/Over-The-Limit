@@ -234,10 +234,18 @@ final class MapPreview {
     static void noteMapCommand(){mapCommandAt=System.nanoTime();}
 
     /** A "Playing X by Y" line can be a map start or a /map reply; Auto GG must ignore the reply. */
-    boolean commandReply(String text){
+    boolean commandReply(String text){return commandReply(text,true);}
+
+    /** Read-only form so Bow Accuracy can ignore the same reply without consuming Auto GG's guard. */
+    boolean commandReplyPending(String text){return commandReply(text,false);}
+
+    private boolean commandReply(String text,boolean consume){
         if(serverQuery(text)==null)return false;
         if(waitingUntil!=0)return true;
-        if(mapCommandAt!=0&&System.nanoTime()-mapCommandAt<5_000_000_000L){mapCommandAt=0;return true;}
+        if(mapCommandAt!=0&&System.nanoTime()-mapCommandAt<5_000_000_000L){
+            if(consume)mapCommandAt=0;
+            return true;
+        }
         return lastResponseAt!=0&&System.nanoTime()-lastResponseAt<1_000_000_000L;
     }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.10.1
+
+- Random auto vote adds exactly one map and never votes the whole vote list.
+- Favorites auto vote is unchanged: every favorite in the current vote is still voted.
+- Pinned the Online status light to the top of the module screen header.
+- Added `/otl` to show the installed Over The Limit version in chat.
+- Fixed Bow Accuracy resetting on `/map` replies, which could turn a live 33% into a fresh 100%.
+
 ## v0.10.0
 
 - Moved the Map Gallery filters into a vertical sidebar on the right, grouped under Repository, Games and Saved.

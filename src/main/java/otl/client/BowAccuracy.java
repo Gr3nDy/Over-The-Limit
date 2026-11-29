@@ -103,7 +103,9 @@ public final class BowAccuracy {
                     reset();ended=true;continue;
                 }
                 if(text.equalsIgnoreCase("The match has started!")||text.equalsIgnoreCase("Go!")){reset();continue;}
-                if(text.startsWith("Playing ")){
+                // /map replies say "Playing X by Y" too, but they are not a new match: ignoring
+                // them stops one hit after a lookup from showing a fresh 100%.
+                if(text.startsWith("Playing ")&&!MapPreview.INSTANCE.commandReplyPending(text)){
                     String name=MapPreview.serverQuery(text);
                     if(name!=null&&(!name.equals(map)||ended)){map=name;reset();}
                 }

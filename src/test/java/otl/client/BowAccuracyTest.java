@@ -133,6 +133,25 @@ public class BowAccuracyTest {
         assertFalse(BowAccuracy.bowLike(null,"Sword"));
         assertFalse(BowAccuracy.bowLike(null,null));
     }
+    @Test public void mapLookupRepliesDoNotResetAccuracyLikeAMatchStart() throws Exception {
+        java.lang.reflect.Field command=MapPreview.class.getDeclaredField("mapCommandAt");command.setAccessible(true);
+        java.lang.reflect.Field response=MapPreview.class.getDeclaredField("lastResponseAt");response.setAccessible(true);
+        java.lang.reflect.Field waiting=MapPreview.class.getDeclaredField("waitingUntil");waiting.setAccessible(true);
+        long oldCommand=command.getLong(null),oldResponse=response.getLong(null),oldWaiting=waiting.getLong(MapPreview.INSTANCE);
+        try{
+            command.setLong(null,0L);response.setLong(null,0L);waiting.setLong(MapPreview.INSTANCE,0L);
+            BowAccuracy.Stats stats=new BowAccuracy.Stats();
+            stats.shot();stats.shot();stats.shot();stats.hit();
+            MapPreview.noteMapCommand();
+            stats.notice("Playing Allure by Author");
+            assertEquals(3,stats.shots);assertEquals(1,stats.hits);
+            MapPreview.INSTANCE.commandReply("Playing Allure by Author"); // Auto GG consumes the same reply
+            stats.notice("Playing Hallows by Author");
+            assertEquals(0,stats.shots);assertEquals(0,stats.hits);
+        }finally{
+            command.setLong(null,oldCommand);response.setLong(null,oldResponse);waiting.setLong(MapPreview.INSTANCE,oldWaiting);
+        }
+    }
     @Test public void settingsAreClampedAndBowHudPositionIsRecognized() throws Exception {
         boolean master=UtilitySettings.bowOptimizer,optimization=UtilitySettings.bowOptimization,accuracy=UtilitySettings.bowAccuracy;
         boolean sound=UtilitySettings.bowHitSound,marker=UtilitySettings.bowHitMarker,prefix=UtilitySettings.bowAccuracyPrefix;
