@@ -28,4 +28,19 @@ public class UpdateNoticeTest {
         assertNull(UpdateNotice.tagOf("<html>rate limited</html>"));
         assertNull(UpdateNotice.tagOf("{\"tag_name\":null}"));
     }
+
+    @Test public void versionCommandReportsTheCachedUpdateState() throws Exception {
+        java.lang.reflect.Field tag=UpdateNotice.class.getDeclaredField("latestTag");tag.setAccessible(true);
+        String before=(String)tag.get(null);
+        try{
+            tag.set(null,null);
+            assertTrue(Otl.versionMessage().contains("Update: checking"));
+            tag.set(null,"");
+            assertTrue(Otl.versionMessage().contains("Update unavailable"));
+            tag.set(null,Otl.VERSION);
+            assertTrue(Otl.versionMessage().contains("Up to date"));
+            tag.set(null,"v999.0.0");
+            assertTrue(Otl.versionMessage().contains("Update v999.0.0 available"));
+        }finally{tag.set(null,before);}
+    }
 }

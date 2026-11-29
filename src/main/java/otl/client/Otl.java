@@ -18,9 +18,9 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraft.client.resources.*;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid="otl",name="Over The Limit",version="0.10.4",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
+@Mod(modid="otl",name="Over The Limit",version="0.10.5",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
 public final class Otl {
-    static final String VERSION="0.10.4";
+    static final String VERSION="0.10.5";
     /** Registered in preinit so the version is readable even if a later mod hook fails. */
     static final CommandBase VERSION_COMMAND=new CommandBase(){
         public String getCommandName(){return "otl";}
@@ -28,9 +28,10 @@ public final class Otl {
         public int getRequiredPermissionLevel(){return 0;}
         public void processCommand(ICommandSender sender,String[] args){sender.addChatMessage(new ChatComponentText(versionMessage()));}
     };
-    static String versionMessage(){return "\u00a7aOver The Limit v"+VERSION;}
+    static String versionMessage(){return "\u00a7aOver The Limit v"+VERSION+"\u00a7r  "+UpdateNotice.status();}
     @Mod.EventHandler public void preInit(FMLPreInitializationEvent event){
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(VERSION_COMMAND);
+        UpdateNotice.request();
     }
     private final KeyBinding modules=new KeyBinding("key.otl.modules",Keyboard.KEY_P,"key.categories.otl");
     private final KeyBinding teamChat=new KeyBinding("key.otl.team_chat",Keyboard.KEY_Y,"key.categories.otl");

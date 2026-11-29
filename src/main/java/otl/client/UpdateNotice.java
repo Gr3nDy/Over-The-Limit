@@ -20,6 +20,8 @@ final class UpdateNotice {
     private static final String PAGE="https://github.com/Gr3nDy/Over-The-Limit/releases/latest";
     /** One check per game session: the answer cannot change between servers. */
     private static volatile boolean asked;
+    /** Cached answer: null until asked, empty when GitHub could not be reached. */
+    private static volatile String latestTag;
     /** A newer release waiting for a world to be loaded; null when there is nothing to say. */
     private static volatile String pendingTag;
 
@@ -27,18 +29,36 @@ final class UpdateNotice {
 
     @SubscribeEvent public void connect(FMLNetworkEvent.ClientConnectedToServerEvent event){
         UtilitySettings.load();
-        if(asked||!UtilitySettings.updateNotice)return;
+        if(UtilitySettings.updateNotice)request();
+    }
+
+    /** Starts the check once at startup, so /otl has a cached answer and notices can stay off. */
+    static void request(){
+        if(asked)return;
         asked=true;
-        Thread worker=new Thread(this::check,"OTL Update Check");
+        Thread worker=new Thread(UpdateNotice::check,"OTL Update Check");
         worker.setDaemon(true);
         worker.start();
     }
 
-    private void check(){
+    private static void check(){
         String tag;
         try{tag=tagOf(MapRemote.downloadText(LATEST));}
-        catch(Exception offline){return;}
+        catch(Exception offline){latestTag="";return;}
+        latestTag=tag==null?"":tag;
         if(tag!=null&&newer(tag,Otl.VERSION))pendingTag=tag;
+    }
+
+    /** What /otl reports about updates, from the cached answer without blocking the game. */
+    static String status(){
+        String tag=latestTag;
+        if(tag==null)return "\u00a77Update: checking...";
+        if(tag.isEmpty())return "\u00a77Update unavailable (offline)";
+        if(newer(tag,Otl.VERSION)){
+            pendingTag=null; // /otl already said it; the join notice must not repeat it
+            return "\u00a7cUpdate "+tag+" available \u00a78"+PAGE;
+        }
+        return "\u00a7aUp to date";
     }
 
     /** The reply can arrive before the world does, so the line waits for a chat box to draw into. */

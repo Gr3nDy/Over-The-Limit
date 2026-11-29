@@ -3425,6 +3425,7 @@ public final class OtlSmoke {
                 require(net.minecraftforge.client.ClientCommandHandler.instance.getCommands().get("otl")==Otl.VERSION_COMMAND,
                     "/otl version command was not registered");
                 require(Otl.VERSION_COMMAND.getRequiredPermissionLevel()==0,"/otl required permission instead of always working");
+                require(Otl.versionMessage().startsWith("\u00a7aOver The Limit v"+Otl.VERSION)&&Otl.versionMessage().length()>28,"/otl did not include update info");
                 browser.keyTyped('b',org.lwjgl.input.Keyboard.KEY_B);
                 browser.keyTyped('o',org.lwjgl.input.Keyboard.KEY_O);
                 browser.keyTyped('w',org.lwjgl.input.Keyboard.KEY_W);

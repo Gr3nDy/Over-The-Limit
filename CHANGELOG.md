@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.10.5
+
+- `/otl` now also reports update status: the newest release tag and download page when an update exists, "Up to date" otherwise, or a short note while the background check is pending/unavailable.
+- The GitHub check starts once at launch on a daemon thread, so the command stays instant and works even with "Update notice on join" turned off.
+
 ## v0.10.4
 
 - Typing a `/` command while the Team, Party or a PM tab is selected now switches back to the All tab and keeps the text you typed.
