@@ -24,6 +24,9 @@ final class OtlService {
     static final int OFF=0,CONNECTING=1,ONLINE=2,OFFLINE=3;
 
     private static final List<Handler> HANDLERS=new CopyOnWriteArrayList<>();
+    /** One line per event type per connection, so a missing peer is visible in the game log. */
+    private static final java.util.Set<String> LOGGED=
+        java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String,Boolean>());
     private static Realtime link;
     /** Written by the network threads, read by the game thread, so both are volatile. */
     private static volatile boolean online,failed;
@@ -42,6 +45,7 @@ final class OtlService {
         if(link!=null||!available())return;
         link=Realtime.open(RealtimeConfig.url(),RealtimeConfig.key(),CHANNEL,new Realtime.Listener(){
             @Override public void onBroadcast(String event,JsonObject payload){
+                if(LOGGED.add(event))System.out.println("OTL: received "+event+" "+payload);
                 for(Handler handler:HANDLERS){
                     try{handler.onBroadcast(event,payload);}
                     catch(RuntimeException bad){
@@ -61,6 +65,7 @@ final class OtlService {
         link=null;
         online=false;
         failed=false;
+        LOGGED.clear();
         if(open!=null)open.close();
     }
 

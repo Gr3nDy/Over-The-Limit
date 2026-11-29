@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.10.2
+
+- Fixed random auto vote casting on every vote-book reopen, which could vote for the whole list. It now votes once per vote phase, and still starts a new vote when the next match begins.
+- Added a one-line game-log notice for the first presence and board event in each session, so online sharing can be diagnosed.
+
 ## v0.10.1
 
 - Random auto vote adds exactly one map and never votes the whole vote list.

@@ -95,7 +95,9 @@ final class OtlPresence {
         String name=name(payload);
         if(name.isEmpty())return;
         if(SEEN.size()>=MAX_NAMES&&!SEEN.containsKey(name))return;
+        boolean first=SEEN.isEmpty();
         SEEN.put(name,System.currentTimeMillis());
+        if(first)System.out.println("OTL: presence tracked "+name);
     }
 
     private static String name(JsonObject payload){

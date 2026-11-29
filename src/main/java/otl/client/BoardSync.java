@@ -131,6 +131,7 @@ final class BoardSync {
         if(remote==null){
             if(REMOTE.size()>=MAX_RIDERS)return;
             remote=REMOTE.computeIfAbsent(name,n->new Remote());
+            System.out.println("OTL: board tracked "+name);
         }
         synchronized(remote){
             remote.board=true;
