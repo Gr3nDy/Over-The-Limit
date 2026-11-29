@@ -2,6 +2,8 @@ package otl.client;
 
 import org.junit.Test;
 import static org.junit.Assert.*;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemBow;
 
 public class BowAccuracyTest {
     @Test public void fadeSlidersControlEntryAndExitWithoutRestartingOnRefresh(){
@@ -124,6 +126,12 @@ public class BowAccuracyTest {
         assertTrue(feedback.sound(now+1));assertFalse(feedback.sound(now+2));
         feedback.hit(now);assertFalse(feedback.sound(now+500000000L));
         feedback.hit(now);feedback.clear();assertFalse(feedback.sound(now+1));
+    }
+    @Test public void pgmCrossbowCountsAsBowButOrdinaryItemsDoNot(){
+        assertTrue(BowAccuracy.bowLike(new ItemStack(new ItemBow())));
+        assertTrue(BowAccuracy.bowLike(null,"\u00a7rCrossbow"));
+        assertFalse(BowAccuracy.bowLike(null,"Sword"));
+        assertFalse(BowAccuracy.bowLike(null,null));
     }
     @Test public void settingsAreClampedAndBowHudPositionIsRecognized() throws Exception {
         boolean master=UtilitySettings.bowOptimizer,optimization=UtilitySettings.bowOptimization,accuracy=UtilitySettings.bowAccuracy;

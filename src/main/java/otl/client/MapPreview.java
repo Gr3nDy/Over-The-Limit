@@ -31,6 +31,7 @@ import org.lwjgl.input.Keyboard;
  */
 final class MapPreview {
     private static final Pattern NAME_TAG=Pattern.compile("<name>(.*?)</name>",Pattern.DOTALL);
+    private static final Pattern VARIANT_TAG=Pattern.compile("<variant\\b[^>]*>(.*?)</variant>",Pattern.DOTALL);
     private static final Pattern XML_RESPONSE=Pattern.compile("^XML:\\s*OvercastCommunity/(PublicMaps|CommunityMaps)\\s+/?([^\\s]+).*$");
     private static final Pattern PLAYING_RESPONSE=Pattern.compile("^Playing (.+) by .+$");
     private static final Pattern VOTE_TAGS=Pattern.compile("(?im)^\\s*Tags?\\s*:\\s*([^\\r\\n]+)");
@@ -61,6 +62,7 @@ final class MapPreview {
     static final MapPreview INSTANCE=new MapPreview();
     private String pendingQuery, responseTitle;
     private long waitingUntil;
+    private static volatile long lastResponseAt,mapCommandAt;
     private Object pendingConnection;
     private GuiScreen commandScreen, inputScreen;
 
@@ -70,6 +72,7 @@ final class MapPreview {
         public int getRequiredPermissionLevel(){return 0;}
         public void processCommand(ICommandSender sender,String[] args){
             String command="/map"+(args.length==0?"":" "+String.join(" ",args));
+            noteMapCommand();
             if(!INSTANCE.queueCommand(command))MinecraftAccess.get().thePlayer.sendChatMessage(command);
         }
     };
@@ -85,28 +88,40 @@ final class MapPreview {
         worker.execute(this::loadNames);
     }
 
-    /** Reads the display name of every bundled map in the background so hovering stays instant. */
+    /** Reads every bundled map name and variant in the background so hovering stays instant. */
     private void loadNames(){
         for(Entry e:all){
-            String name=readMapName(e.path);
-            e.displayName=name;
-            e.lowerName=name==null?null:MapInfo.norm(name);
+            List<String> names=readMapNames(e.path);
+            e.displayName=names.isEmpty()?null:names.get(0);
+            e.lowerNames=normNames(names);
         }
         namesReady=true;
     }
 
-    private static String readMapName(String dir){
+    private static List<String> readMapNames(String dir){
+        List<String> names=new ArrayList<>();
         try(InputStream in=MapPreview.class.getResourceAsStream("/assets/otl/maps/"+dir+"/map.xml")){
-            if(in==null)return null;
+            if(in==null)return names;
             java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
             byte[] buf=new byte[4096];
             int read;
             while((read=in.read(buf))>0)out.write(buf,0,read);
             String xml=new String(out.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);
-            Matcher m=NAME_TAG.matcher(xml);
-            if(m.find())return m.group(1).trim();
+            for(Matcher m=NAME_TAG.matcher(xml);m.find();)names.add(m.group(1).trim());
+            for(Matcher m=VARIANT_TAG.matcher(xml);m.find();)names.add(m.group(1).trim());
         }catch(Exception ignored){}
-        return null;
+        return names;
+    }
+
+    private static List<String> normNames(List<String> names){
+        Set<String> unique=new LinkedHashSet<>();
+        for(String name:names){String key=MapInfo.norm(name);if(key.length()>=2)unique.add(key);}
+        return new ArrayList<>(unique);
+    }
+
+    private static String readMapName(String dir){
+        List<String> names=readMapNames(dir);
+        return names.isEmpty()?null:names.get(0);
     }
 
     /** Display name of a map folder, read from its map.xml (cached, backgrounded when not bundled). */
@@ -172,12 +187,14 @@ final class MapPreview {
 
     /** Keyboard fallback; the registered client command also covers clicks and custom chat screens. */
     @SubscribeEvent public void chatKey(GuiScreenEvent.KeyboardInputEvent.Pre e){
-        if(!commandPreview())return;
         if(!(e.gui instanceof GuiChat))return;
         if(!Keyboard.getEventKeyState())return;
         int key=Keyboard.getEventKey();
         if(key!=Keyboard.KEY_RETURN&&key!=Keyboard.KEY_NUMPADENTER)return;
         String text=chatText(e.gui);
+        // Auto GG must ignore /map's "Playing X by Y" even when previews are off.
+        if(commandQuery(text)!=null)noteMapCommand();
+        if(!commandPreview())return;
         if(INSTANCE.queueCommand(text)){
             MinecraftAccess.get().ingameGUI.getChatGUI().addToSentMessages(text.trim());e.setCanceled(true);
         }
@@ -200,7 +217,7 @@ final class MapPreview {
         pendingConnection=MinecraftAccess.get().getNetHandler();
         inputScreen=MinecraftAccess.get().currentScreen;
         pendingQuery=query.isEmpty()?null:query;responseTitle=null;commandScreen=null;
-        waitingUntil=System.currentTimeMillis()+8000;
+        waitingUntil=System.currentTimeMillis()+8000;lastResponseAt=0;
         // Keep the server command authoritative for aliases, variants and repository identity.
         MinecraftAccess.get().thePlayer.sendChatMessage(text.trim());
         return true;
@@ -213,12 +230,23 @@ final class MapPreview {
         return playing.matches()?playing.group(1):null;
     }
 
+    /** Remember a locally sent /map so its "Playing X by Y" reply is not mistaken for a match start. */
+    static void noteMapCommand(){mapCommandAt=System.nanoTime();}
+
+    /** A "Playing X by Y" line can be a map start or a /map reply; Auto GG must ignore the reply. */
+    boolean commandReply(String text){
+        if(serverQuery(text)==null)return false;
+        if(waitingUntil!=0)return true;
+        if(mapCommandAt!=0&&System.nanoTime()-mapCommandAt<5_000_000_000L){mapCommandAt=0;return true;}
+        return lastResponseAt!=0&&System.nanoTime()-lastResponseAt<1_000_000_000L;
+    }
+
     @SubscribeEvent public void mapResponse(ClientChatReceivedEvent event){
         if(waitingUntil==0||!commandPreview())return;
         String text=ChatRules.plain(event.message.getUnformattedText());
         for(String line:text.split("[\\r\\n]+")){
             String query=serverQuery(line);
-            if(query!=null){pendingQuery=query;waitingUntil=0;return;}
+            if(query!=null){pendingQuery=query;waitingUntil=0;lastResponseAt=System.nanoTime();return;}
             if(RESPONSE_TITLE.matcher(line).matches())responseTitle=VERSION_SUFFIX.matcher(line.trim()).replaceAll("");
         }
     }
@@ -343,6 +371,35 @@ final class MapPreview {
         return result;
     }
 
+    /** True when a gallery path is served from the jar, including catalog rows for bundled maps. */
+    static boolean bundled(String path){
+        if(path.startsWith("CommunityMaps/master/"))path=path.substring("CommunityMaps/master/".length());
+        if(path.endsWith("/map.png"))path=path.substring(0,path.length()-8);
+        return entries.containsKey(path);
+    }
+
+    /** Bundled-only match for /map: variant names resolve to their parent map.xml. */
+    static String findBundled(String text){
+        if(text==null||text.isEmpty())return null;
+        Hover hit=match(new Normalized(text),INSTANCE.all);
+        return hit==null?null:hit.entry.path;
+    }
+
+    /** Longest map or variant name found in the text; aliases beat shorter variants of other maps. */
+    private static Hover match(Normalized normalized,List<Entry>... sources){
+        Hover best=null;
+        for(List<Entry> source:sources)for(Entry entry:source){
+            Iterable<String> keys=entry.lowerNames.isEmpty()?Collections.singletonList(entry.lowerFolder):entry.lowerNames;
+            for(String key:keys){
+                int[] range=normalized.rangeNorm(key);
+                if(range==null)continue;
+                int len=range[1]-range[0];
+                if(best==null||len>best.len)best=new Hover(entry,normalized.raw.substring(range[0],range[1]),range[0],len);
+            }
+        }
+        return best;
+    }
+
     /** Finds the map name under the cursor on the open book page. */
     Hover hover(GuiScreen screen,int mx,int my){
         if(!(screen instanceof GuiScreenBook))return null;
@@ -360,42 +417,29 @@ final class MapPreview {
         if(!(raw instanceof IChatComponent))return null;
         String text=((IChatComponent)raw).getUnformattedText();
         if(text==null||text.isEmpty())return null;
-        Entry best=null;
-        int start=-1,len=0;
         List<String> catalog=MapRemote.catalog;
         if(hoverCatalog!=catalog){
             hoverCatalog=catalog;remoteEntries.clear();
             for(String dir:catalog)remoteEntries.add(new Entry(dir.substring(dir.lastIndexOf('/')+1),dir));
         }
-        Normalized normalized=new Normalized(text);
-        for(List<Entry> source:Arrays.asList(all,remoteEntries))for(Entry entry:source){
-            int[] range=entry.lowerName==null?null:normalized.rangeNorm(entry.lowerName);
-            if(range==null)range=normalized.rangeNorm(entry.lowerFolder);
-            if(range!=null&&range[1]-range[0]>len){best=entry;start=range[0];len=range[1]-range[0];}
-        }
-        if(best==null||start<0)return null;
-        int x0=left+font.getStringWidth(text.substring(0,start));
-        int x1=x0+font.getStringWidth(text.substring(start,start+len));
+        Hover best=match(new Normalized(text),all,remoteEntries);
+        if(best==null)return null;
+        int x0=left+font.getStringWidth(text.substring(0,best.start));
+        int x1=x0+font.getStringWidth(text.substring(best.start,best.start+best.len));
         if(mx<x0||mx>x1)return null;
-        return new Hover(best,text.substring(start,start+len));
+        return best;
     }
 
-    /** Catalog lookup by map name for the vote screen (mouse-independent). Null when nothing matches. */
+    /** Catalog lookup by map or variant name for the vote screen (mouse-independent). Null when nothing matches. */
     static Entry resolveEntry(String text){
         if(text==null||text.isEmpty())return null;
-        Entry best=null;int len=0;
         List<String> catalog=MapRemote.catalog;
         if(INSTANCE.hoverCatalog!=catalog){
             INSTANCE.hoverCatalog=catalog;INSTANCE.remoteEntries.clear();
             for(String dir:catalog)INSTANCE.remoteEntries.add(new Entry(dir.substring(dir.lastIndexOf('/')+1),dir));
         }
-        Normalized normalized=new Normalized(text);
-        for(List<Entry> source:Arrays.asList(INSTANCE.all,INSTANCE.remoteEntries))for(Entry entry:source){
-            int[] range=entry.lowerName==null?null:normalized.rangeNorm(entry.lowerName);
-            if(range==null)range=normalized.rangeNorm(entry.lowerFolder);
-            if(range!=null&&range[1]-range[0]>len){best=entry;len=range[1]-range[0];}
-        }
-        return best;
+        Hover best=match(new Normalized(text),INSTANCE.all,INSTANCE.remoteEntries);
+        return best==null?null:best.entry;
     }
 
     /** Match server separators/formatting without losing the original mouse-hit coordinates. */
@@ -555,14 +599,14 @@ final class MapPreview {
     }
 
     static final class Hover{
-        final Entry entry;final String label;
-        Hover(Entry e,String l){entry=e;label=l;}
+        final Entry entry;final String label;final int start,len;
+        Hover(Entry e,String l,int s,int n){entry=e;label=l;start=s;len=n;}
     }
 
     static final class Entry{
         final String folder,path;
         volatile String displayName;
-        volatile String lowerName;
+        volatile List<String> lowerNames=Collections.emptyList();
         final String lowerFolder;
         Entry(String f,String p){folder=f;path=p;lowerFolder=MapInfo.norm(f);}
     }

@@ -41,7 +41,7 @@ final class AutoGg {
         for(String line:ChatRules.plain(event.message.getUnformattedText()).split("[\\r\\n]+")){
             String text=line.trim();
             // Start lines come first: one of them can look like a result and must never say gg.
-            if(MatchEnd.started(text)){
+            if(shouldArm(text)){
                 sendAt=0;sent=false;armed=true;startedAt=System.nanoTime();
                 continue;
             }
@@ -75,6 +75,11 @@ final class AutoGg {
         if(!allowed(mc))return;
         mc.thePlayer.sendChatMessage("gg");
         sentCount++;
+    }
+
+    /** /map replies say "Playing X by Y" too, but they are not the start of a match. */
+    static boolean shouldArm(String text){
+        return MatchEnd.started(text)&&!MapPreview.INSTANCE.commandReply(text);
     }
 
     /** Whether this client may say gg right now: enabled, and not a silenced observer. */

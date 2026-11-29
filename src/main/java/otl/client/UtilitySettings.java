@@ -17,6 +17,11 @@ public final class UtilitySettings {
     public static boolean tabChatTypingOnly=true;
     static boolean previewOnCommand=true;
     static boolean largeMapPreview=false;
+    static boolean autoVoteFavorites=false,autoVoteRandom=false;
+    /** Gallery filters: source 0 all, 1 Community, 2 Public; mode is the folder name. */
+    static int gallerySource=0;
+    static String galleryMode="";
+    static boolean galleryFavoritesOnly=false,galleryBundledOnly=false;
     public static boolean leftHand=true;
     public static boolean bowOptimizer=true;
     static boolean bowOptimization=false,bowAccuracy=true;
@@ -233,6 +238,12 @@ public final class UtilitySettings {
         read(j,"map_preview",e->mapPreview=e.getAsBoolean());
         read(j,"preview_on_command",e->previewOnCommand=e.getAsBoolean());
         read(j,"large_map_preview",e->largeMapPreview=e.getAsBoolean());
+        read(j,"auto_vote_favorites",e->autoVoteFavorites=e.getAsBoolean());
+        read(j,"auto_vote_random",e->autoVoteRandom=e.getAsBoolean());
+        read(j,"gallery_source",e->gallerySource=Math.max(0,Math.min(2,e.getAsInt())));
+        read(j,"gallery_mode",e->galleryMode=e.getAsString().toLowerCase(java.util.Locale.ROOT).trim());
+        read(j,"gallery_favorites_only",e->galleryFavoritesOnly=e.getAsBoolean());
+        read(j,"gallery_bundled_only",e->galleryBundledOnly=e.getAsBoolean());
         read(j,"left_hand",e->leftHand=e.getAsBoolean());
         read(j,"bow_optimizer",e->bowOptimizer=e.getAsBoolean());
         read(j,"bow_optimization",e->bowOptimization=e.getAsBoolean());
@@ -361,6 +372,12 @@ public final class UtilitySettings {
             JsonObject hud=new JsonObject();hudPositions.forEach((key,p)->{JsonObject value=new JsonObject();value.addProperty("x",p.x);value.addProperty("y",p.y);hud.add(key,value);});j.add("hud_positions",hud);
             j.addProperty("preview_on_command",previewOnCommand);
             j.addProperty("large_map_preview",largeMapPreview);
+            j.addProperty("auto_vote_favorites",autoVoteFavorites);
+            j.addProperty("auto_vote_random",autoVoteRandom);
+            j.addProperty("gallery_source",gallerySource);
+            j.addProperty("gallery_mode",galleryMode);
+            j.addProperty("gallery_favorites_only",galleryFavoritesOnly);
+            j.addProperty("gallery_bundled_only",galleryBundledOnly);
             j.addProperty("left_hand",leftHand);
             j.addProperty("bow_optimizer",bowOptimizer);
             j.addProperty("bow_optimization",bowOptimization);

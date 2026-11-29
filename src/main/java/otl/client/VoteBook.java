@@ -44,6 +44,7 @@ final class VoteBook {
     private static final List<Card> collected=new ArrayList<>();
     private static boolean collecting;
     private static long collectAt;
+    private static boolean autoVoted;
     private Object world;
     private static final long COLLECT_SETTLE_NANOS=600_000_000L;
     /** An unfinished vote list is dropped after this long, so it cannot open later by surprise. */
@@ -65,13 +66,65 @@ final class VoteBook {
     /** Prevent vote counts, stats, and selected votes leaking across maps or relogs. */
     void reset(){
         standings.clear();matchStats.clear();matchLink=null;votedCommand="";superVotes=-1;
-        collected.clear();collecting=false;collectAt=0;
+        collected.clear();collecting=false;collectAt=0;autoVoted=false;
     }
 
     /** New vote cycle: drop votes, but keep the finished match's stats and link on screen. */
     private void resetVotes(){
         standings.clear();votedCommand="";
-        collected.clear();collecting=false;collectAt=0;
+        collected.clear();collecting=false;collectAt=0;autoVoted=false;
+    }
+
+    /** Cards to vote automatically: favorites, or one random card when no favorite is available. */
+    static List<Card> autoVoteCards(Book book){
+        List<Card> picks=new ArrayList<>();
+        if(book==null)return picks;
+        boolean favorites=UtilitySettings.autoVoteFavorites,random=UtilitySettings.autoVoteRandom;
+        if(!favorites&&!random)return picks;
+        List<Card> candidates=new ArrayList<>();
+        for(Card card:book.cards)if(votable(card))candidates.add(card);
+        if(favorites)for(Card card:candidates)if(favorite(card))picks.add(card);
+        if(random&&picks.isEmpty()&&!candidates.isEmpty())picks.add(candidates.get(new Random().nextInt(candidates.size())));
+        return picks;
+    }
+
+    private static boolean votable(Card card){
+        return card!=null&&!card.voted&&card.click!=null&&card.action==ClickEvent.Action.RUN_COMMAND;
+    }
+
+    /** Favorite maps are stored as repository paths; vote names resolve through the preview index. */
+    private static boolean favorite(Card card){
+        if(UtilitySettings.mapFavorites.isEmpty())return false;
+        MapPreview.Entry entry=MapPreview.resolveEntry(card.text);
+        if(entry!=null){
+            String key=UtilitySettings.favoriteKey(entry.path);
+            return key!=null&&UtilitySettings.mapFavorites.contains(key);
+        }
+        String name=MapInfo.norm(card.text);
+        for(String path:UtilitySettings.mapFavorites){
+            String display=MapPreview.displayName(path);
+            if(display.isEmpty())display=path.substring(path.lastIndexOf('/')+1).replace('_',' ');
+            String candidate=MapInfo.norm(display);
+            if(candidate.length()>=2&&(name.equals(candidate)||name.contains(candidate)||candidate.contains(name)))return true;
+        }
+        return false;
+    }
+
+    /** Sends each pick once per vote cycle; the local marks keep the custom screen in sync. */
+    private static boolean castAutoVotes(Book book){
+        if(autoVoted)return false;
+        Minecraft mc=MinecraftAccess.get();
+        if(mc.thePlayer==null)return false;
+        List<Card> picks=autoVoteCards(book);
+        if(picks.isEmpty())return false;
+        for(Card card:picks){
+            mc.thePlayer.sendChatMessage(card.click.startsWith("/")?card.click:"/"+card.click);
+            card.voted=true;
+            votedCommand=card.click;
+        }
+        lastUpdate=System.nanoTime();
+        autoVoted=true;
+        return true;
     }
 
     private void syncWorld(){
@@ -83,11 +136,12 @@ final class VoteBook {
         if(!(event.gui instanceof GuiScreenBook))return;
         syncWorld();
         UtilitySettings.load();
-        if(!UtilitySettings.customVotebook){System.out.println("OTL: vote book kept vanilla (Custom Votebook is off)");return;}
         Book book=parse((GuiScreenBook)event.gui);
         if(book==null){System.out.println("OTL: vote book kept vanilla (not recognised as a map vote)");return;}
         // A newly opened vote book is a new vote cycle; keep the stats block that preceded it.
         resetVotes();
+        castAutoVotes(book);
+        if(!UtilitySettings.customVotebook){System.out.println("OTL: vote book kept vanilla (Custom Votebook is off)");return;}
         event.setCanceled(true);
         lastUpdate=System.nanoTime();
         System.out.println("OTL: custom votebook replaced the book with "+book.cards.size()+" maps");
@@ -312,10 +366,11 @@ final class VoteBook {
         if(mc.currentScreen!=null||mc.thePlayer==null)return;
         UtilitySettings.load();
         collecting=false;
-        if(!UtilitySettings.customVotebook){System.out.println("OTL: vote list seen but the Custom Votebook module is off");return;}
         Book book=new Book();
-        book.title="Vote for the next map";
         book.cards.addAll(collected);
+        castAutoVotes(book);
+        if(!UtilitySettings.customVotebook){System.out.println("OTL: vote list seen but the Custom Votebook module is off");return;}
+        book.title="Vote for the next map";
         readStats(book);
         lastUpdate=now;
         System.out.println("OTL: custom votebook opened with "+book.cards.size()+" maps");

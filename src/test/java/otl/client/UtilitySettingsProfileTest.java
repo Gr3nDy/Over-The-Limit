@@ -33,6 +33,52 @@ public class UtilitySettingsProfileTest {
             assertFalse(UtilitySettings.teamBarNumbers);
         }finally{UtilitySettings.teamBarNumbers=numbers;}
     }
+    @Test public void autoVoteOptionsDefaultOffPersistAndReset(){
+        boolean favorites=UtilitySettings.autoVoteFavorites,random=UtilitySettings.autoVoteRandom;
+        try{
+            assertFalse(UtilitySettings.DEFAULTS.get("auto_vote_favorites").getAsBoolean());
+            assertFalse(UtilitySettings.DEFAULTS.get("auto_vote_random").getAsBoolean());
+            JsonObject settings=new JsonObject();
+            settings.addProperty("auto_vote_favorites",true);settings.addProperty("auto_vote_random",true);
+            UtilitySettings.read(settings);
+            assertTrue(UtilitySettings.autoVoteFavorites);assertTrue(UtilitySettings.autoVoteRandom);
+            assertTrue(UtilitySettings.snapshot().get("auto_vote_favorites").getAsBoolean());
+            assertTrue(UtilitySettings.snapshot().get("auto_vote_random").getAsBoolean());
+            UtilitySettings.restore("auto_vote_favorites","auto_vote_random");
+            assertFalse(UtilitySettings.autoVoteFavorites);assertFalse(UtilitySettings.autoVoteRandom);
+        }finally{UtilitySettings.autoVoteFavorites=favorites;UtilitySettings.autoVoteRandom=random;}
+    }
+    @Test public void galleryFiltersPersistClampAndReset(){
+        int source=UtilitySettings.gallerySource;
+        String mode=UtilitySettings.galleryMode;
+        boolean favorites=UtilitySettings.galleryFavoritesOnly,bundled=UtilitySettings.galleryBundledOnly;
+        try{
+            assertEquals(0,UtilitySettings.DEFAULTS.get("gallery_source").getAsInt());
+            assertEquals("",UtilitySettings.DEFAULTS.get("gallery_mode").getAsString());
+            assertFalse(UtilitySettings.DEFAULTS.get("gallery_favorites_only").getAsBoolean());
+            assertFalse(UtilitySettings.DEFAULTS.get("gallery_bundled_only").getAsBoolean());
+            JsonObject settings=new JsonObject();
+            settings.addProperty("gallery_source",9);
+            settings.addProperty("gallery_mode","CTW");
+            settings.addProperty("gallery_favorites_only",true);
+            settings.addProperty("gallery_bundled_only",true);
+            UtilitySettings.read(settings);
+            assertEquals(2,UtilitySettings.gallerySource);
+            assertEquals("ctw",UtilitySettings.galleryMode);
+            assertTrue(UtilitySettings.galleryFavoritesOnly);assertTrue(UtilitySettings.galleryBundledOnly);
+            JsonObject saved=UtilitySettings.snapshot();
+            assertEquals(2,saved.get("gallery_source").getAsInt());
+            assertEquals("ctw",saved.get("gallery_mode").getAsString());
+            assertTrue(saved.get("gallery_favorites_only").getAsBoolean());
+            assertTrue(saved.get("gallery_bundled_only").getAsBoolean());
+            UtilitySettings.restore("gallery_source","gallery_mode","gallery_favorites_only","gallery_bundled_only");
+            assertEquals(0,UtilitySettings.gallerySource);assertEquals("",UtilitySettings.galleryMode);
+            assertFalse(UtilitySettings.galleryFavoritesOnly);assertFalse(UtilitySettings.galleryBundledOnly);
+        }finally{
+            UtilitySettings.gallerySource=source;UtilitySettings.galleryMode=mode;
+            UtilitySettings.galleryFavoritesOnly=favorites;UtilitySettings.galleryBundledOnly=bundled;
+        }
+    }
     @Test public void controlPointTrackingDefaultsOnPersistsAndResets(){
         boolean before=UtilitySettings.teamBarControlPoints;
         try{

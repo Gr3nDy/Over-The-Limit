@@ -105,6 +105,7 @@ final class MapInfo {
                 }
             }
         }
+        if (hit == null) hit = MapPreview.findBundled(query);
         return hit == null ? null : read(hit, true, null);
     }
 

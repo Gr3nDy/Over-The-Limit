@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.8
+
+- Added Map Preview auto voting: vote every favorited map in the current vote, or one random map when no favorite is available. Both switches are off by default.
+- Added gallery filter chips for repository, gamemode, favorites and bundled maps. Filter choices persist with the profile.
+- Fixed variant names showing the wrong map preview by resolving aliases to their parent `map.xml`.
+- Fixed Bow Accuracy missing custom PGM crossbow shots and not resetting on a new world.
+- Fixed `/map` replies re-arming Auto GG.
+- Shipped the new settings keys; existing saved settings and profiles are left untouched.
+
 ## v0.9.7
 
 - Updated the shipped Default profile to the new HUD layout, module switches and PGM setting choices.

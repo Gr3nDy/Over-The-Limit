@@ -540,7 +540,16 @@ public final class OtlSmoke {
         UtilitySettings.bowAccuracyMode=BowAccuracy.Mode.HOLDING_BOW;
         BowAccuracy.INSTANCE.tick(new TickEvent.ClientTickEvent(TickEvent.Phase.END));
         require(BowAccuracy.INSTANCE.display.alpha(System.nanoTime(),BowAccuracy.Mode.HOLDING_BOW)==1,"Held bow did not reveal accuracy");
-        ItemStack held=mc.thePlayer.getHeldItem();mc.thePlayer.inventory.mainInventory[accuracySlot]=null;
+        ItemStack held=mc.thePlayer.getHeldItem();
+        ItemStack crossbow=new ItemStack(net.minecraft.init.Items.firework_charge);crossbow.setStackDisplayName("\u00a7rCrossbow");
+        mc.thePlayer.inventory.mainInventory[accuracySlot]=crossbow;
+        BowAccuracy.INSTANCE.display.clear();
+        BowAccuracy.INSTANCE.tick(new TickEvent.ClientTickEvent(TickEvent.Phase.END));
+        require(BowAccuracy.INSTANCE.display.alpha(System.nanoTime(),BowAccuracy.Mode.HOLDING_BOW)==1,"PGM crossbow did not reveal accuracy");
+        long shotsBeforeCrossbow=BowAccuracy.INSTANCE.stats.shots;
+        MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.PlaySoundAtEntityEvent(mc.thePlayer,"random.bow",1,1));
+        require(BowAccuracy.INSTANCE.stats.shots==shotsBeforeCrossbow+1,"PGM crossbow shot did not count");
+        mc.thePlayer.inventory.mainInventory[accuracySlot]=null;
         BowAccuracy.INSTANCE.tick(new TickEvent.ClientTickEvent(TickEvent.Phase.END));
         require(BowAccuracy.INSTANCE.display.alpha(System.nanoTime(),BowAccuracy.Mode.HOLDING_BOW)>0,"Switching items skipped the bow HUD grace period");
         mc.thePlayer.inventory.mainInventory[accuracySlot]=held;
@@ -560,6 +569,8 @@ public final class OtlSmoke {
             require(!BowAccuracy.INSTANCE.stats.ended&&BowAccuracy.INSTANCE.stats.shots==0,"Rejoin did not start a fresh accuracy session");
             BowAccuracy.INSTANCE.stats.shot();BowAccuracy.INSTANCE.unload(new net.minecraftforge.event.world.WorldEvent.Unload(mc.theWorld));
             require(BowAccuracy.INSTANCE.stats.shots==0,"World/map unload did not clear accuracy");
+            BowAccuracy.INSTANCE.stats.shot();BowAccuracy.INSTANCE.load(new net.minecraftforge.event.world.WorldEvent.Load(mc.theWorld));
+            require(BowAccuracy.INSTANCE.stats.shots==0,"World/map load did not clear accuracy");
             UtilitySettings.bowOptimizer=false;BowAccuracy.INSTANCE.tick(new TickEvent.ClientTickEvent(TickEvent.Phase.END));
             require(mc.getNetHandler().getNetworkManager().channel().pipeline().get("otl_bow_accuracy")==null,"OFF left accuracy packet observer installed");
             System.out.println("OTL_SMOKE: bow sub-toggles, live 33.33% accuracy, hit packet forwarding, independent bow-kill sound, Holding Bow grace, On Hit fade, animated percentage controls/persistence, white/red marker and match/rejoin resets PASS");
@@ -969,8 +980,8 @@ public final class OtlSmoke {
                 require(mc.currentScreen==gallery&&UtilitySettings.mapFavorites.contains(favorite),"Gallery star did not save favorite without opening the card");
                 ReflectionHelper.setPrivateValue(UtilitySettings.class,null,false,"loaded");UtilitySettings.mapFavorites.clear();UtilitySettings.load();
                 require(UtilitySettings.mapFavorites.contains(favorite),"Gallery favorite did not persist");
-                gallery.actionPerformed(find(gallery,"Favorites"));require(gallery.paths().contains(favorite+"/map.png"),"Favorites tab lost saved map");
-                gallery.actionPerformed(find(gallery,"All"));require(gallery.paths().contains(favorite+"/map.png"),"All tab did not restore gallery");
+                gallery.applyChip(10);require(gallery.paths().contains(favorite+"/map.png"),"Favorites chip lost saved map");
+                gallery.applyChip(10);require(gallery.paths().contains(favorite+"/map.png"),"Favorites chip did not restore all maps");
                 gallery.drawScreen(0,0,0);
                 ScreenShotHelper.saveScreenshot(mc.mcDataDir,"otl-gallery.png",mc.displayWidth,mc.displayHeight,mc.getFramebuffer());
                 gallery.mouseClicked(grid.x(0)+5,grid.y(0)+5,0);

@@ -7,6 +7,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.item.ItemBow;
+import net.minecraft.item.ItemStack;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.play.server.S2BPacketChangeGameState;
 import net.minecraft.network.play.server.S45PacketTitle;
@@ -34,6 +35,11 @@ public final class BowAccuracy {
     private boolean listening;
     private volatile boolean connectionDirty;
     static boolean observing(){UtilitySettings.load();return UtilitySettings.bowOptimizer&&(UtilitySettings.bowAccuracy||UtilitySettings.bowHitSound||UtilitySettings.bowKillSound||UtilitySettings.bowHitMarker)&&ServerScope.active();}
+    static boolean bowLike(ItemStack held){return held!=null&&held.getItem() instanceof ItemBow;}
+    /** PGM's crossbow is a named projectile item, not an ItemBow, but its bow shot still counts. */
+    static boolean bowLike(ItemStack held,String name){
+        return bowLike(held)||name!=null&&name.toLowerCase(Locale.ROOT).contains("crossbow");
+    }
 
     enum Mode {
         ALWAYS("Always"),ON_HIT("On Hit"),HOLDING_BOW("Holding Bow"),ON_SHOOT("On Shoot");
@@ -151,15 +157,16 @@ public final class BowAccuracy {
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent event){
         if(event.phase!=TickEvent.Phase.END)return;sync();
         Minecraft mc=MinecraftAccess.get();
-        if(observing()&&mc.thePlayer!=null&&!mc.thePlayer.isDead&&mc.thePlayer.getHeldItem()!=null&&mc.thePlayer.getHeldItem().getItem() instanceof ItemBow)display.hold(System.nanoTime());
+        if(observing()&&mc.thePlayer!=null&&!mc.thePlayer.isDead&&bowLike(mc.thePlayer.getHeldItem(),mc.thePlayer.getHeldItem()==null?null:mc.thePlayer.getHeldItem().getDisplayName()))display.hold(System.nanoTime());
     }
     @SubscribeEvent public void connect(FMLNetworkEvent.ClientConnectedToServerEvent event){connectionDirty=true;}
     @SubscribeEvent public void disconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event){connectionDirty=true;}
     @SubscribeEvent public void unload(WorldEvent.Unload event){if(event.world.isRemote){reset();world=null;}}
+    @SubscribeEvent public void load(WorldEvent.Load event){if(event.world.isRemote){reset();world=event.world;}}
     @SubscribeEvent(priority=EventPriority.LOWEST) public void shot(PlaySoundAtEntityEvent event){
         Minecraft mc=MinecraftAccess.get();
         if(!observing()||event.entity!=mc.thePlayer||mc.thePlayer==null||mc.thePlayer.isDead||!event.entity.worldObj.isRemote
-            ||!"random.bow".equals(event.name)||mc.thePlayer.getHeldItem()==null||!(mc.thePlayer.getHeldItem().getItem() instanceof ItemBow))return;
+            ||!"random.bow".equals(event.name)||!bowLike(mc.thePlayer.getHeldItem(),mc.thePlayer.getHeldItem()==null?null:mc.thePlayer.getHeldItem().getDisplayName()))return;
         sync();stats.shot();display.shot(System.nanoTime());
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST,receiveCanceled=true) public void chat(ClientChatReceivedEvent event){

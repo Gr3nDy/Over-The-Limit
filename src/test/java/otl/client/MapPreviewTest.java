@@ -1,6 +1,7 @@
 package otl.client;
 
 import java.awt.image.BufferedImage;
+import java.lang.reflect.Field;
 import java.util.HashSet;
 import java.util.Set;
 import org.junit.Test;
@@ -40,12 +41,31 @@ public class MapPreviewTest {
             new net.minecraft.util.ChatComponentText("Mode: CTW\nTags: Classic, Casual\nPlayers: 24")));
         assertEquals("Classic, Casual",MapPreview.voteTags(line));
     }
+    @Test public void mapCommandRepliesDoNotArmAutoGg() throws Exception {
+        Field response=MapPreview.class.getDeclaredField("lastResponseAt");response.setAccessible(true);
+        Field waiting=MapPreview.class.getDeclaredField("waitingUntil");waiting.setAccessible(true);
+        long oldResponse=response.getLong(null),oldWaiting=waiting.getLong(MapPreview.INSTANCE);
+        try{
+            waiting.setLong(MapPreview.INSTANCE,0L);response.setLong(null,0L);
+            assertTrue(AutoGg.shouldArm("Playing Allure by Author"));
+            MapPreview.noteMapCommand(); // works even with previews off
+            assertFalse(AutoGg.shouldArm("Playing Allure by Author"));
+            assertTrue(AutoGg.shouldArm("Playing Allure by Author")); // the reply was consumed once
+            response.setLong(null,System.nanoTime()); // preview-on-command reply
+            assertFalse(AutoGg.shouldArm("Playing Allure by Author"));
+            assertTrue(AutoGg.shouldArm("The match has started!"));
+            assertFalse(AutoGg.shouldArm("Game over!"));
+        }finally{response.setLong(null,oldResponse);waiting.setLong(MapPreview.INSTANCE,oldWaiting);}
+    }
     @Test public void favoritesKeepRepositoryIdentityAndRejectInvalidPaths(){
         assertEquals("CommunityMaps/master/ctw/allure",UtilitySettings.favoriteKey("ctw/allure/map.png"));
         assertEquals("CommunityMaps/master/ctw/allure",UtilitySettings.favoriteKey("CommunityMaps/master/ctw/allure"));
         assertEquals("PublicMaps/main/ctw/allure",UtilitySettings.favoriteKey("PublicMaps/main/ctw/allure/map.png"));
         assertNull(UtilitySettings.favoriteKey("PublicMaps/main/../secret/map.png"));
         assertNull(UtilitySettings.favoriteKey("PublicMaps/main/ctw\\secret"));
+        assertTrue(MapPreview.bundled("ctw/allure/map.png"));
+        assertTrue(MapPreview.bundled("CommunityMaps/master/ctw/allure"));
+        assertFalse(MapPreview.bundled("PublicMaps/main/ctw/allure/map.png"));
     }
     @Test public void onlyGoldNamedMapLinksGetChatPreviews(){
         net.minecraft.util.ChatComponentText map=new net.minecraft.util.ChatComponentText("100\u2508Rooms");
@@ -84,6 +104,15 @@ public class MapPreviewTest {
         assertNull(MapPreview.nameRange("Allured","Allure"));
         assertNull(MapPreview.nameRange("Vote","100 Rooms"));
     }
+    @Test public void variantNamesResolveToTheirOwnMapInsteadOfAMatchingVariant() throws Exception {
+        for(int i=0;i<200&&!MapPreview.namesReady;i++)Thread.sleep(25);
+        MapPreview.Entry full=MapPreview.resolveEntry("Dark Nebula: Snowball RAGE");
+        assertNotNull(full);assertEquals("arcade/standard/bn_dark_nebula",full.path);
+        MapPreview.Entry shortVariant=MapPreview.resolveEntry("Snowball RAGE");
+        assertNotNull(shortVariant);assertEquals("ctf/happy_rainbow",shortVariant.path);
+        MapInfo info=MapInfo.findLocal("Dark Nebula: Snowball RAGE");
+        assertNotNull(info);assertEquals("arcade/standard/bn_dark_nebula",info.dir);
+    }
     @Test public void serverResponsesKeepTheExactRepository(){
         assertEquals("PublicMaps/main/fun/blitz/100_rooms",MapPreview.serverQuery("XML: OvercastCommunity/PublicMaps /fun/blitz/100_rooms [View]"));
         assertEquals("CommunityMaps/master/dtcm/haven_tide",MapPreview.serverQuery("XML: OvercastCommunity/CommunityMaps /dtcm/haven_tide [View]"));
@@ -103,20 +132,21 @@ public class MapPreviewTest {
     }
     @Test public void everyGalleryCellFitsAndUsesTheSameClickCoordinates(){
         for(int[] size:new int[][]{{320,240},{427,240},{640,360},{854,480},{1920,1080}}){
-            MapGalleryScreen.Grid grid=new MapGalleryScreen.Grid(size[0],size[1]);
+            int top=84;
+            MapGalleryScreen.Grid grid=new MapGalleryScreen.Grid(size[0],size[1],top);
             Set<Integer> indices=new HashSet<>();
             for(int i=0;i<grid.perPage();i++){
                 int x=grid.x(i),y=grid.y(i);
                 assertTrue(x>=0);assertTrue(x+grid.cellWidth<=size[0]);
-                assertTrue(y>=48);assertTrue(y+grid.cellHeight<=size[1]-48);
+                assertTrue(y>=top);assertTrue(y+grid.cellHeight<=size[1]-48);
                 assertEquals(i,grid.indexAt(x+grid.cellWidth/2,y+grid.cellHeight/2));
                 indices.add(grid.indexAt(x+grid.cellWidth/2,y+grid.cellHeight/2));
             }
             assertEquals(grid.perPage(),indices.size());
-            assertEquals(-1,grid.indexAt(grid.left-1,48));
+            assertEquals(-1,grid.indexAt(grid.left-1,top));
             assertEquals(-1,grid.indexAt(grid.left,size[1]-28));
         }
-        assertEquals(12,new MapGalleryScreen.Grid(854,480).perPage());
+        assertEquals(12,new MapGalleryScreen.Grid(854,480,84).perPage());
     }
 
     @Test public void thumbnailAndExactBundledPathReferToTheSameMap(){
