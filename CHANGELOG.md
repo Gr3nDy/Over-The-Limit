@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.10.6
+
+- The update notice on join and the `/otl` reply now link to the exact release they name; clicking either opens that release's notes.
+- Added `OTL: sending here/board` log lines so a missing peer can be traced to one side of the connection.
+
 ## v0.10.5
 
 - `/otl` now also reports update status: the newest release tag and download page when an update exists, "Up to date" otherwise, or a short note while the background check is pending/unavailable.

@@ -43,4 +43,20 @@ public class UpdateNoticeTest {
             assertTrue(Otl.versionMessage().contains("Update v999.0.0 available"));
         }finally{tag.set(null,before);}
     }
+
+    @Test public void theUpdateLineOpensTheReleaseItNames() throws Exception {
+        assertTrue(UpdateNotice.releasePage("v1.2.3").endsWith("/tag/v1.2.3"));
+        java.lang.reflect.Field tag=UpdateNotice.class.getDeclaredField("latestTag");tag.setAccessible(true);
+        String before=(String)tag.get(null);
+        try{
+            tag.set(null,"v999.0.0");
+            net.minecraft.util.IChatComponent status=Otl.versionComponent().getSiblings().get(0);
+            net.minecraft.event.ClickEvent click=status.getChatStyle().getChatClickEvent();
+            assertNotNull(click);
+            assertEquals(net.minecraft.event.ClickEvent.Action.OPEN_URL,click.getAction());
+            assertEquals(UpdateNotice.releasePage("v999.0.0"),click.getValue());
+            tag.set(null,Otl.VERSION);
+            assertNull(Otl.versionComponent().getSiblings().get(0).getChatStyle().getChatClickEvent());
+        }finally{tag.set(null,before);}
+    }
 }

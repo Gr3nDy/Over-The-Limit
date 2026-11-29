@@ -72,7 +72,9 @@ final class OtlService {
     /** Queued, never blocking; a call while disconnected is dropped rather than buffered. */
     static void send(String event,JsonObject payload){
         Realtime open=link;
-        if(open!=null)open.send(event,payload);
+        if(open==null)return;
+        if(LOGGED.add("send:"+event))System.out.println("OTL: sending "+event+" "+payload);
+        open.send(event,payload);
     }
 
     static int status(){

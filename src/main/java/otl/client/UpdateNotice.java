@@ -17,7 +17,8 @@ import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 final class UpdateNotice {
     static final UpdateNotice INSTANCE=new UpdateNotice();
     private static final String LATEST="https://api.github.com/repos/Gr3nDy/Over-The-Limit/releases/latest";
-    private static final String PAGE="https://github.com/Gr3nDy/Over-The-Limit/releases/latest";
+    private static final String BASE="https://github.com/Gr3nDy/Over-The-Limit/releases";
+    private static final String PAGE=BASE+"/latest";
     /** One check per game session: the answer cannot change between servers. */
     private static volatile boolean asked;
     /** Cached answer: null until asked, empty when GitHub could not be reached. */
@@ -49,6 +50,11 @@ final class UpdateNotice {
         if(tag!=null&&newer(tag,Otl.VERSION))pendingTag=tag;
     }
 
+    /** The exact release page for a tag, so the link lands on the version being reported. */
+    static String releasePage(String tag){
+        return tag==null||tag.isEmpty()?PAGE:BASE+"/tag/"+tag;
+    }
+
     /** What /otl reports about updates, from the cached answer without blocking the game. */
     static String status(){
         String tag=latestTag;
@@ -56,9 +62,26 @@ final class UpdateNotice {
         if(tag.isEmpty())return "\u00a77Update unavailable (offline)";
         if(newer(tag,Otl.VERSION)){
             pendingTag=null; // /otl already said it; the join notice must not repeat it
-            return "\u00a7cUpdate "+tag+" available \u00a78"+PAGE;
+            return "\u00a7cUpdate "+tag+" available \u00a78"+releasePage(tag);
         }
         return "\u00a7aUp to date";
+    }
+
+    /** The same status as a clickable line, so /otl opens the release it names. */
+    static IChatComponent statusComponent(){
+        String text=status();
+        ChatComponentText line=new ChatComponentText(text);
+        String tag=latestTag;
+        if(tag!=null&&!tag.isEmpty()&&newer(tag,Otl.VERSION)){
+            link(line,releasePage(tag));
+        }
+        return line;
+    }
+
+    private static void link(ChatComponentText line,String url){
+        line.getChatStyle().setChatClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL,url));
+        line.getChatStyle().setChatHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+            new ChatComponentText("\u00a77Open the release notes")));
     }
 
     /** The reply can arrive before the world does, so the line waits for a chat box to draw into. */
@@ -70,8 +93,7 @@ final class UpdateNotice {
         pendingTag=null;
         IChatComponent line=new ChatComponentText("\u00a7bOTL \u00a7f"+tag+"\u00a77 is out \u00a78(you have "+Otl.VERSION+")\u00a7r ");
         ChatComponentText link=new ChatComponentText("\u00a7b\u00a7lDownload");
-        link.getChatStyle().setChatClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL,PAGE));
-        link.getChatStyle().setChatHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,new ChatComponentText("\u00a77Open the releases page")));
+        link(link,releasePage(tag));
         ReliableChat.say(line.appendSibling(link));
     }
 

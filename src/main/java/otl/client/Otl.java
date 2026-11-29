@@ -5,6 +5,7 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.IChatComponent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -18,17 +19,21 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraft.client.resources.*;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid="otl",name="Over The Limit",version="0.10.5",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
+@Mod(modid="otl",name="Over The Limit",version="0.10.6",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
 public final class Otl {
-    static final String VERSION="0.10.5";
+    static final String VERSION="0.10.6";
     /** Registered in preinit so the version is readable even if a later mod hook fails. */
     static final CommandBase VERSION_COMMAND=new CommandBase(){
         public String getCommandName(){return "otl";}
         public String getCommandUsage(ICommandSender sender){return "/otl";}
         public int getRequiredPermissionLevel(){return 0;}
-        public void processCommand(ICommandSender sender,String[] args){sender.addChatMessage(new ChatComponentText(versionMessage()));}
+        public void processCommand(ICommandSender sender,String[] args){sender.addChatMessage(versionComponent());}
     };
     static String versionMessage(){return "\u00a7aOver The Limit v"+VERSION+"\u00a7r  "+UpdateNotice.status();}
+    /** The same text as a component whose update part opens the release it names. */
+    static IChatComponent versionComponent(){
+        return new ChatComponentText("\u00a7aOver The Limit v"+VERSION+"\u00a7r  ").appendSibling(UpdateNotice.statusComponent());
+    }
     @Mod.EventHandler public void preInit(FMLPreInitializationEvent event){
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(VERSION_COMMAND);
         UpdateNotice.request();
