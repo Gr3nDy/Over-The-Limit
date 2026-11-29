@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.10.7
+
+- `/otl` no longer reports a stale startup check as "Up to date": answers older than a minute show "checking..." and the command re-queries GitHub, posting a clickable line when a newer release is found.
+
 ## v0.10.6
 
 - The update notice on join and the `/otl` reply now link to the exact release they name; clicking either opens that release's notes.

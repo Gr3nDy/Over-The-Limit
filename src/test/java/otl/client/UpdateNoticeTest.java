@@ -59,4 +59,18 @@ public class UpdateNoticeTest {
             assertNull(Otl.versionComponent().getSiblings().get(0).getChatStyle().getChatClickEvent());
         }finally{tag.set(null,before);}
     }
+
+    @Test public void anOldCheckIsNotReportedAsUpToDate() throws Exception {
+        java.lang.reflect.Field tag=UpdateNotice.class.getDeclaredField("latestTag");tag.setAccessible(true);
+        java.lang.reflect.Field checked=UpdateNotice.class.getDeclaredField("checkedAt");checked.setAccessible(true);
+        String beforeTag=(String)tag.get(null);long beforeChecked=(Long)checked.get(null);
+        try{
+            tag.set(null,Otl.VERSION);
+            checked.set(null,System.currentTimeMillis()-120000L);
+            assertTrue(Otl.versionMessage().contains("Update: checking"));
+            assertNull(Otl.versionComponent().getSiblings().get(0).getChatStyle().getChatClickEvent());
+            checked.set(null,System.currentTimeMillis());
+            assertTrue(Otl.versionMessage().contains("Up to date"));
+        }finally{tag.set(null,beforeTag);checked.set(null,beforeChecked);}
+    }
 }

@@ -19,8 +19,9 @@ final class UpdateNotice {
     private static final String LATEST="https://api.github.com/repos/Gr3nDy/Over-The-Limit/releases/latest";
     private static final String BASE="https://github.com/Gr3nDy/Over-The-Limit/releases";
     private static final String PAGE=BASE+"/latest";
-    /** One check per game session: the answer cannot change between servers. */
+    /** One automatic check per session; /otl can ask again for a release published mid-session. */
     private static volatile boolean asked;
+    private static volatile long lastRequest,checkedAt;
     /** Cached answer: null until asked, empty when GitHub could not be reached. */
     private static volatile String latestTag;
     /** A newer release waiting for a world to be loaded; null when there is nothing to say. */
@@ -37,17 +38,31 @@ final class UpdateNotice {
     static void request(){
         if(asked)return;
         asked=true;
+        lastRequest=System.currentTimeMillis();
         Thread worker=new Thread(UpdateNotice::check,"OTL Update Check");
         worker.setDaemon(true);
         worker.start();
     }
 
+    /** A release can be published after launch, so /otl asks again instead of trusting old news. */
+    static void refresh(){
+        if(System.currentTimeMillis()-lastRequest<10000L)return;
+        asked=false;
+        request();
+    }
+
     private static void check(){
         String tag;
         try{tag=tagOf(MapRemote.downloadText(LATEST));}
-        catch(Exception offline){latestTag="";return;}
+        catch(Exception offline){latestTag="";checkedAt=System.currentTimeMillis();return;}
         latestTag=tag==null?"":tag;
+        checkedAt=System.currentTimeMillis();
         if(tag!=null&&newer(tag,Otl.VERSION))pendingTag=tag;
+    }
+
+    /** A check older than a minute must not be reported as "Up to date". */
+    private static boolean stale(){
+        return checkedAt>0&&System.currentTimeMillis()-checkedAt>60000L;
     }
 
     /** The exact release page for a tag, so the link lands on the version being reported. */
@@ -58,7 +73,7 @@ final class UpdateNotice {
     /** What /otl reports about updates, from the cached answer without blocking the game. */
     static String status(){
         String tag=latestTag;
-        if(tag==null)return "\u00a77Update: checking...";
+        if(tag==null||stale())return "\u00a77Update: checking...";
         if(tag.isEmpty())return "\u00a77Update unavailable (offline)";
         if(newer(tag,Otl.VERSION)){
             pendingTag=null; // /otl already said it; the join notice must not repeat it
@@ -72,7 +87,7 @@ final class UpdateNotice {
         String text=status();
         ChatComponentText line=new ChatComponentText(text);
         String tag=latestTag;
-        if(tag!=null&&!tag.isEmpty()&&newer(tag,Otl.VERSION)){
+        if(!stale()&&tag!=null&&!tag.isEmpty()&&newer(tag,Otl.VERSION)){
             link(line,releasePage(tag));
         }
         return line;
