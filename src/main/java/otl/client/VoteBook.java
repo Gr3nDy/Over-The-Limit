@@ -75,7 +75,7 @@ final class VoteBook {
         collected.clear();collecting=false;collectAt=0;autoVoted=false;
     }
 
-    /** Cards to vote automatically: favorites, or one random card when no favorite is available. */
+    /** Cards to vote automatically: every favorite, plus one different random card when enabled. */
     static List<Card> autoVoteCards(Book book){
         List<Card> picks=new ArrayList<>();
         if(book==null)return picks;
@@ -84,7 +84,11 @@ final class VoteBook {
         List<Card> candidates=new ArrayList<>();
         for(Card card:book.cards)if(votable(card))candidates.add(card);
         if(favorites)for(Card card:candidates)if(favorite(card))picks.add(card);
-        if(random&&picks.isEmpty()&&!candidates.isEmpty())picks.add(candidates.get(new Random().nextInt(candidates.size())));
+        if(random){
+            List<Card> pool=new ArrayList<>(candidates);
+            pool.removeAll(picks);
+            if(!pool.isEmpty())picks.add(pool.get(new Random().nextInt(pool.size())));
+        }
         return picks;
     }
 

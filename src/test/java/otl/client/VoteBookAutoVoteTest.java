@@ -12,7 +12,7 @@ public class VoteBookAutoVoteTest {
         return card;
     }
 
-    @Test public void favoritesWinAndRandomOnlyPicksWhenNothingElseDoes(){
+    @Test public void favoritesAndRandomAreIndependentPicks(){
         boolean favoritesBefore=UtilitySettings.autoVoteFavorites,randomBefore=UtilitySettings.autoVoteRandom;
         Set<String> favoritesBeforeSet=new LinkedHashSet<>(UtilitySettings.mapFavorites);
         try{
@@ -23,14 +23,20 @@ public class VoteBookAutoVoteTest {
             UtilitySettings.mapFavorites.add("CommunityMaps/master/ctw/allure");
             UtilitySettings.autoVoteFavorites=true;UtilitySettings.autoVoteRandom=true;
             List<VoteBook.Card> picks=VoteBook.autoVoteCards(book);
-            assertEquals(1,picks.size());assertSame(allure,picks.get(0));
+            assertEquals(2,picks.size());assertTrue(picks.contains(allure));assertTrue(picks.contains(other));
 
-            UtilitySettings.mapFavorites.clear();
+            UtilitySettings.autoVoteRandom=false;
+            picks=VoteBook.autoVoteCards(book);
+            assertEquals(Collections.singletonList(allure),picks);
+
+            UtilitySettings.autoVoteFavorites=false;UtilitySettings.autoVoteRandom=true;
             picks=VoteBook.autoVoteCards(book);
             assertEquals(1,picks.size());assertTrue(picks.get(0)==allure||picks.get(0)==other);
 
-            UtilitySettings.autoVoteFavorites=true;UtilitySettings.autoVoteRandom=false;
-            assertTrue(VoteBook.autoVoteCards(book).isEmpty());
+            UtilitySettings.autoVoteFavorites=true;
+            UtilitySettings.mapFavorites.add("CommunityMaps/master/ctw/cherry_city");
+            picks=VoteBook.autoVoteCards(book);
+            assertEquals(2,picks.size()); // no duplicate random pick when every card is a favorite
 
             UtilitySettings.autoVoteFavorites=false;UtilitySettings.autoVoteRandom=false;
             assertTrue(VoteBook.autoVoteCards(book).isEmpty());

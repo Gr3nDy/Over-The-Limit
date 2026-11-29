@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.9
+
+- Random auto vote is now independent: with both switches on, OTL votes every favorite in the current vote and one additional random map.
+
 ## v0.9.8
 
 - Added Map Preview auto voting: vote every favorited map in the current vote, or one random map when no favorite is available. Both switches are off by default.
