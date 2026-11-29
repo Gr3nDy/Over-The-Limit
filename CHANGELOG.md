@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.10.4
+
+- Typing a `/` command while the Team, Party or a PM tab is selected now switches back to the All tab and keeps the text you typed.
+
 ## v0.10.3
 
 - Auto vote now casts exactly once per match. Reopening the vote book, a changed vote list and the chat vote header can no longer reset the guard; only PGM's match-end line starts the next vote phase.

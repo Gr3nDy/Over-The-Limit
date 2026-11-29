@@ -87,6 +87,14 @@ final class ReliableChatScreen extends GuiChat {
             return;
         }
         super.keyTyped(typed,key);
+        // A leading slash is a command, not a channel message: follow it to All without losing it.
+        if(ReliableChat.active()&&!ReliableChat.onAll()&&text().startsWith("/")){
+            String command=text();
+            ReliableChat.currentView().draft="";
+            ReliableChat.session().temporaryReturn=null;
+            select(ChatRules.ALL);
+            inputField.setText(command);
+        }
     }
     void cycleNext(){List<String> keys=ReliableChat.tabKeys();if(keys.size()<2)return;int i=keys.indexOf(ReliableChat.session().selected);select(keys.get((i+1)%keys.size()));}
     @Override public void drawScreen(int x,int y,float partial){

@@ -852,6 +852,10 @@ public final class OtlSmoke {
                 ui.cycleNext();ui.drawScreen(0,0,0);ui.mouseClicked(10,ui.height-27,0);
                 ui.sendChatMessage("/msg Alice hello",true);line("To Alice: hello");ui.sendChatMessage("/r reply",true);line("To Bob: reply");line("From Bob: incoming");
                 line("\u00a79\u00a7oto your monument!");require(!ReliableChat.session().views.containsKey("pm:your"),"False PM tab");require(ReliableChat.session().views.containsKey("pm:bob"),"Missing /r PM");
+                // Typing a command from another tab moves to All and keeps the text being typed.
+                ReliableChat.session().select("team");ui.updateScreen();
+                ui.keyTyped('/',org.lwjgl.input.Keyboard.KEY_SLASH);
+                require(ReliableChat.onAll()&&"/".equals(ui.text()),"Typing / did not switch to All");
                 MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.WorldEvent.Load(mc.theWorld));require(ReliableChat.fullChat(),"World change hid tabs");line("Created by OtherMaker");
             }else if(state==3){
                 require(count("/t")==0&&count("/g")==0&&count("/party chat")==0,"Tab/map sent bare command: "+packets);
