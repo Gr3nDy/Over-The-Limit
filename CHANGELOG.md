@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.10.0
+
+- Moved the Map Gallery filters into a vertical sidebar on the right, grouped under Repository, Games and Saved.
+- Game filters are now a scrollable list instead of a single cycling chip; all filter choices still persist with the profile.
+
 ## v0.9.9
 
 - Random auto vote is now independent: with both switches on, OTL votes every favorite in the current vote and one additional random map.

@@ -9,7 +9,7 @@ import org.lwjgl.input.Mouse;
 
 /** Bundled community previews plus the cached catalogs of both repositories. */
 final class MapGalleryScreen extends GuiScreen {
-    private static final int FILTER_Y=48,FILTER_H=16,FILTER_GAP=6;
+    private static final int GRID_TOP=48,SIDEBAR_ROW_H=16,SIDEBAR_STEP=18,SIDEBAR_SECTION=20;
     private final GuiScreen parent;
     private GuiTextField search;
     private int page,source,mode;
@@ -19,7 +19,9 @@ final class MapGalleryScreen extends GuiScreen {
     private boolean favoritesOnly,bundledOnly;
     private List<String> catalogModes;
     private Object modesVersion;
+    private int sidebarX,sidebarWidth,sidebarTop,sidebarBottom,gameScroll;
     private final List<int[]> chipBoxes=new ArrayList<>();
+    private final List<Object[]> sectionLabels=new ArrayList<>();
 
     static final class Grid {
         final int columns,rows,cellWidth,cellHeight,image,left,top;
@@ -51,41 +53,70 @@ final class MapGalleryScreen extends GuiScreen {
         MapRemote.requestCatalog();
         loadFilters();
         String query=search==null?"":search.getText();
-        int searchWidth=Math.max(60,Math.min(300,width-188));
+        int searchWidth=Math.max(60,Math.min(300,width-sidebarWidth()-44));
         search=new GuiTextField(0,fontRendererObj,16,24,searchWidth,20);
         search.setMaxStringLength(80);
         search.setEnableBackgroundDrawing(false);
         search.setText(query);
         search.setFocused(true);
         buttonList.clear();
-        buttonList.add(new NeutralButton(1,width/2-160,height-28,60,BedrockTokens.CONTROL_H,"Prev",false));
-        buttonList.add(new NeutralButton(2,width/2-40,height-28,80,BedrockTokens.CONTROL_H,"Back",false));
-        buttonList.add(new NeutralButton(3,width/2+100,height-28,60,BedrockTokens.CONTROL_H,"Next",false));
+        int cx=(width-sidebarWidth())/2;
+        buttonList.add(new NeutralButton(1,cx-160,height-28,60,BedrockTokens.CONTROL_H,"Prev",false));
+        buttonList.add(new NeutralButton(2,cx-40,height-28,80,BedrockTokens.CONTROL_H,"Back",false));
+        buttonList.add(new NeutralButton(3,cx+100,height-28,60,BedrockTokens.CONTROL_H,"Next",false));
         layout();
     }
 
-    /** Recomputes chip boxes and the grid top so a wrapped filter row never covers a card. */
+    /** The sidebar owns the right edge; the grid is centred in what is left. */
     private void layout(){
-        int rows=layoutChips();
-        grid=new Grid(width,height,FILTER_Y+rows*FILTER_H+4);
+        int contentWidth=Math.max(96,width-sidebarWidth()-24);
+        grid=new Grid(contentWidth,height,GRID_TOP);
+        layoutSidebar();
     }
 
-    private int layoutChips(){
-        chipBoxes.clear();
+    private int sidebarWidth(){return Math.max(112,Math.min(168,width/4));}
+
+    static int gameScroll(int scroll,int values,int visible){
+        if(values<=visible)return 0;
+        return Math.max(0,Math.min(scroll,values-visible));
+    }
+
+    private int visibleGames(){
+        int fixed=SIDEBAR_SECTION*3+SIDEBAR_STEP*5+12;
+        return Math.max(1,(sidebarBottom-sidebarTop-fixed)/SIDEBAR_STEP);
+    }
+
+    private void layoutSidebar(){
+        chipBoxes.clear();sectionLabels.clear();
+        sidebarWidth=sidebarWidth();
+        sidebarX=width-sidebarWidth-12;
+        sidebarTop=GRID_TOP+6;
+        sidebarBottom=height-48;
         List<String> values=modeValues();
         if(mode>=values.size())mode=0;
-        String modeLabel=mode==0?"Mode: All":"Mode: "+values.get(mode).toUpperCase(Locale.ROOT);
-        int[] ids={6,7,8,9,10,11};
-        String[] labels={"All","Community","Public",modeLabel,"★ Favorites","Bundled"};
-        boolean[] active={source==0,source==1,source==2,mode!=0,favoritesOnly,bundledOnly};
-        int x=12,y=FILTER_Y,max=width-12,rows=1;
-        for(int i=0;i<ids.length;i++){
-            int w=fontRendererObj.getStringWidth(labels[i])+16;
-            if(x>12&&x+w>max){x=12;y+=FILTER_H;rows++;}
-            chipBoxes.add(new int[]{x,y,w,FILTER_H,ids[i]});
-            x+=w+FILTER_GAP;
-        }
-        return rows;
+        int visible=visibleGames();
+        gameScroll=gameScroll(gameScroll,values.size(),visible);
+        int y=sidebarTop;
+        section("Repository",y);
+        y+=SIDEBAR_SECTION;
+        for(int id=6;id<=8;id++){row(y,id,0);y+=SIDEBAR_STEP;}
+        y+=6;
+        section("Games",y);
+        y+=SIDEBAR_SECTION;
+        for(int i=gameScroll;i<Math.min(values.size(),gameScroll+visible);i++){row(y,i+100,i);y+=SIDEBAR_STEP;}
+        y+=6;
+        section("Saved",y);
+        y+=SIDEBAR_SECTION;
+        row(y,10,0);y+=SIDEBAR_STEP;
+        row(y,11,0);
+    }
+
+    private void section(String label,int y){
+        sectionLabels.add(new Object[]{label,sidebarX,y});
+    }
+
+    private void row(int y,int id,int meta){
+        chipBoxes.add(new int[]{sidebarX,y,sidebarWidth-8,SIDEBAR_ROW_H,id,meta});
     }
 
     /** Return map paths matching the current search and every active filter. */
@@ -164,9 +195,9 @@ final class MapGalleryScreen extends GuiScreen {
 
     void applyChip(int id){
         if(id>=6&&id<=8)source=id-6;
-        else if(id==9){
+        else if(id>=100){
             List<String> values=modeValues();
-            if(!values.isEmpty())mode=(mode+1)%values.size();
+            mode=Math.max(0,Math.min(id-100,values.size()-1));
         }
         else if(id==10)favoritesOnly=!favoritesOnly;
         else if(id==11)bundledOnly=!bundledOnly;
@@ -213,16 +244,20 @@ final class MapGalleryScreen extends GuiScreen {
         if(!before.equals(search.getText())){page=0;filterKey=null;}
     }
 
-    /** Mouse wheel scrolls pages. */
+    /** Mouse wheel scrolls the game list in the sidebar, pages elsewhere. */
     public void handleMouseInput() throws IOException{
         super.handleMouseInput();
         int wheel=Mouse.getEventDWheel();
-        if(wheel!=0){
-            List<String> list=paths();
-            int maxPage=pages(list.size());
-            if(wheel>0) page=Math.max(0,page-1);
-            else page=Math.min(maxPage-1,page+1);
+        if(wheel==0)return;
+        int mx=Mouse.getEventX()*width/mc.displayWidth;
+        if(mx>=sidebarX-6){
+            gameScroll=gameScroll(gameScroll+(wheel>0?-1:1),modeValues().size(),visibleGames());
+            return;
         }
+        List<String> list=paths();
+        int maxPage=pages(list.size());
+        if(wheel>0) page=Math.max(0,page-1);
+        else page=Math.min(maxPage-1,page+1);
     }
 
     /** Mouse click on a map cell opens the info card. */
@@ -269,8 +304,17 @@ final class MapGalleryScreen extends GuiScreen {
             118,7,BedrockUi.DIM);
         BedrockUi.inset(12,18,search.width+8,20);
         search.drawTextBox();
+
+        BedrockUi.rounded(sidebarX-6,GRID_TOP,sidebarWidth,sidebarBottom-GRID_TOP,4,BedrockUi.PANEL);
+        BedrockUi.outline(sidebarX-6,GRID_TOP,sidebarWidth,sidebarBottom-GRID_TOP,BedrockUi.EDGE);
+        for(Object[] section:sectionLabels){
+            String label=(String)section[0];
+            int sx=(Integer)section[1],sy=(Integer)section[2];
+            drawString(fontRendererObj,label,sx,sy+1,BedrockUi.MUTED);
+            drawRect(sx,sy+12,sx+sidebarWidth-8,sy+13,BedrockUi.EDGE);
+        }
         for(int[] box:chipBoxes)BedrockUi.chip(fontRendererObj,box[0],box[1],box[2],box[3],
-            chipLabel(box[4]),chipActive(box[4]),BedrockUi.hit(mx,my,box[0],box[1],box[2],box[3]));
+            chipLabel(box[4],box[5]),chipActive(box[4],box[5]),BedrockUi.hit(mx,my,box[0],box[1],box[2],box[3]));
 
         List<String> list=paths();
         int maxPage=pages(list.size());
@@ -314,29 +358,28 @@ final class MapGalleryScreen extends GuiScreen {
         }
 
         // pagination info
-        drawCenteredString(fontRendererObj,"Page "+(page+1)+" / "+maxPage+"  ("+list.size()+" maps)",width/2,height-41,BedrockUi.MUTED);
+        drawCenteredString(fontRendererObj,"Page "+(page+1)+" / "+maxPage+"  ("+list.size()+" maps)",(width-sidebarWidth)/2,height-41,BedrockUi.MUTED);
         for(GuiButton b:buttonList){if(b.id==1)b.enabled=page>0;else if(b.id==3)b.enabled=page<maxPage-1;}
         super.drawScreen(mx,my,partial);
     }
 
-    private String chipLabel(int id){
-        if(id==6)return "All";
+    private String chipLabel(int id,int meta){
+        if(id>=100){
+            List<String> values=modeValues();
+            return meta==0||meta>=values.size()?"All":values.get(meta).toUpperCase(Locale.ROOT);
+        }
+        if(id==6)return "All maps";
         if(id==7)return "Community";
         if(id==8)return "Public";
-        if(id==9){
-            List<String> values=modeValues();
-            if(mode>=values.size())mode=0;
-            return mode==0?"Mode: All":"Mode: "+values.get(mode).toUpperCase(Locale.ROOT);
-        }
         if(id==10)return "★ Favorites";
         return "Bundled";
     }
 
-    private boolean chipActive(int id){
+    private boolean chipActive(int id,int meta){
+        if(id>=100)return mode==meta;
         if(id==6)return source==0;
         if(id==7)return source==1;
         if(id==8)return source==2;
-        if(id==9)return mode!=0;
         if(id==10)return favoritesOnly;
         return bundledOnly;
     }

@@ -5,6 +5,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class MapGalleryScreenTest {
+    @Test public void gameListScrollClampsToAvailableGames(){
+        assertEquals(0,MapGalleryScreen.gameScroll(5,4,10));
+        assertEquals(0,MapGalleryScreen.gameScroll(-3,20,6));
+        assertEquals(14,MapGalleryScreen.gameScroll(30,20,6));
+        assertEquals(2,MapGalleryScreen.gameScroll(2,20,6));
+    }
+
     @Test public void sourceModeFavoritesAndBundledFiltersCombine(){
         Set<String> oldFavorites=new LinkedHashSet<>(UtilitySettings.mapFavorites);
         List<String> catalog=Arrays.asList(

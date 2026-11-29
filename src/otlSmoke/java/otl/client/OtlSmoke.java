@@ -962,6 +962,9 @@ public final class OtlSmoke {
                 mc.setServerData(new net.minecraft.client.multiplayer.ServerData("Fixture","play.oc.tc",false));
                 UtilitySettings.mapPreview=false;require(!MapPreview.bookPreview()&&!MapPreview.commandPreview(),"Master toggle did not disable previews");UtilitySettings.mapPreview=true;
                 MapGalleryScreen gallery=new MapGalleryScreen(null);mc.displayGuiScreen(gallery);gallery.drawScreen(0,0,0);
+                List<int[]> sidebar=ReflectionHelper.getPrivateValue(MapGalleryScreen.class,gallery,"chipBoxes");
+                List<Object[]> sections=ReflectionHelper.getPrivateValue(MapGalleryScreen.class,gallery,"sectionLabels");
+                require(sidebar.stream().anyMatch(b->b[4]==100)&&sections.stream().anyMatch(s->s[0].equals("Games")),"Gallery sidebar missing game filters");
                 MapGalleryScreen.Grid grid=ReflectionHelper.getPrivateValue(MapGalleryScreen.class,gallery,"grid");
                 gallery.actionPerformed(find(gallery,"Next"));gallery.drawScreen(0,0,0);
                 require((int)ReflectionHelper.getPrivateValue(MapGalleryScreen.class,gallery,"page")==1,"Gallery Next failed");
@@ -969,7 +972,9 @@ public final class OtlSmoke {
                 String selected=paths.get(grid.perPage());
                 gallery.mouseClicked(grid.x(0)+5,grid.y(0)+5,0);
                 require(mc.currentScreen instanceof MapInfoScreen,"Gallery cell did not open card");
-                card=(MapInfoScreen)mc.currentScreen;cardDir=selected.substring(0,selected.length()-8).replace("CommunityMaps/master/","");
+                card=(MapInfoScreen)mc.currentScreen;cardDir=selected.substring(0,selected.length()-8).replace("CommunityMaps/master/","").replace("PublicMaps/main/","");
+                String opened=(String)ReflectionHelper.getPrivateValue(MapInfoScreen.class,card,"query");
+                require(cardDir.equals(opened.replace("CommunityMaps/master/","").replace("PublicMaps/main/","")),"Gallery opened a different map: expected "+cardDir+" got "+opened);
                 ((MapInfoScreen)mc.currentScreen).actionPerformed(find(mc.currentScreen,"Back"));
                 require(mc.currentScreen==gallery,"Card did not return to gallery");
                 gallery.actionPerformed(find(gallery,"Prev"));require((int)ReflectionHelper.getPrivateValue(MapGalleryScreen.class,gallery,"page")==0,"Gallery Prev failed");
@@ -992,7 +997,8 @@ public final class OtlSmoke {
                     require(System.currentTimeMillis()-cardWait<15000,"Gallery card never loaded its map");
                     return;
                 }
-                require(cardDir.equals(cardInfo(card).dir),"Gallery opened a different map");
+                String openedDir=cardInfo(card).dir.replace("CommunityMaps/master/","").replace("PublicMaps/main/","");
+                require(cardDir.equals(openedDir)||cardDir.startsWith(openedDir+"/"),"Gallery opened a different map: expected "+cardDir+" got "+cardInfo(card).dir);
                 require("Allure".equals(cardInfo(searchCard).name),"Gallery search/click failed");
                 if(!allureWasFavorite)UtilitySettings.mapFavorites.remove(UtilitySettings.favoriteKey("ctw/allure"));UtilitySettings.save();
                 ResourceLocation texture=MapPreview.galleryTexture("ctw/allure/map.png");
