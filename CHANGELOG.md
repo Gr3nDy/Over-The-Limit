@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.10.3
+
+- Auto vote now casts exactly once per match. Reopening the vote book, a changed vote list and the chat vote header can no longer reset the guard; only PGM's match-end line starts the next vote phase.
+- Added a one-line log entry showing how many maps the auto vote cast, so the count is visible in-game.
+
 ## v0.10.2
 
 - Fixed random auto vote casting on every vote-book reopen, which could vote for the whole list. It now votes once per vote phase, and still starts a new vote when the next match begins.

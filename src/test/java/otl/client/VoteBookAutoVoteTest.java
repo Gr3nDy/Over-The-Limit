@@ -51,39 +51,18 @@ public class VoteBookAutoVoteTest {
         }
     }
 
-    @Test public void reopeningTheSameBookKeepsTheOncePerCycleGuard() throws Exception {
+    @Test public void onlyMatchEndReopensTheVotePhase() throws Exception {
         java.lang.reflect.Field voted=VoteBook.class.getDeclaredField("autoVoted");voted.setAccessible(true);
+        java.lang.reflect.Method resetVotes=VoteBook.class.getDeclaredMethod("resetVotes");
+        resetVotes.setAccessible(true);
         try{
             VoteBook.INSTANCE.reset();
-            VoteBook.Book first=new VoteBook.Book();
-            first.cards.add(card("Allure"));first.cards.add(card("Avalon"));
-            assertTrue(VoteBook.beginBookVote(first));
             voted.setBoolean(null,true);
 
-            VoteBook.Book reopened=new VoteBook.Book();
-            reopened.cards.add(card("Avalon"));reopened.cards.add(card("Allure"));
-            assertFalse(VoteBook.beginBookVote(reopened));
+            resetVotes.invoke(VoteBook.INSTANCE); // the chat vote header and reopens must not recast
             assertTrue(voted.getBoolean(null));
 
-            VoteBook.Book changed=new VoteBook.Book();
-            changed.cards.add(card("Allure"));changed.cards.add(card("Hallows"));
-            assertTrue(VoteBook.beginBookVote(changed));
-            assertFalse(voted.getBoolean(null));
-        }finally{VoteBook.INSTANCE.reset();}
-    }
-
-    @Test public void aQuietGapStartsANewCycleEvenWithTheSameMaps() throws Exception {
-        java.lang.reflect.Field voted=VoteBook.class.getDeclaredField("autoVoted");voted.setAccessible(true);
-        java.lang.reflect.Field at=VoteBook.class.getDeclaredField("autoVoteAt");at.setAccessible(true);
-        try{
-            VoteBook.INSTANCE.reset();
-            VoteBook.Book book=new VoteBook.Book();
-            book.cards.add(card("Allure"));book.cards.add(card("Avalon"));
-            assertTrue(VoteBook.beginBookVote(book));
-            voted.setBoolean(null,true);
-
-            at.setLong(null,System.nanoTime()-31_000_000_000L);
-            assertTrue(VoteBook.beginBookVote(book));
+            VoteBook.newVoteCycle(); // match end starts the next phase
             assertFalse(voted.getBoolean(null));
         }finally{VoteBook.INSTANCE.reset();}
     }

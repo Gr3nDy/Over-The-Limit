@@ -44,12 +44,8 @@ final class VoteBook {
     private static final List<Card> collected=new ArrayList<>();
     private static boolean collecting;
     private static long collectAt;
+    /** One vote per match: the server reopens the book repeatedly, but only match end opens a new phase. */
     private static boolean autoVoted;
-    /** Identity of the list already voted in this cycle; repeated book opens must not recast. */
-    private static String autoVoteBook="";
-    /** The server reopens the book after each vote; a quiet gap means the next match's vote phase. */
-    private static long autoVoteAt;
-    private static final long CYCLE_GAP_NANOS=30_000_000_000L;
     private Object world;
     private static final long COLLECT_SETTLE_NANOS=600_000_000L;
     /** An unfinished vote list is dropped after this long, so it cannot open later by surprise. */
@@ -71,33 +67,17 @@ final class VoteBook {
     /** Prevent vote counts, stats, and selected votes leaking across maps or relogs. */
     void reset(){
         standings.clear();matchStats.clear();matchLink=null;votedCommand="";superVotes=-1;
-        collected.clear();collecting=false;collectAt=0;autoVoted=false;autoVoteBook="";autoVoteAt=0;
+        collected.clear();collecting=false;collectAt=0;autoVoted=false;
     }
 
-    /** New vote cycle: drop votes, but keep the finished match's stats and link on screen. */
+    /** New vote list in the same phase: keep the once-per-match guard, drop only stale votes. */
     private void resetVotes(){
         standings.clear();votedCommand="";
-        collected.clear();collecting=false;collectAt=0;autoVoted=false;autoVoteBook="";autoVoteAt=0;
+        collected.clear();collecting=false;collectAt=0;
     }
 
-    /** Same list reopened by the server is still one cycle; a changed list or a quiet gap starts a new one. */
-    static boolean beginBookVote(Book book){
-        long now=System.nanoTime();
-        String key=bookKey(book);
-        if(!key.equals(autoVoteBook)||now-autoVoteAt>CYCLE_GAP_NANOS){
-            INSTANCE.resetVotes();
-            autoVoteBook=key;
-        }
-        autoVoteAt=now;
-        return !autoVoted;
-    }
-
-    private static String bookKey(Book book){
-        List<String> commands=new ArrayList<>();
-        for(Card card:book.cards)if(card!=null&&card.click!=null)commands.add(card.click);
-        Collections.sort(commands);
-        return book.title+"|"+String.join("\n",commands);
-    }
+    /** PGM ended the match: the next vote book belongs to a new vote phase. */
+    static void newVoteCycle(){autoVoted=false;}
 
     /** Cards to vote automatically: every favorite, plus one different random card when enabled. */
     static List<Card> autoVoteCards(Book book){
@@ -150,6 +130,7 @@ final class VoteBook {
             card.voted=true;
             votedCommand=card.click;
         }
+        System.out.println("OTL: auto voted for "+picks.size()+" map(s)");
         lastUpdate=System.nanoTime();
         autoVoted=true;
         return true;
@@ -166,8 +147,6 @@ final class VoteBook {
         UtilitySettings.load();
         Book book=parse((GuiScreenBook)event.gui);
         if(book==null){System.out.println("OTL: vote book kept vanilla (not recognised as a map vote)");return;}
-        // A reopened vote book is the same cycle; a changed list is what starts a new one.
-        beginBookVote(book);
         castAutoVotes(book);
         if(!UtilitySettings.customVotebook){System.out.println("OTL: vote book kept vanilla (Custom Votebook is off)");return;}
         event.setCanceled(true);
@@ -194,6 +173,7 @@ final class VoteBook {
         syncWorld();
         String plain=ChatRules.plain(event.message.getFormattedText());
         String text=plain.trim();
+        if(MatchEnd.is(text))newVoteCycle(); // match end is the only boundary between vote phases
         if(text.contains("Match Stats")){matchStats.clear();matchLink=null;return;} // a fresh block begins
         stat(plain,event.message);
         Matcher sv=SUPERVOTES.matcher(plain);
@@ -396,7 +376,6 @@ final class VoteBook {
         collecting=false;
         Book book=new Book();
         book.cards.addAll(collected);
-        beginBookVote(book);
         castAutoVotes(book);
         if(!UtilitySettings.customVotebook){System.out.println("OTL: vote list seen but the Custom Votebook module is off");return;}
         book.title="Vote for the next map";
