@@ -19,9 +19,9 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraft.client.resources.*;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid="otl",name="Over The Limit",version="0.10.7",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
+@Mod(modid="otl",name="Over The Limit",version="0.10.8",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
 public final class Otl {
-    static final String VERSION="0.10.7";
+    static final String VERSION="0.10.8";
     /** Registered in preinit so the version is readable even if a later mod hook fails. */
     static final CommandBase VERSION_COMMAND=new CommandBase(){
         public String getCommandName(){return "otl";}
@@ -37,8 +37,17 @@ public final class Otl {
     static IChatComponent versionComponent(){
         return new ChatComponentText("\u00a7aOver The Limit v"+VERSION+"\u00a7r  ").appendSibling(UpdateNotice.statusComponent());
     }
+    /** Opens the map gallery without a server round trip, like /otl works everywhere. */
+    static final CommandBase GALLERY_COMMAND=new CommandBase(){
+        public String getCommandName(){return "maps";}
+        public String getCommandUsage(ICommandSender sender){return "/maps";}
+        public int getRequiredPermissionLevel(){return 0;}
+        public void processCommand(ICommandSender sender,String[] args){MinecraftAccess.get().displayGuiScreen(new MapGalleryScreen(null));}
+    };
     @Mod.EventHandler public void preInit(FMLPreInitializationEvent event){
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(VERSION_COMMAND);
+        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(GALLERY_COMMAND);
+        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(RainDrops.COMMAND);
         UpdateNotice.request();
     }
     private final KeyBinding modules=new KeyBinding("key.otl.modules",Keyboard.KEY_P,"key.categories.otl");
@@ -95,6 +104,8 @@ public final class Otl {
         FMLCommonHandler.instance().bus().register(TabListMenu.INSTANCE);
         MinecraftForge.EVENT_BUS.register(UpdateNotice.INSTANCE);
         FMLCommonHandler.instance().bus().register(UpdateNotice.INSTANCE);
+        MinecraftForge.EVENT_BUS.register(RainDrops.INSTANCE);
+        FMLCommonHandler.instance().bus().register(RainDrops.INSTANCE);
         MinecraftForge.EVENT_BUS.register(PlayerAnim.INSTANCE);
         FMLCommonHandler.instance().bus().register(PlayerAnim.INSTANCE);
         installTouchdown();

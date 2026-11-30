@@ -22,13 +22,6 @@ public class UpdateNoticeTest {
         assertFalse(UpdateNotice.newer("v0.7.1",""));
     }
 
-    @Test public void theReleaseTagIsReadFromTheApiReply(){
-        assertEquals("v0.7.2",UpdateNotice.tagOf("{\"tag_name\":\"v0.7.2\",\"name\":\"OTL v0.7.2\"}"));
-        assertNull(UpdateNotice.tagOf("{\"message\":\"Not Found\"}"));
-        assertNull(UpdateNotice.tagOf("<html>rate limited</html>"));
-        assertNull(UpdateNotice.tagOf("{\"tag_name\":null}"));
-    }
-
     @Test public void versionCommandReportsTheCachedUpdateState() throws Exception {
         java.lang.reflect.Field tag=UpdateNotice.class.getDeclaredField("latestTag");tag.setAccessible(true);
         String before=(String)tag.get(null);
@@ -60,17 +53,8 @@ public class UpdateNoticeTest {
         }finally{tag.set(null,before);}
     }
 
-    @Test public void anOldCheckIsNotReportedAsUpToDate() throws Exception {
-        java.lang.reflect.Field tag=UpdateNotice.class.getDeclaredField("latestTag");tag.setAccessible(true);
-        java.lang.reflect.Field checked=UpdateNotice.class.getDeclaredField("checkedAt");checked.setAccessible(true);
-        String beforeTag=(String)tag.get(null);long beforeChecked=(Long)checked.get(null);
-        try{
-            tag.set(null,Otl.VERSION);
-            checked.set(null,System.currentTimeMillis()-120000L);
-            assertTrue(Otl.versionMessage().contains("Update: checking"));
-            assertNull(Otl.versionComponent().getSiblings().get(0).getChatStyle().getChatClickEvent());
-            checked.set(null,System.currentTimeMillis());
-            assertTrue(Otl.versionMessage().contains("Up to date"));
-        }finally{tag.set(null,beforeTag);checked.set(null,beforeChecked);}
+    @Test public void theRawFileTagIsReadWithItsNewline(){
+        assertTrue(UpdateNotice.newer("v0.10.8\n","0.10.7"));
+        assertFalse(UpdateNotice.newer("v0.10.7\n","0.10.7"));
     }
 }

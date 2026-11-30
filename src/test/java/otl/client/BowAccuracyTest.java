@@ -186,4 +186,11 @@ public class BowAccuracyTest {
             UtilitySettings.bowAccuracyFadeIn=fadeIn;UtilitySettings.bowAccuracyFadeOut=fadeOut;
         }
     }
+
+    @Test public void chargeBarFillsOverTheFirstTwentyTicks(){
+        assertEquals(0,BowAccuracy.charge(72000),0);
+        assertEquals(.5,BowAccuracy.charge(71990),.00001);
+        assertEquals(1,BowAccuracy.charge(71980),0);
+        assertEquals(1,BowAccuracy.charge(0),0);
+    }
 }

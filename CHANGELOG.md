@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.10.8
+
+- Added `/raindrops`: PGM's own reply is shown first, then OTL prints current and last session raindrops, matches played and average. It counts every PGM `+N raindrops | reason` line and stamps the last session with its date and time.
+- Removed the Sit module and its custom seated poses.
+- Fixed a render crash when an arrow is stuck in a player using the animated player model.
+- Added a bow charge bar to Bow Optimizer settings.
+- Update checks now read the beta-branch `version.txt` with a short timeout; `/otl` rechecks on demand and still opens the exact release page.
+
 ## v0.10.7
 
 - `/otl` no longer reports a stale startup check as "Up to date": answers older than a minute show "checking..." and the command re-queries GitHub, posting a clickable line when a newer release is found.

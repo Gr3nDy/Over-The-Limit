@@ -182,4 +182,5 @@ final class AnimClips {
 
     private static float sin(float v){return (float)Math.sin(v);}
     private static float cos(float v){return (float)Math.cos(v);}
+    private static float deg(float v){return v*PI/180f;}
 }

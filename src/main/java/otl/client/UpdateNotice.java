@@ -16,12 +16,12 @@ import net.minecraftforge.fml.common.network.FMLNetworkEvent;
  */
 final class UpdateNotice {
     static final UpdateNotice INSTANCE=new UpdateNotice();
-    private static final String LATEST="https://api.github.com/repos/Gr3nDy/Over-The-Limit/releases/latest";
+    private static final String VERSION_URL="https://raw.githubusercontent.com/Gr3nDy/Over-The-Limit/beta/version.txt";
     private static final String BASE="https://github.com/Gr3nDy/Over-The-Limit/releases";
     private static final String PAGE=BASE+"/latest";
     /** One automatic check per session; /otl can ask again for a release published mid-session. */
     private static volatile boolean asked;
-    private static volatile long lastRequest,checkedAt;
+    private static volatile long checkedAt;
     /** Cached answer: null until asked, empty when GitHub could not be reached. */
     private static volatile String latestTag;
     /** A newer release waiting for a world to be loaded; null when there is nothing to say. */
@@ -38,31 +38,28 @@ final class UpdateNotice {
     static void request(){
         if(asked)return;
         asked=true;
-        lastRequest=System.currentTimeMillis();
         Thread worker=new Thread(UpdateNotice::check,"OTL Update Check");
         worker.setDaemon(true);
         worker.start();
     }
 
-    /** A release can be published after launch, so /otl asks again instead of trusting old news. */
+    /** /otl reads the tiny raw file inline with a short timeout, so its answer is never stale. */
     static void refresh(){
-        if(System.currentTimeMillis()-lastRequest<10000L)return;
-        asked=false;
-        request();
+        if(System.currentTimeMillis()-checkedAt<3000L)return;
+        check();
     }
 
     private static void check(){
-        String tag;
-        try{tag=tagOf(MapRemote.downloadText(LATEST));}
-        catch(Exception offline){latestTag="";checkedAt=System.currentTimeMillis();return;}
-        latestTag=tag==null?"":tag;
+        String tag=null;
+        try{tag=MapRemote.downloadText(VERSION_URL,1200).trim();}
+        catch(Exception offline){}
+        if(tag==null||tag.isEmpty()){
+            if(latestTag==null)latestTag="";
+        }else{
+            latestTag=tag;
+            pendingTag=newer(tag,Otl.VERSION)?tag:null;
+        }
         checkedAt=System.currentTimeMillis();
-        if(tag!=null&&newer(tag,Otl.VERSION))pendingTag=tag;
-    }
-
-    /** A check older than a minute must not be reported as "Up to date". */
-    private static boolean stale(){
-        return checkedAt>0&&System.currentTimeMillis()-checkedAt>60000L;
     }
 
     /** The exact release page for a tag, so the link lands on the version being reported. */
@@ -73,7 +70,7 @@ final class UpdateNotice {
     /** What /otl reports about updates, from the cached answer without blocking the game. */
     static String status(){
         String tag=latestTag;
-        if(tag==null||stale())return "\u00a77Update: checking...";
+        if(tag==null)return "\u00a77Update: checking...";
         if(tag.isEmpty())return "\u00a77Update unavailable (offline)";
         if(newer(tag,Otl.VERSION)){
             pendingTag=null; // /otl already said it; the join notice must not repeat it
@@ -87,7 +84,7 @@ final class UpdateNotice {
         String text=status();
         ChatComponentText line=new ChatComponentText(text);
         String tag=latestTag;
-        if(!stale()&&tag!=null&&!tag.isEmpty()&&newer(tag,Otl.VERSION)){
+        if(tag!=null&&!tag.isEmpty()&&newer(tag,Otl.VERSION)){
             link(line,releasePage(tag));
         }
         return line;
@@ -110,15 +107,6 @@ final class UpdateNotice {
         ChatComponentText link=new ChatComponentText("\u00a7b\u00a7lDownload");
         link(link,releasePage(tag));
         ReliableChat.say(line.appendSibling(link));
-    }
-
-    /** The release's tag, or null when the response is not a release this mod can read. */
-    static String tagOf(String json){
-        try{
-            com.google.gson.JsonObject release=new com.google.gson.JsonParser().parse(json).getAsJsonObject();
-            com.google.gson.JsonElement tag=release.get("tag_name");
-            return tag==null||tag.isJsonNull()?null:tag.getAsString();
-        }catch(RuntimeException notJson){return null;}
     }
 
     /** True when latest is a strictly newer major.minor.patch than current. */

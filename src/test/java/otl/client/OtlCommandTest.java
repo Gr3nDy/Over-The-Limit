@@ -32,4 +32,16 @@ public class OtlCommandTest {
         assertNotNull(sent[0]);
         assertTrue(sent[0].getUnformattedText().contains("Over The Limit v"+Otl.VERSION));
     }
+
+    @Test public void mapsCommandOpensTheGalleryForEveryone(){
+        assertEquals("maps",Otl.GALLERY_COMMAND.getCommandName());
+        assertEquals("/maps",Otl.GALLERY_COMMAND.getCommandUsage(null));
+        assertEquals(0,Otl.GALLERY_COMMAND.getRequiredPermissionLevel());
+    }
+
+    @Test public void raindropsCommandIsAvailableToEveryone(){
+        assertEquals("raindrops",RainDrops.COMMAND.getCommandName());
+        assertEquals("/raindrops",RainDrops.COMMAND.getCommandUsage(null));
+        assertEquals(0,RainDrops.COMMAND.getRequiredPermissionLevel());
+    }
 }

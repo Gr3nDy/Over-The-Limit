@@ -205,7 +205,14 @@ final class MapRemote {
     }
 
     static String downloadText(String url) throws Exception {
+        return downloadText(url,15000);
+    }
+
+    /** A short bound for tiny status files read on the game thread. */
+    static String downloadText(String url,int timeoutMs) throws Exception {
         HttpURLConnection c = open(url);
+        c.setConnectTimeout(timeoutMs);
+        c.setReadTimeout(timeoutMs);
         try (InputStream in = c.getInputStream()) {
             return new String(readLimited(in,16*1024*1024), StandardCharsets.UTF_8);
         } finally { c.disconnect(); }

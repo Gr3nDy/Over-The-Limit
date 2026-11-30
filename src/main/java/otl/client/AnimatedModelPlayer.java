@@ -1,5 +1,6 @@
 package otl.client;
 
+import java.util.Random;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelPlayer;
@@ -37,6 +38,16 @@ final class AnimatedModelPlayer extends ModelPlayer {
         // Emptying these lists makes that renderer call nextInt(0). Hide the old shells instead.
         for(ModelRenderer shell:new ModelRenderer[]{bipedHeadwear,bipedBodyWear,bipedRightArmwear,bipedLeftArmwear,
             bipedRightLegwear,bipedLeftLegwear})shell.isHidden=true;
+    }
+
+    @Override public ModelRenderer getRandomModelBox(Random random){
+        // LayerArrow picks a cube from this renderer; split limbs and their bent children own no cubes.
+        int count=0;
+        for(ModelRenderer part:boxList)if(!part.cubeList.isEmpty())count++;
+        if(count==0)return bipedHead;
+        int pick=random.nextInt(count);
+        for(ModelRenderer part:boxList)if(!part.cubeList.isEmpty()&&pick--==0)return part;
+        return bipedHead;
     }
 
     @Override public void render(Entity entity,float swing,float amount,float age,float yaw,float pitch,float scale){

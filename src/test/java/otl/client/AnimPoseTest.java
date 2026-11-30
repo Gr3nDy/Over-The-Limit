@@ -5,6 +5,15 @@ import static org.junit.Assert.*;
 
 /** Pose curves are pure maths: they must stay finite, in range and on the intended parts. */
 public class AnimPoseTest {
+    @Test public void arrowOverlayNeverPicksAnEmptySplitLimb(){
+        AnimatedModelPlayer model=new AnimatedModelPlayer(false);
+        java.util.Random random=new java.util.Random(1L);
+        for(int i=0;i<200;i++){
+            net.minecraft.client.model.ModelRenderer part=model.getRandomModelBox(random);
+            assertFalse("arrow overlay picked a cube-less limb",part.cubeList.isEmpty());
+        }
+    }
+
     @Test public void nothingIsAppliedWithoutAnEmoteOrTheBoard(){
         // The model must stay exactly vanilla until the player asks for something: a clip that
         // quietly runs all the time is what made the whole body spin.

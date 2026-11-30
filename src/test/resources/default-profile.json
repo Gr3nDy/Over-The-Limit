@@ -97,6 +97,7 @@
   "gallery_bundled_only": false,
   "left_hand": true,
   "bow_optimizer": true,
+  "bow_charge_bar": true,
   "bow_optimization": false,
   "bow_arrow_trail": false,
   "bow_hide_arrow_particles": false,

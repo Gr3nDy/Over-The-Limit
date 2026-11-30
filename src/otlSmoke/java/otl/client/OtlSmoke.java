@@ -3424,6 +3424,8 @@ public final class OtlSmoke {
                 require(ModulesScreen.serviceTop(moduleY)==moduleY+12,"Online status was not pinned to the module header");
                 require(net.minecraftforge.client.ClientCommandHandler.instance.getCommands().get("otl")==Otl.VERSION_COMMAND,
                     "/otl version command was not registered");
+                require(net.minecraftforge.client.ClientCommandHandler.instance.getCommands().get("maps")==Otl.GALLERY_COMMAND,
+                    "/maps gallery command was not registered");
                 require(Otl.VERSION_COMMAND.getRequiredPermissionLevel()==0,"/otl required permission instead of always working");
                 require(Otl.versionMessage().startsWith("\u00a7aOver The Limit v"+Otl.VERSION)&&Otl.versionMessage().length()>28,"/otl did not include update info");
                 require(Otl.versionComponent().getUnformattedText().equals(Otl.versionMessage()),"/otl component did not carry the update text");

@@ -25,6 +25,8 @@ public final class UtilitySettings {
     public static boolean leftHand=true;
     public static boolean bowOptimizer=true;
     static boolean bowOptimization=false,bowAccuracy=true;
+    /** Draws a small charge bar under the crosshair while a bow is drawn. */
+    static boolean bowChargeBar=true;
     static boolean bowArrowTrail=false,bowHideArrowParticles=false;
     static boolean bowAccuracyPrefix=true;
     static BowAccuracy.Mode bowAccuracyMode=BowAccuracy.Mode.HOLDING_BOW;
@@ -246,6 +248,7 @@ public final class UtilitySettings {
         read(j,"gallery_bundled_only",e->galleryBundledOnly=e.getAsBoolean());
         read(j,"left_hand",e->leftHand=e.getAsBoolean());
         read(j,"bow_optimizer",e->bowOptimizer=e.getAsBoolean());
+        read(j,"bow_charge_bar",e->bowChargeBar=e.getAsBoolean());
         read(j,"bow_optimization",e->bowOptimization=e.getAsBoolean());
         read(j,"bow_arrow_trail",e->bowArrowTrail=e.getAsBoolean());
         read(j,"bow_hide_arrow_particles",e->bowHideArrowParticles=e.getAsBoolean());
@@ -380,6 +383,7 @@ public final class UtilitySettings {
             j.addProperty("gallery_bundled_only",galleryBundledOnly);
             j.addProperty("left_hand",leftHand);
             j.addProperty("bow_optimizer",bowOptimizer);
+            j.addProperty("bow_charge_bar",bowChargeBar);
             j.addProperty("bow_optimization",bowOptimization);
             j.addProperty("bow_arrow_trail",bowArrowTrail);
             j.addProperty("bow_hide_arrow_particles",bowHideArrowParticles);

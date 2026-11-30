@@ -34,7 +34,7 @@ public final class BowAccuracy {
     private Object world;
     private boolean listening;
     private volatile boolean connectionDirty;
-    static boolean observing(){UtilitySettings.load();return UtilitySettings.bowOptimizer&&(UtilitySettings.bowAccuracy||UtilitySettings.bowHitSound||UtilitySettings.bowKillSound||UtilitySettings.bowHitMarker)&&ServerScope.active();}
+    static boolean observing(){UtilitySettings.load();return UtilitySettings.bowOptimizer&&(UtilitySettings.bowAccuracy||UtilitySettings.bowChargeBar||UtilitySettings.bowHitSound||UtilitySettings.bowKillSound||UtilitySettings.bowHitMarker)&&ServerScope.active();}
     static boolean bowLike(ItemStack held){return held!=null&&held.getItem() instanceof ItemBow;}
     /** PGM's crossbow is a named projectile item, not an ItemBow, but its bow shot still counts. */
     static boolean bowLike(ItemStack held,String name){
@@ -79,6 +79,8 @@ public final class BowAccuracy {
         void clear(){from=target=0;changedAt=visibleUntil=heldUntil=hitShownAt=heldShownAt=shotUntil=shotShownAt=0;}
     }
     static String percentage(double value,int decimals){return String.format(Locale.ROOT,"%."+Math.max(0,Math.min(2,decimals))+"f%%",value);}
+    /** Minecraft starts a bow use at 72000 ticks and draws fully after twenty of them. */
+    static float charge(int remaining){return Math.min(1,Math.max(0,72000-Math.max(0,Math.min(72000,remaining)))/20F);}
     static final class Stats {
         long shots,hits;
         volatile long generation;
@@ -206,7 +208,17 @@ public final class BowAccuracy {
         Minecraft mc=MinecraftAccess.get();
         if(!HudStage.due(event)||!observing()||mc.thePlayer==null||mc.currentScreen instanceof HudEditor||mc.gameSettings.hideGUI)return;
         if(UtilitySettings.bowAccuracy)draw(false);
+        if(UtilitySettings.bowChargeBar)drawChargeBar(event.resolution.getScaledWidth(),event.resolution.getScaledHeight());
         if(UtilitySettings.bowHitMarker&&mc.gameSettings.thirdPersonView==0)drawMarker(event.resolution.getScaledWidth()/2F,event.resolution.getScaledHeight()/2F);
+    }
+    private void drawChargeBar(int width,int height){
+        Minecraft mc=MinecraftAccess.get();ItemStack held=mc.thePlayer.getHeldItem();
+        int remaining=mc.thePlayer.getItemInUseCount();
+        if(held==null||remaining<=0||!bowLike(held,held.getDisplayName()))return;
+        float value=charge(remaining);int x=width/2-32,y=height/2+12;
+        Gui.drawRect(x-1,y-1,x+65,y+6,0x60000000);
+        int color=value>=1?0xFF55FF55:value>=.5F?0xFFFFCC44:0xFFFF6644;
+        Gui.drawRect(x,y,x+(int)Math.round(value*64),y+4,color);
     }
     private void drawMarker(float x,float y){
         int color=feedback.color(System.nanoTime());if(color==0)return;

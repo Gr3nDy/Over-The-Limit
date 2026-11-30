@@ -24,6 +24,7 @@ public final class BowOptimizerSettings extends SettingsScreen {
             buttonList.add(new NeutralButton(8,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Bow Hit Sound: "+(UtilitySettings.bowHitSound?"ON":"OFF"),false));
             buttonList.add(new NeutralButton(14,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Bow-Kill Sound: "+(UtilitySettings.bowKillSound?"ON":"OFF"),false));
             buttonList.add(new NeutralButton(9,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Hit Marker: "+(UtilitySettings.bowHitMarker?"ON":"OFF"),false));
+            buttonList.add(new NeutralButton(19,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Charge Bar: "+(UtilitySettings.bowChargeBar?"ON":"OFF"),false));
             buttonList.add(new PresetSlider(10,panel.left(),panel.row(),panel.width(),"Hit marker size: ","%",PresetSlider.HIT_SIZE,UtilitySettings.bowHitMarkerSize,100,s->UtilitySettings.bowHitMarkerSize=s.getValueInt()));
         }else{
             panel.section("ACCURACY READOUT");
@@ -61,6 +62,7 @@ public final class BowOptimizerSettings extends SettingsScreen {
         if(button.id==8){UtilitySettings.bowHitSound=!UtilitySettings.bowHitSound;BowAccuracy.INSTANCE.feedback.clear();}
         if(button.id==14)UtilitySettings.bowKillSound=!UtilitySettings.bowKillSound;
         if(button.id==9){UtilitySettings.bowHitMarker=!UtilitySettings.bowHitMarker;BowAccuracy.INSTANCE.feedback.clear();}
+        if(button.id==19)UtilitySettings.bowChargeBar=!UtilitySettings.bowChargeBar;
         UtilitySettings.save();initGui();
     }
     protected void mouseReleased(int x,int y,int state){super.mouseReleased(x,y,state);UtilitySettings.save();}
