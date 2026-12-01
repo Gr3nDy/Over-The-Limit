@@ -28,6 +28,7 @@ public final class UtilitySettings {
     /** Draws a small charge bar under the crosshair while a bow is drawn. */
     static boolean bowChargeBar=true;
     static boolean bowArrowTrail=false,bowHideArrowParticles=false;
+    static int bowOwnTrailColor=-1,bowOtherTrailColor=-1;
     static boolean bowAccuracyPrefix=true;
     static BowAccuracy.Mode bowAccuracyMode=BowAccuracy.Mode.HOLDING_BOW;
     static boolean bowAccuracyAnimate=true;
@@ -251,6 +252,8 @@ public final class UtilitySettings {
         read(j,"bow_charge_bar",e->bowChargeBar=e.getAsBoolean());
         read(j,"bow_optimization",e->bowOptimization=e.getAsBoolean());
         read(j,"bow_arrow_trail",e->bowArrowTrail=e.getAsBoolean());
+        read(j,"bow_own_trail_color",e->bowOwnTrailColor=Math.max(-1,Math.min(0xFFFFFF,e.getAsInt())));
+        read(j,"bow_other_trail_color",e->bowOtherTrailColor=Math.max(-1,Math.min(0xFFFFFF,e.getAsInt())));
         read(j,"bow_hide_arrow_particles",e->bowHideArrowParticles=e.getAsBoolean());
         read(j,"bow_accuracy",e->bowAccuracy=e.getAsBoolean());
         read(j,"bow_accuracy_prefix",e->bowAccuracyPrefix=e.getAsBoolean());
@@ -386,6 +389,8 @@ public final class UtilitySettings {
             j.addProperty("bow_charge_bar",bowChargeBar);
             j.addProperty("bow_optimization",bowOptimization);
             j.addProperty("bow_arrow_trail",bowArrowTrail);
+            j.addProperty("bow_own_trail_color",bowOwnTrailColor);
+            j.addProperty("bow_other_trail_color",bowOtherTrailColor);
             j.addProperty("bow_hide_arrow_particles",bowHideArrowParticles);
             j.addProperty("bow_accuracy",bowAccuracy);
             j.addProperty("bow_accuracy_prefix",bowAccuracyPrefix);

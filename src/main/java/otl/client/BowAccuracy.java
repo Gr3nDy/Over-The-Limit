@@ -215,10 +215,12 @@ public final class BowAccuracy {
         Minecraft mc=MinecraftAccess.get();ItemStack held=mc.thePlayer.getHeldItem();
         int remaining=mc.thePlayer.getItemInUseCount();
         if(held==null||remaining<=0||!bowLike(held,held.getDisplayName()))return;
-        float value=charge(remaining);int x=width/2-32,y=height/2+12;
-        Gui.drawRect(x-1,y-1,x+65,y+6,0x60000000);
-        int color=value>=1?0xFF55FF55:value>=.5F?0xFFFFCC44:0xFFFF6644;
-        Gui.drawRect(x,y,x+(int)Math.round(value*64),y+4,color);
+        float value=charge(remaining);
+        int x=width/2-10,y=height/2+9;
+        int fill=value>=1F?19:(int)(value*19);
+        // A thin track and one-pixel fill, like the vanilla item durability bar.
+        Gui.drawRect(x-1,y-1,x+20,y+2,0x99000000);
+        if(fill>0)Gui.drawRect(x,y,x+fill,y+1,value>=1F?0xFF80FF20:0xFFE4E4E4);
     }
     private void drawMarker(float x,float y){
         int color=feedback.color(System.nanoTime());if(color==0)return;

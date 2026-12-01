@@ -100,6 +100,8 @@
   "bow_charge_bar": true,
   "bow_optimization": false,
   "bow_arrow_trail": false,
+  "bow_own_trail_color": -1,
+  "bow_other_trail_color": -1,
   "bow_hide_arrow_particles": false,
   "bow_accuracy": true,
   "bow_accuracy_prefix": true,

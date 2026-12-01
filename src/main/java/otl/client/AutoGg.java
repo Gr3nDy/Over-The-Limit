@@ -6,6 +6,7 @@ import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import java.util.Locale;
 
 /**
  * Auto GG: says "gg" once per match when the server announces the end.
@@ -19,6 +20,8 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  */
 final class AutoGg {
     static final AutoGg INSTANCE=new AutoGg();
+    /** The wither sounds that end a PGM match, as the external AutoGG mod checks them. */
+    private static final String[] SOUND_TRIGGERS={"mob.wither.death","mob.wither.spawn"};
     /** PGM keeps announcing the previous result for a moment after the next map loads. */
     private static final long SETTLE=5_000_000_000L;
     /** When the gg is due, in nanos; 0 when nothing is waiting. */
@@ -54,11 +57,19 @@ final class AutoGg {
 
     /** The wither sound is an end signal only after this client has seen a real match start. */
     @SubscribeEvent(priority=EventPriority.LOWEST) public void sound(PlaySoundEvent event){
-        if(!MatchEnd.endedBySound(event))return;
+        if(event.name==null||!endedBySound(event.name))return;
         sync();
         if(!armed||System.nanoTime()-startedAt<settle)return;
         if(sent)return;
         sent=true;sendAt=System.nanoTime()+delayNanos();
+    }
+
+    /** The external AutoGG mod's end-of-match sound match, so OTL uses the same detection. */
+    private static boolean endedBySound(String name){
+        if(name==null)return false;
+        String sound=name.toLowerCase(Locale.ROOT);
+        for(String trigger:SOUND_TRIGGERS)if(sound.equals(trigger))return true;
+        return false;
     }
 
     /** A new world means a new match: nothing seen so far may carry over. */

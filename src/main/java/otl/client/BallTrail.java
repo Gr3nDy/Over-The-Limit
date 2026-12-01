@@ -9,6 +9,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.entity.projectile.EntitySnowball;
 
@@ -23,7 +24,7 @@ import java.nio.FloatBuffer;
 
 /**
  * A contrail behind the thrown Football and, separately, behind a flying arrow: the last second
- * and a half of flight drawn as one fading white line, so a long pass or shot is easy to follow
+ * and a half of flight drawn as a fading line, so a long pass or shot is easy to follow
  * across the map. Positions are recorded per tick and drawn through the fixed-function pipeline
  * like the Football mesh itself - no particles.
  */
@@ -36,6 +37,7 @@ final class BallTrail {
     /** Arrows get their own, thinner trail, so the two never share a path. */
     static final Map<Integer,List<double[]>> arrowPaths=new HashMap<>();
     static final Map<Integer,Integer> arrowSeen=new HashMap<>();
+    private static final Map<Integer,Integer> arrowColors=new HashMap<>();
     static int tickCounter;
     private static FloatBuffer points=BufferUtils.createFloatBuffer(16384),colors=BufferUtils.createFloatBuffer(16384);
     private static Object world;
@@ -44,7 +46,7 @@ final class BallTrail {
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent event){
         if(event.phase!=TickEvent.Phase.END)return;
         Minecraft mc=MinecraftAccess.get();
-        if(mc.theWorld!=world){world=mc.theWorld;clear();}
+        if(mc.theWorld!=world){world=mc.theWorld;clear();clearArrows();}
         tick(mc);
     }
 
@@ -60,9 +62,33 @@ final class BallTrail {
         else for(Object o:mc.theWorld.loadedEntityList)if(o instanceof EntityArrow){
             EntityArrow a=(EntityArrow)o;
             // An arrow in the ground still reports a position; a still one would leave a dot.
-            if(a.motionX*a.motionX+a.motionY*a.motionY+a.motionZ*a.motionZ>0.0025D)addArrow(a.getEntityId(),a.posX,a.posY,a.posZ);
+            if(a.motionX*a.motionX+a.motionY*a.motionY+a.motionZ*a.motionZ>0.0025D){
+                int id=a.getEntityId();
+                if(!arrowPaths.containsKey(id))arrowColors.put(id,arrowColor(mc,a));
+                addArrow(id,a.posX,a.posY,a.posZ);
+            }
         }
         expire(lastSeen,paths);expire(arrowSeen,arrowPaths);
+        arrowColors.keySet().retainAll(arrowPaths.keySet());
+    }
+
+    private static int arrowColor(Minecraft mc,EntityArrow arrow){
+        if(!(arrow.shootingEntity instanceof EntityPlayer))return 0xFFFFFF;
+        EntityPlayer shooter=(EntityPlayer)arrow.shootingEntity;
+        int override=shooter==mc.thePlayer?UtilitySettings.bowOwnTrailColor:UtilitySettings.bowOtherTrailColor;
+        if(override>=0)return override;
+        char code=nameColorCode(shooter.getDisplayName().getFormattedText(),shooter.getName());
+        return code=='r'?0xFFFFFF:mc.fontRendererObj.getColorCode(code);
+    }
+
+    static char nameColorCode(String formatted,String name){
+        int start=formatted.lastIndexOf(name);
+        char color='r';
+        for(int i=0;i+1<start;i++)if(formatted.charAt(i)=='\u00a7'){
+            char code=Character.toLowerCase(formatted.charAt(++i));
+            if("0123456789abcdefr".indexOf(code)>=0)color=code;
+        }
+        return color;
     }
 
     /**
@@ -100,7 +126,7 @@ final class BallTrail {
 
     static void clear(){paths.clear();lastSeen.clear();}
 
-    static void clearArrows(){arrowPaths.clear();arrowSeen.clear();}
+    static void clearArrows(){arrowPaths.clear();arrowSeen.clear();arrowColors.clear();}
 
     /** Recorded points for one entity, for the smoke test. */
     static int points(int id){
@@ -118,11 +144,11 @@ final class BallTrail {
     }
 
     static void render(RenderManager view,float partialTicks){
-        renderPaths(view,paths,2.5F);
-        renderPaths(view,arrowPaths,1.2F);
+        renderPaths(view,paths,2.5F,java.util.Collections.emptyMap());
+        renderPaths(view,arrowPaths,1.2F,arrowColors);
     }
 
-    static void renderPaths(RenderManager view,Map<Integer,List<double[]>> paths,float lineWidth){
+    private static void renderPaths(RenderManager view,Map<Integer,List<double[]>> paths,float lineWidth,Map<Integer,Integer> trailColors){
         if(paths.isEmpty()||view==null)return;
         // Every visible trail goes into one buffered draw: the cost no longer grows with a draw call and
         // a GL colour change per vertex, which is what made busy bow fights stutter.
@@ -133,14 +159,17 @@ final class BallTrail {
         if(colors.capacity()<vertices*4)colors=BufferUtils.createFloatBuffer(vertices*4);
         points.clear();colors.clear();
         float viewX=(float)view.viewerPosX,viewY=(float)view.viewerPosY,viewZ=(float)view.viewerPosZ;
-        for(List<double[]> path:paths.values()){
+        for(Map.Entry<Integer,List<double[]>> entry:paths.entrySet()){
+            List<double[]> path=entry.getValue();
+            int rgb=trailColors.getOrDefault(entry.getKey(),0xFFFFFF);
+            float red=(rgb>>16&255)/255F,green=(rgb>>8&255)/255F,blue=(rgb&255)/255F;
             int size=path.size();
             for(int i=1;i<size;i++){
                 double[] from=path.get(i-1),to=path.get(i);
                 points.put((float)from[0]-viewX).put((float)from[1]-viewY).put((float)from[2]-viewZ);
                 points.put((float)to[0]-viewX).put((float)to[1]-viewY).put((float)to[2]-viewZ);
-                colors.put(1F).put(1F).put(1F).put(alpha(i-1,size));
-                colors.put(1F).put(1F).put(1F).put(alpha(i,size));
+                colors.put(red).put(green).put(blue).put(alpha(i-1,size));
+                colors.put(red).put(green).put(blue).put(alpha(i,size));
             }
         }
         points.flip();colors.flip();

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.10.9
+
+- Shrunk the bow charge bar and styled it like Minecraft's item durability bar.
+- Arrow trails use the shooter's nametag color by default, with separate custom hex colors for your arrows and other players' arrows.
+- Auto GG now matches the wither sound names used by AutoGG 1.3 without filtering by distance.
+
 ## v0.10.8
 
 - Added `/raindrops`: PGM's own reply is shown first, then OTL prints current and last session raindrops, matches played and average. It counts every PGM `+N raindrops | reason` line and stamps the last session with its date and time.

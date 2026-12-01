@@ -1,15 +1,18 @@
 package otl.client;
 
 import net.minecraft.client.gui.*;
+import java.io.IOException;
 
 public final class BowOptimizerSettings extends SettingsScreen {
     private final GuiScreen parent;
     private int page;
+    private final GuiTextField[] trailFields=new GuiTextField[2];
     public BowOptimizerSettings(GuiScreen parent){this.parent=parent;}
     public boolean doesGuiPauseGame(){return false;}
     protected String title(){return "Bow Optimizer";}
     protected String subtitle(){return "Accuracy = server-reported player hits / shots.";}
     protected void buildPanel(){
+        java.util.Arrays.fill(trailFields,null);
         resetButton("bow_optimizer");
         buttonList.add(new NeutralButton(0,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Bow Optimizer: "+(UtilitySettings.bowOptimizer?"ON":"OFF"),false));
         int tabs=panel.row(18);
@@ -21,6 +24,10 @@ public final class BowOptimizerSettings extends SettingsScreen {
             buttonList.add(new NeutralButton(17,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Arrow trail: "+(UtilitySettings.bowArrowTrail?"ON":"OFF"),false));
             buttonList.add(new NeutralButton(18,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Hide arrow particles: "+(UtilitySettings.bowHideArrowParticles?"ON":"OFF"),false));
             panel.note("Arrow trail draws a thin line behind a flying arrow. Hide arrow particles removes the vanilla critical sparkle close to an arrow; melee crits stay.");
+            panel.section("ARROW TRAIL COLORS");
+            trailField(0,"Your arrows",UtilitySettings.bowOwnTrailColor);
+            trailField(1,"Other players' arrows",UtilitySettings.bowOtherTrailColor);
+            panel.note("Enter a hex color (e.g. #55FFFF). Leave blank to use the shooter's nametag color.");
             buttonList.add(new NeutralButton(8,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Bow Hit Sound: "+(UtilitySettings.bowHitSound?"ON":"OFF"),false));
             buttonList.add(new NeutralButton(14,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Bow-Kill Sound: "+(UtilitySettings.bowKillSound?"ON":"OFF"),false));
             buttonList.add(new NeutralButton(9,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Hit Marker: "+(UtilitySettings.bowHitMarker?"ON":"OFF"),false));
@@ -43,6 +50,46 @@ public final class BowOptimizerSettings extends SettingsScreen {
         }
         pin(new NeutralButton(6,actionX(),footerY(),110,BedrockTokens.CONTROL_H,"Reset HUD position",false));
         back(7);
+    }
+    private void trailField(int index,String label,int rgb){
+        int y=panel.label(label);
+        GuiTextField field=new GuiTextField(30+index,fontRendererObj,panelX()+panelW()-82,y+1,65,18);
+        field.setMaxStringLength(7);
+        field.setText(rgb<0?"":String.format("#%06X",rgb));
+        trailFields[index]=field;
+    }
+    static int trailColorInput(String text){
+        if(text.isEmpty())return -1;
+        if(!text.matches("#?[0-9a-fA-F]{6}"))return -2;
+        return Integer.parseInt(text.startsWith("#")?text.substring(1):text,16);
+    }
+    @Override protected void drawOverlay(int mx,int my,float partial){
+        for(GuiTextField field:trailFields)if(field!=null){
+            field.setTextColor(trailColorInput(field.getText())==-2?0xFF5555:0xFFFFFF);
+            field.drawTextBox();
+        }
+    }
+    @Override protected void mouseClicked(int x,int y,int button)throws IOException{
+        for(GuiTextField field:trailFields)if(field!=null){
+            if(y>=contentTop()&&y<contentBottom())field.mouseClicked(x,y,button);
+            else field.setFocused(false);
+        }
+        super.mouseClicked(x,y,button);
+    }
+    @Override protected void keyTyped(char typed,int key)throws IOException{
+        for(int i=0;i<trailFields.length;i++){
+            GuiTextField field=trailFields[i];
+            if(field==null||!field.isFocused()||key==1)continue;
+            if(field.textboxKeyTyped(typed,key)){
+                int rgb=trailColorInput(field.getText());
+                if(rgb>=-1){
+                    if(i==0)UtilitySettings.bowOwnTrailColor=rgb;
+                    else UtilitySettings.bowOtherTrailColor=rgb;
+                }
+            }
+            return;
+        }
+        super.keyTyped(typed,key);
     }
     protected void actionPerformed(GuiButton button){
         if(button.id==90){((ModuleReset)button).reset();initGui();return;}
