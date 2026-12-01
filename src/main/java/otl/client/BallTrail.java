@@ -144,11 +144,11 @@ final class BallTrail {
     }
 
     static void render(RenderManager view,float partialTicks){
-        renderPaths(view,paths,2.5F,java.util.Collections.emptyMap());
-        renderPaths(view,arrowPaths,1.2F,arrowColors);
+        renderPaths(view,paths,2.5F,0.6F,java.util.Collections.emptyMap());
+        renderPaths(view,arrowPaths,2.5F,1F,arrowColors);
     }
 
-    private static void renderPaths(RenderManager view,Map<Integer,List<double[]>> paths,float lineWidth,Map<Integer,Integer> trailColors){
+    private static void renderPaths(RenderManager view,Map<Integer,List<double[]>> paths,float lineWidth,float opacity,Map<Integer,Integer> trailColors){
         if(paths.isEmpty()||view==null)return;
         // Every visible trail goes into one buffered draw: the cost no longer grows with a draw call and
         // a GL colour change per vertex, which is what made busy bow fights stutter.
@@ -168,8 +168,8 @@ final class BallTrail {
                 double[] from=path.get(i-1),to=path.get(i);
                 points.put((float)from[0]-viewX).put((float)from[1]-viewY).put((float)from[2]-viewZ);
                 points.put((float)to[0]-viewX).put((float)to[1]-viewY).put((float)to[2]-viewZ);
-                colors.put(red).put(green).put(blue).put(alpha(i-1,size));
-                colors.put(red).put(green).put(blue).put(alpha(i,size));
+                colors.put(red).put(green).put(blue).put(opacity*i/size);
+                colors.put(red).put(green).put(blue).put(opacity*(i+1)/size);
             }
         }
         points.flip();colors.flip();
@@ -195,6 +195,4 @@ final class BallTrail {
         if(depth)GL11.glEnable(GL11.GL_DEPTH_TEST);else GL11.glDisable(GL11.GL_DEPTH_TEST);
     }
 
-    /** Newest end is brightest; the tail reaches zero so removed points never pop. */
-    private static float alpha(int point,int size){return 0.6F*(point+1)/(float)size;}
 }

@@ -8,20 +8,26 @@ final class ColorSwatches extends SettingsScreen {
     private final GuiScreen parent;private final int kind;
     ColorSwatches(GuiScreen parent,int kind){this.parent=parent;this.kind=kind;if(parent instanceof SettingsScreen)menu=((SettingsScreen)parent).menu;}
     public boolean doesGuiPauseGame(){return false;}
-    protected String title(){return "Border Color";}
-    protected String subtitle(){return (kind==0?"Your kill border":kind==1?"Your death border":"Your assist border")+" - pick a swatch.";}
+    protected String title(){return kind>=3?"Arrow Trail Color":"Border Color";}
+    protected String subtitle(){
+        if(kind>=3)return kind==3?"Your arrows":"Other players' arrows";
+        return (kind==0?"Your kill border":kind==1?"Your death border":"Your assist border")+" - pick a swatch.";
+    }
     protected void buildPanel(){
         int y=0;
         for(int i=0;i<COLORS.length;i++){
             if(i%COLUMNS==0)y=panel.row(26);
             buttonList.add(new NeutralButton(i,panel.columnX(COLUMNS,i%COLUMNS),y,panel.columnWidth(COLUMNS),26,"",false));
         }
+        if(kind>=3)buttonList.add(new NeutralButton(98,panel.left(),panel.row(),panel.width(),18,"Use nametag color",false));
         back(99);
     }
     protected void actionPerformed(GuiButton b){
-        if(b.id<COLORS.length){
-            int color=COLORS[b.id];
-            if(parent instanceof KillFeedSettings)((KillFeedSettings)parent).applySwatch(kind,color);
+        if(b.id<COLORS.length||b.id==98&&kind>=3){
+            int color=b.id==98?-1:COLORS[b.id];
+            if(kind==3)UtilitySettings.bowOwnTrailColor=color;
+            else if(kind==4)UtilitySettings.bowOtherTrailColor=color;
+            else if(parent instanceof KillFeedSettings)((KillFeedSettings)parent).applySwatch(kind,color);
             else if(kind==0)UtilitySettings.killBorderColor=color;
             else if(kind==1)UtilitySettings.deathBorderColor=color;
             else UtilitySettings.assistBorderColor=color;

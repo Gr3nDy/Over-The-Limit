@@ -99,12 +99,13 @@ final class ArrowParticles {
     static boolean hides(double x,double y,double z,double[][] arrows){
         if(!UtilitySettings.bowOptimizer||!UtilitySettings.bowHideArrowParticles)return false;
         for(double[] a:arrows){
-            // A tick of travel leads the sampled position, so walk the arrow's own motion too.
+            // Fast arrows can spawn particles between the sampled tick positions.
             double vx=a.length>3?a[3]:0,vy=a.length>3?a[4]:0,vz=a.length>3?a[5]:0;
-            for(int step=-1;step<=2;step++){
-                double dx=x-a[0]-step*vx,dy=y-a[1]-step*vy,dz=z-a[2]-step*vz;
-                if(dx*dx+dy*dy+dz*dz<=2.25D)return true;
-            }
+            double dx=x-a[0],dy=y-a[1],dz=z-a[2];
+            double speedSquared=vx*vx+vy*vy+vz*vz;
+            double step=speedSquared==0?0:Math.max(-1,Math.min(2,(dx*vx+dy*vy+dz*vz)/speedSquared));
+            dx-=step*vx;dy-=step*vy;dz-=step*vz;
+            if(dx*dx+dy*dy+dz*dz<=2.25D)return true;
         }
         return false;
     }
@@ -112,7 +113,7 @@ final class ArrowParticles {
     @SuppressWarnings("unchecked")
     private static boolean install(EffectRenderer renderer){
         try{
-            Map<Integer,IParticleFactory> types=ObfuscationReflectionHelper.getPrivateValue(EffectRenderer.class,renderer,"field_178932_g");
+            Map<Integer,IParticleFactory> types=ObfuscationReflectionHelper.getPrivateValue(EffectRenderer.class,renderer,"field_178932_g","particleTypes");
             final int crit=EnumParticleTypes.CRIT.getParticleID();
             final IParticleFactory vanilla=types==null?null:types.get(crit);
             if(vanilla==null)return false;

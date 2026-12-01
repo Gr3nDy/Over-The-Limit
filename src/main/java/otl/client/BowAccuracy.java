@@ -216,11 +216,9 @@ public final class BowAccuracy {
         int remaining=mc.thePlayer.getItemInUseCount();
         if(held==null||remaining<=0||!bowLike(held,held.getDisplayName()))return;
         float value=charge(remaining);
-        int x=width/2-10,y=height/2+9;
-        int fill=value>=1F?19:(int)(value*19);
-        // A thin track and one-pixel fill, like the vanilla item durability bar.
-        Gui.drawRect(x-1,y-1,x+20,y+2,0x99000000);
-        if(fill>0)Gui.drawRect(x,y,x+fill,y+1,value>=1F?0xFF80FF20:0xFFE4E4E4);
+        int center=width/2,y=height/2+9;
+        int halfFill=(int)(value*4);
+        if(halfFill>0)Gui.drawRect(center-halfFill,y,center+halfFill,y+1,value>=1F?0xC080C75A:0x90FFFFFF);
     }
     private void drawMarker(float x,float y){
         int color=feedback.color(System.nanoTime());if(color==0)return;

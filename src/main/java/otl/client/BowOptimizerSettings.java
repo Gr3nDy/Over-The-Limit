@@ -27,7 +27,7 @@ public final class BowOptimizerSettings extends SettingsScreen {
             panel.section("ARROW TRAIL COLORS");
             trailField(0,"Your arrows",UtilitySettings.bowOwnTrailColor);
             trailField(1,"Other players' arrows",UtilitySettings.bowOtherTrailColor);
-            panel.note("Enter a hex color (e.g. #55FFFF). Leave blank to use the shooter's nametag color.");
+            panel.note("Pick a color or enter a custom hex value. Nametag color is the default.");
             buttonList.add(new NeutralButton(8,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Bow Hit Sound: "+(UtilitySettings.bowHitSound?"ON":"OFF"),false));
             buttonList.add(new NeutralButton(14,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Bow-Kill Sound: "+(UtilitySettings.bowKillSound?"ON":"OFF"),false));
             buttonList.add(new NeutralButton(9,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Hit Marker: "+(UtilitySettings.bowHitMarker?"ON":"OFF"),false));
@@ -52,7 +52,8 @@ public final class BowOptimizerSettings extends SettingsScreen {
         back(7);
     }
     private void trailField(int index,String label,int rgb){
-        int y=panel.label(label);
+        buttonList.add(new NeutralButton(30+index,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Pick color: "+label,false));
+        int y=panel.label("Custom hex");
         GuiTextField field=new GuiTextField(30+index,fontRendererObj,panelX()+panelW()-82,y+1,65,18);
         field.setMaxStringLength(7);
         field.setText(rgb<0?"":String.format("#%06X",rgb));
@@ -92,6 +93,7 @@ public final class BowOptimizerSettings extends SettingsScreen {
         super.keyTyped(typed,key);
     }
     protected void actionPerformed(GuiButton button){
+        if(button.id==30||button.id==31){mc.displayGuiScreen(new ColorSwatches(this,button.id-27));return;}
         if(button.id==90){((ModuleReset)button).reset();initGui();return;}
         if(button.id==3||button.id==5||button.id==10||button.id==15||button.id==16)return;
         if(button.id==20||button.id==21){page=button.id-20;initGui();return;}

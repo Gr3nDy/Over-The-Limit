@@ -9,6 +9,11 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ArrowParticlesTest {
+    @Test public void matchesSparklesBetweenFastArrowSamples(){
+        double[][] flight={{10,20,30,4,0,0}};
+        assertTrue(ArrowParticles.hides(12,20,30,flight));
+        assertFalse(ArrowParticles.hides(12,22,30,flight));
+    }
     private boolean optimizer, hide;
 
     @Before public void defaults(){

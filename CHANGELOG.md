@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.10.10
+
+- Made the bow charge indicator an unobtrusive 8-pixel line below the crosshair.
+- Added brighter arrow trails and color pickers with nametag-color defaults.
+- Improved hiding arrow crit particles, including fast arrows between tick samples.
+
 ## v0.10.9
 
 - Shrunk the bow charge bar and styled it like Minecraft's item durability bar.
