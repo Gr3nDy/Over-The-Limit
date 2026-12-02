@@ -1,0 +1,113 @@
+<map proto="1.5.0">
+<name>Gelid 2</name>
+<version>1.1.2</version>
+<objective>Be the first to score 300 points!</objective>
+<gamemode>koth</gamemode>
+<authors>
+    <author uuid="f690a591-348b-482e-a18d-7779d0c0a28c"/> <!-- mitchiii_ -->
+</authors>
+<teams>
+    <team id="blue-team" color="blue" max="5" max-overfill="6">Blue</team>
+    <team id="red-team" color="dark red" max="5" max-overfill="6">Red</team>
+</teams>
+<kits>
+    <kit id="main-kit">
+        <clear/>
+        <item slot="0" unbreakable="true" material="stone sword"/>
+        <item slot="1" unbreakable="true" material="bow"/>
+        <item slot="2" material="golden apple"/>
+        <item slot="8" amount="36" material="arrow"/>
+        <chestplate unbreakable="true" material="chainmail chestplate"/>
+        <boots unbreakable="true" material="iron boots"/>
+        <effect duration="3" amplifier="5">resistance</effect>
+        <helmet unbreakable="true" team-color="true" material="leather helmet"/>
+        <leggings unbreakable="true" team-color="true" material="leather leggings"/>
+    </kit>
+</kits>
+<spawns>
+    <default yaw="-90">
+        <regions>
+            <block>-334.5,19.1,-29.5</block>
+        </regions>
+    </default>
+    <spawn team="blue-team" kit="main-kit">
+        <regions>
+            <point yaw="-90">-351,8.5,-53</point>
+        </regions>
+    </spawn>
+    <spawn team="red-team" kit="main-kit">
+        <regions>
+            <point yaw="90">-318,8.5,-6</point>
+        </regions>
+    </spawn>
+</spawns>
+<filters>
+    <any id="block-whitelist">
+        <material>tnt</material>
+        <material>long grass</material>
+        <material>snow</material>
+    </any>
+</filters>
+<regions>
+    <below y="2" id="void-teleport"/>
+    <cuboid id="blue-spawn-protection" min="-342,7,-50" max="-355,13,-58"/>
+    <cuboid id="red-spawn-protection" min="-314,7,0" max="-327,13,-9"/>
+    <cylinder id="point-a-base" base="-341.5,6,-67.5" radius="3" height="8"/>
+    <cylinder id="point-b-base" base="-334.5,8,-29.5" radius="3" height="5"/>
+    <cylinder id="point-c-base" base="-327.5,6,8.5" radius="3" height="8"/>
+    <cylinder id="point-a-indicator" base="-341.5,33,-67.5" radius="2" height="8"/>
+    <cylinder id="point-b-indicator" base="-334.5,33,-29.5" radius="2" height="8"/>
+    <cylinder id="point-c-indicator" base="-327.5,33,8.5" radius="2" height="8"/>
+    <apply block="block-whitelist" message="You may not interact with that material here"/>
+    <apply region="blue-spawn-protection" block="never" enter="deny(red-team)" message="You may not enter the enemy's spawn!"/>
+    <apply region="red-spawn-protection" block="never" enter="deny(blue-team)" message="You may not enter the enemy's spawn!"/>
+</regions>
+<score>
+    <limit>300</limit>
+</score>
+<control-points required="false" neutral-state="false" capture-rule="majority" decay="0">
+    <control-point id="point-a" name="Point A" capture-time="2s" points="0.5" capture="point-a-base" progress="point-a-base" captured="point-a-indicator" initial-owner="blue-team"/>
+    <control-point id="point-b" name="Point B" capture-time="5s" points="1" capture="point-b-base" progress="point-b-base" captured="point-b-indicator"/>
+    <control-point id="point-c" name="Point C" capture-time="2s" points="0.5" capture="point-c-base" progress="point-c-base" captured="point-c-indicator" initial-owner="red-team"/>
+</control-points>
+<portals>
+    <portal region="void-teleport" y="-5" observers="never"/>
+</portals>
+<kill-rewards>
+    <kill-reward>
+        <item amount="12" material="arrow"/>
+        <item material="golden apple"/>
+    </kill-reward>
+    <kill-reward>
+        <filter>
+            <kill-streak count="2" repeat="true"/>
+        </filter>
+        <item amount="1" material="tnt"/>
+    </kill-reward>
+</kill-rewards>
+<toolrepair>
+    <tool>stone sword</tool>
+    <tool>bow</tool>
+</toolrepair>
+<itemkeep>
+    <item>golden apple</item>
+</itemkeep>
+<itemremove>
+    <item>leather helmet</item>
+    <item>chainmail chestplate</item>
+    <item>leather leggings</item>
+    <item>iron boots</item>
+    <item>seeds</item>
+    <item>arrow</item>
+</itemremove>
+<tnt>
+    <instantignite>on</instantignite>
+    <fuse>2s</fuse>
+</tnt>
+<disabledamage>
+    <damage ally="true" self="true" enemy="false" other="false">block explosion</damage>
+</disabledamage>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+</map>

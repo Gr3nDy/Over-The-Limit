@@ -1,0 +1,87 @@
+<map proto="1.5.0">
+<name>Shock Wave</name>
+<version>1.0.5</version>
+<created>2013-12-13</created>
+<objective>Kill the enemy to gain points for your team. The team with the most points wins!</objective>
+<gamemode>tdm</gamemode>
+<authors>
+    <author uuid="c65e66b3-e932-4b33-b907-fe4916806076"/> <!-- Draco_Rogue -->
+</authors>
+<contributors>
+    <contributor uuid="43b92648-6b77-4868-afef-d4c4ed3f3d68" contribution="Detailed Feedback"/> <!-- Insanctuary -->
+    <contributor uuid="ba4a93aa-4935-4a71-bab2-a58f9a124e7b" contribution="Support"/> <!-- ItsmiiOlly -->
+</contributors>
+<teams>
+    <team id="blue-team" color="blue" max="25" max-overfill="30">Blue</team>
+    <team id="green-team" color="green" max="25" max-overfill="30">Green</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <item slot="0" material="stone sword"/>
+        <item slot="1" material="bow"/>
+        <item slot="2" amount="64" material="baked potato"/>
+        <item slot="3" damage="16373" material="potion"/> <!-- Instant Health II -->
+        <item slot="8" material="gold ingot"/>
+        <item slot="7" amount="24" material="arrow"/>
+        <chestplate team-color="true" enchantment="protection projectile:3" material="leather chestplate"/>
+        <leggings team-color="true" material="leather leggings"/>
+        <boots team-color="true" material="leather boots"/>
+        <effect duration="3" amplifier="4">damage resistance</effect>
+        <game-mode>adventure</game-mode>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="blue-team" kit="spawn-kit" yaw="135">
+        <region>
+            <cylinder base="39.5,1,39.5" radius="3" height="0"/>
+        </region>
+    </spawn>
+    <spawn team="green-team" kit="spawn-kit" yaw="-45">
+        <region>
+            <cylinder base="-38.5,1,-38.5" radius="3" height="0"/>
+        </region>
+    </spawn>
+    <default yaw="180">
+        <region>
+            <cuboid min="1,9,-60" max="0,9,-59"/>
+        </region>
+    </default>
+</spawns>
+<regions>
+    <cuboid id="green-spawn" min="-30,0,-30" max="-45,oo,-45"/>
+    <cuboid id="blue-spawn" min="31,0,31" max="48,oo,48"/>
+    <apply region="green-spawn" enter="green-team" message="You may not enter the enemy's base!"/>
+    <apply region="blue-spawn" enter="blue-team" message="You may not enter the enemy's base!"/>
+    <apply block="never"/>
+</regions>
+<time>10m</time>
+<score>
+    <kills>1</kills>
+</score>
+<itemremove>
+    <item>baked potato</item>
+    <item>gold sword</item>
+    <item>gold helmet</item>
+    <item>gold chestplate</item>
+    <item>gold leggings</item>
+    <item>gold boots</item>
+    <item>leather chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>potion</item>
+    <item>glass bottle</item>
+    <item>arrow</item>
+</itemremove>
+<toolrepair>
+    <tool>stone sword</tool>
+    <tool>bow</tool>
+</toolrepair>
+<kill-rewards>
+    <kill-reward>
+        <item material="gold ingot"/>
+        <item amount="4" material="arrow"/>
+        <item damage="16373" material="potion"/>
+    </kill-reward>
+</kill-rewards>
+<timelock>on</timelock>
+</map>

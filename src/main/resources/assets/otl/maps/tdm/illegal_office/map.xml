@@ -1,0 +1,84 @@
+<map proto="1.5.0">
+<name>Illegal Office</name>
+<version>1.1.2</version>
+<objective>Be the team with the most points after 10 minutes.</objective>
+<gamemode>tdm</gamemode>
+<include id="gapple-kill-reward"/>
+<authors>
+    <author uuid="da98a2f1-673c-4cec-b547-e0a342abfde4"/> <!-- Evocal -->
+</authors>
+<teams>
+    <team id="red-team" color="dark red" max="25">Red</team>
+    <team id="blue-team" color="blue" max="25">Blue</team>
+</teams>
+<kits>
+    <kit id="spawn">
+        <item slot="0" material="iron sword"/>
+        <item slot="1" material="bow"/>
+        <item slot="2" material="diamond pickaxe"/>
+        <item slot="3" amount="2" material="golden apple"/>
+        <item slot="4" amount="64" team-color="true" material="wool"/>
+        <item slot="5" amount="64" team-color="true" material="wool"/>
+        <item slot="6" amount="16" material="pumpkin pie"/>
+        <item slot="27" material="stick"/>
+        <item slot="28" amount="64" material="arrow"/>
+        <helmet team-color="true" unbreakable="true" material="leather helmet"/>
+        <chestplate team-color="true" unbreakable="true" material="leather chestplate"/>
+        <leggings unbreakable="true" material="chainmail leggings"/>
+        <boots team-color="true" enchantment="protection fall:2" unbreakable="true" material="leather boots"/>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="red-team" kit="spawn" yaw="45">
+        <region>
+            <cylinder base="22.5, 51, -75.5" radius="0" height="0"/>
+        </region>
+    </spawn>
+    <spawn team="blue-team" kit="spawn" yaw="-135">
+        <region>
+            <cylinder base="-42.5, 51, 47.5" radius="0" height="0"/>
+        </region>
+    </spawn>
+    <default yaw="-90">
+        <region>
+            <cylinder base="-56, 85, -14" radius="0" height="0"/>
+        </region>
+    </default>
+</spawns>
+<regions>
+    <union id="spawns">
+        <union id="blue-spawn">
+            <cuboid max="-46,56,51" min="-27,50,36"/>
+        </union>
+        <union id="red-spawn">
+            <cuboid max="26,56,-79" min="7,50,-64"/>
+        </union>
+    </union>
+    <negative id="non-playable">
+        <cuboid max="-48,50,53" min="28,86,-81"/>
+    </negative>
+    <apply enter="blue-team" message="You may not enter the enemy's spawn!" region="blue-spawn"/>
+    <apply enter="red-team" message="You may not enter the enemy's spawn!" region="red-spawn"/>
+    <apply block="never" message="You may not modify the spawns!" region="spawns"/>
+    <apply block="never" message="You may not build outside the map!" region="non-playable"/>
+</regions>
+<time>10m</time>
+<score>
+    <kills>1</kills>
+</score>
+<itemremove>
+    <item>leather helmet</item>
+    <item>leather chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>pumpkin pie</item>
+    <item>arrow</item>
+    <item>stick</item>
+    <item>wool</item>
+</itemremove>
+<toolrepair>
+    <tool>iron sword</tool>
+    <tool>bow</tool>
+    <tool>diamond pickaxe</tool>
+</toolrepair>
+</map>

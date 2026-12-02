@@ -128,7 +128,8 @@ final class MapInfoScreen extends GuiScreen {
             detail(result,"Author",map.authors);
             detail(result,"Credits",map.contributors.isEmpty()?"Not listed in map XML":map.contributors);
             detail(result,"Teams",map.teams.isEmpty()?"Server-defined / not applicable":map.teams);
-            detail(result,"Variants",map.variants+" (preview: default)");
+            String preview=MapInfo.folderVariant(map.dir);
+            detail(result,"Variants",map.variants+(preview.isEmpty()?" (preview: default)":" (preview: "+preview+")"));
             detail(result,"Source",map.dir.startsWith("PublicMaps/")?"PublicMaps":"CommunityMaps");
             if(map.incomplete)detail(result,"Metadata","Shared rules unavailable or still loading; default variant shown.");
             detail(result,"XML",map.dir);

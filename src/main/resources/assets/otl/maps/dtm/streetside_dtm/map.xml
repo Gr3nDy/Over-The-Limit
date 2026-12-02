@@ -1,0 +1,209 @@
+<map proto="1.5.0">
+<name>Streetside DTM</name>
+<variant id="halloween" world="halloween" override="true">Purgatory Street DTM</variant>
+<variant id="christmas" world="christmas" override="true">Frosty Street DTM</variant>
+<variant id="enhanced" world="enhanced" min-server-version="1.21">Enhanced</variant>
+<variant id="halloween-enhanced" world="ehalloween" override="true" min-server-version="1.21">Purgatory Street DTM Enhanced</variant>
+<variant id="christmas-enhanced" world="echristmas" override="true" min-server-version="1.21">Frosty Street DTM Enhanced</variant>
+<version>1.5.3</version>
+<objective>Destroy the enemy's Emerald monument!</objective>
+<gamemode>dtm</gamemode>
+<include id="gapple-kill-reward"/>
+<if variant="default">
+    <created>2022-02-25</created>
+</if>
+<if variant="halloween">
+    <created>2022-09-05</created>
+</if>
+<if variant="christmas">
+    <created>2024-03-31</created>
+</if>
+<if variant="enhanced">
+    <created>2025-05-13</created>
+</if>
+<if variant="halloween-enhanced">
+    <created>2025-05-15</created>
+    <terrain environment="nether"/>
+</if>
+<if variant="christmas-enhanced">
+    <created>2025-05-16</created>
+</if>
+<!-- Map Authors & Contributors -->
+<authors>
+    <author uuid="571c1d9d-4d49-43bd-bfdb-30563e920ca9"/> <!-- Wesdial -->
+    <author uuid="f3a45bea-dbde-4791-8155-0988b644ac3b"/> <!-- _iMan -->
+</authors>
+<contributors>
+    <contributor uuid="6ff4ade9-e968-4acd-80eb-1a6fa89629fb" contribution="XML advisory"/> <!-- _Pear -->
+</contributors>
+<!-- Broadcasts -->
+<broadcasts>
+    <tip after="1s" every="4m">Gold blocks regenerate on this map!</tip>
+    <tip after="2s" every="4m1s">Chainmail Leggings are stronger than Golden Leggings!</tip>
+    <if variant="halloween-enhanced">
+        <tip after="3s">`cFor an added immersive twist! enable `6particles `cin your minecraft settings to get the full halloween experience!</tip>
+    </if>
+</broadcasts>
+<!-- Teams -->
+<teams>
+    <team id="green-team" color="dark green" max="10">Green</team>
+    <team id="blue-team" color="blue" max="10">Blue</team>
+</teams>
+<!-- Kits -->
+<kits>
+    <kit id="main-kit">
+        <clear/>
+        <item slot="0" unbreakable="true" material="stone sword"/>
+        <item slot="1" unbreakable="true" material="bow"/>
+        <item slot="2" unbreakable="true" material="stone pickaxe">
+            <enchantment level="2">dig speed</enchantment>
+        </item>
+        <item slot="3" unbreakable="true" material="stone axe"/>
+        <item slot="4" amount="64" material="wood"/>
+        <if variant="christmas,enhanced,halloween-enhanced,christmas-enhanced">
+            <item slot="5" unbreakable="true" material="stone spade"/> <!-- To be able to break snow blocks and concrete powder easier in certain variants -->
+        </if>
+        <item slot="7" material="golden apple"/>
+        <item slot="8" amount="24" material="arrow"/>
+        <helmet unbreakable="true" team-color="true" material="leather helmet"/>
+        <chestplate unbreakable="true" team-color="true" material="leather chestplate"/>
+        <leggings unbreakable="true" material="chainmail leggings"/>
+        <boots unbreakable="true" team-color="true" material="leather boots"/>
+    </kit>
+</kits>
+<!-- Spawns -->
+<spawns>
+    <default>
+        <region>
+            <point>35.5,61.5,-1.5</point>
+        </region>
+    </default>
+    <spawn team="blue-team" kit="main-kit">
+        <region>
+            <point>76.5,27,4.5</point>
+        </region>
+    </spawn>
+    <spawn team="green-team" kit="main-kit">
+        <regions>
+            <point yaw="-180">-5.5,27,89.5</point>
+        </regions>
+    </spawn>
+</spawns>
+<!-- Filters -->
+<filters>
+    <material id="only-gold">gold block</material>
+</filters>
+<!-- Monuments -->
+<destroyables materials="emerald block" repairable="false" name="Monument" mode-changes="true">
+    <destroyable id="blue-monument" owner="blue-team">
+        <region>
+            <cuboid min="77,26,72" max="73,32,68"/>
+        </region>
+    </destroyable>
+    <destroyable id="green-monument" owner="green-team">
+        <region>
+            <cuboid min="-7,26,21" max="-3,32,25"/>
+        </region>
+    </destroyable>
+</destroyables>
+<!-- Monument Modes -->
+<modes>
+    <mode after="12m" material="coal block"/>
+</modes>
+<!-- Regions -->
+<regions>
+    <!-- Definitions -->
+    <negative id="not-map">
+        <rectangle id="map" min="-16,99" max="86,-5"/>
+    </negative>
+    <union id="spawn-protections">
+        <rectangle id="blue-spawn-protection" min="69,-5" max="86,17"/>
+        <rectangle id="green-spawn-protection" min="2,99" max="-16,76"/>
+    </union>
+    <union id="gold-spawners">
+        <cuboid id="blue-gold-spawn" min="77,25,19" max="84,30,25"/>
+        <cuboid id="green-gold-spawn" min="-7,25,74" max="-14,30,68"/>
+    </union>
+    <!-- Applications -->
+    <apply region="not-map" block="never" message="You may not edit outside the map!"/>
+    <apply region="gold-spawners" block-break="only-gold" block-place="deny(participating)" message="You may only break gold blocks here!"/>
+    <apply region="spawn-protections" block="never" message="You are not allowed to modify terrain here."/>
+    <apply region="spawn-protections" use="never"/> <!-- Split from first spawn-protections to avoid duplicate messages -->
+    <apply region="blue-spawn-protection" enter="blue-team" message="You may not enter the enemy spawn."/>
+    <apply region="green-spawn-protection" enter="green-team" message="You may not enter the enemy spawn."/>
+</regions>
+<!-- Renewables -->
+<renewables>
+    <renewable interval="10s" grow="true" sound="false" region="gold-spawners" renew-filter="only-gold"/>
+</renewables>
+<!-- Kill Rewards -->
+<kill-rewards>
+    <kill-reward>
+        <item amount="8" material="arrow"/>
+        <item amount="16" material="wood"/>
+    </kill-reward>
+</kill-rewards>
+<!-- Block Drops -->
+<block-drops>
+    <rule wrong-tool="true">
+        <filter>
+            <material>gold block</material>
+        </filter>
+        <drops>
+            <item amount="9" material="gold ingot"/>
+        </drops>
+    </rule>
+</block-drops>
+<!-- Crafting -->
+<crafting>
+    <disable>gold pickaxe</disable>
+</crafting>
+<!-- Item Rules -->
+<item-mods>
+    <rule>
+        <match>
+            <material>gold sword</material>
+            <material>gold axe</material>
+            <material>gold spade</material>
+            <material>gold helmet</material>
+            <material>gold chestplate</material>
+            <material>gold leggings</material>
+            <material>gold boots</material>
+        </match>
+        <modify unbreakable="true"/>
+    </rule>
+</item-mods>
+<!-- Item Remove -->
+<itemremove>
+    <item>leather helmet</item>
+    <item>leather chestplate</item>
+    <item>chainmail leggings</item>
+    <item>leather boots</item>
+    <item>sapling</item>
+    <item>emerald block</item>
+    <item>coal block</item>
+    <item>rails</item>
+    <item>iron door</item>
+    <if variant="christmas,christmas-enhanced">
+        <item>snowball</item> <!-- Prevent players from getting snow balls in the christmas variants -->
+    </if>
+</itemremove>
+<!-- Item keep -->
+<itemkeep>
+    <item>golden apple</item>
+    <item>arrow</item>
+    <item>wood</item>
+</itemkeep>
+<!-- Tool Repair -->
+<toolrepair>
+    <tool>stone sword</tool>
+    <tool>bow</tool>
+    <tool>stone pickaxe</tool>
+    <tool>stone axe</tool>
+</toolrepair>
+<!-- Misc -->
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<maxbuildheight>41</maxbuildheight>
+</map>

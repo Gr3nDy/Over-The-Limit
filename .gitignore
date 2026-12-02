@@ -9,3 +9,4 @@ inspection/
 port_core.py
 OTL.jar
 HavenRig.jar
+tools/.cache/

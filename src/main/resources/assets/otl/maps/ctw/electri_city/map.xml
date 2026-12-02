@@ -1,0 +1,133 @@
+<map proto="1.5.0">
+<name>Electri City</name>
+<version>1.0.8</version>
+<include id="gapple-kill-reward"/>
+<objective>Retrieve the wool from the enemy's side and place it on your team's monument</objective>
+<gamemode>ctw</gamemode>
+<authors>
+	<author uuid="c1d94f18-6ea3-495a-8d1b-7d9eaf393f64" contribution="Map building"/> <!--  KyotoSquid  -->
+	<author uuid="f1352a57-4fe3-4f0c-b867-56b771fc1a0f" contribution="Map bulding"/> <!--  LeTea -->
+</authors>
+<contributors>
+	<contributor uuid="fd2d3966-0939-4f9e-8a8f-082f1adae280" contribution="XML coding"/> <!--  Marquezp59  -->
+	<contributor uuid="0442bdf6-b2b4-481a-8e90-2e79477aef63" contribution="XML coding"/> <!-- Thrasilias -->
+</contributors>
+<teams>
+	<team id="red-team" color="dark red" max="12">Red</team>
+	<team id="blue-team" color="blue" max="12">Blue</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <clear/>
+        <item slot="0" unbreakable="true" material="iron sword"/>
+        <item slot="1" unbreakable="true" material="bow"/>
+        <item slot="2" unbreakable="true" material="iron pickaxe"/>
+        <item slot="3" unbreakable="true" material="iron axe"/>
+        <item slot="4" material="golden apple"/>
+        <item slot="5" amount="64" damage="3" material="wood"/>
+        <item slot="6" amount="64" damage="3" material="wood"/>
+        <item slot="7" amount="64" material="glass"/>
+        <item slot="8" amount="32" material="arrow"/>
+        <helmet team-color="true" unbreakable="true" material="leather helmet"/>
+        <chestplate unbreakable="true" material="chainmail chestplate"/>
+        <leggings team-color="true" unbreakable="true" material="leather leggings"/>
+        <boots team-color="true" unbreakable="true" material="leather boots"/>
+        <effect duration="5" amplifier="5">damage resistance</effect>
+    </kit>
+</kits>
+<spawns>
+	<spawn team="red-team" kit="spawn-kit">
+		<region yaw="90">
+			<point>55.603,7.5,-40.502</point>
+		</region>
+	</spawn>
+	<spawn team="blue-team" kit="spawn-kit">
+		<region yaw="-90">
+			<point>-52.551,7.5,-40.510</point>
+		</region>
+	</spawn>
+	<default>
+		<regions yaw="180">
+			<point>1.465,35,-108.591</point>
+		</regions>
+	</default>
+</spawns>
+<filters>
+	<material id="only-chest">chest</material>
+	<material id="only-spawner">mob spawner</material>
+</filters>
+<regions>
+	<union id="spawns">
+		<rectangle id="blue-spawn" min="-48.5,-44.5" max="-56.5,-36.5"/>
+		<rectangle id="red-spawn" min="51.5,-36.5" max="59.5,-44.5"/>
+	</union>
+	<union id="wool-rooms">
+		<union id="red-rooms">
+			<rectangle id="yellow-room" min="67,-69" max="58,-57"/>
+			<rectangle id="orange-room" min="59,-12" max="71,-21"/>
+		</union>
+		<union id="blue-rooms">
+			<rectangle id="purple-room" min="-64,-69" max="-55,-57"/>
+			<rectangle id="cyan-room" min="-56,-12" max="-68,-21"/>
+		</union>
+	</union>
+	<apply block="never" message="You may not edit the spawn areas!" region="spawns"/>
+	<apply use="red-team" region="red-spawn"/>
+	<apply use="blue-team" region="blue-spawn"/>
+	<apply enter="deny(blue-team)" message="You may not enter the enemy spawn!" region="red-spawn"/>
+	<apply enter="deny(red-team)" message="You may not enter the enemy spawn!" region="blue-spawn"/>
+	<apply enter="deny(blue-team)" message="You may not enter your own wool room!" region="blue-rooms"/>
+	<apply enter="deny(red-team)" message="You may not enter your own wool room!" region="red-rooms"/>
+	<apply use="deny(blue-team)" region="blue-rooms"/>
+	<apply use="deny(red-team)" region="red-rooms"/>
+	<apply block="deny(blue-team)" message="You may not edit your own wool room!" region="blue-rooms"/>
+	<apply block="deny(red-team)" message="You may not edit your own wool room!" region="red-rooms"/>
+	<apply block="deny(only-chest)" message="You may not destroy the chests in the wool room!" region="wool-rooms"/>
+	<apply block="deny(only-spawner)" message="You may not destroy the arrow spawner!"/>
+	<apply block-place="deny(void)" message="You may not edit the void area!"/> <!-- uses block 36 -->
+</regions>
+<wools team="blue-team">
+	<wool color="yellow" location="-54,7,17">
+		<monument><block>-55.579,8,-41.502</block></monument>
+	</wool>
+	<wool color="orange" location="-54,7,-41">
+		<monument><block>-55.587,8,-39.509</block></monument>
+	</wool>
+</wools>
+<wools team="red-team">
+	<wool color="cyan" location="-418,7,17">
+		<monument><block>58.511,8,-39.497</block></monument>
+	</wool>
+	<wool color="purple" location="-418,7,-41">
+		<monument><block>58.383,8,-41.455</block></monument>
+	</wool>
+</wools>
+<toolrepair>
+	<tool>iron sword</tool>
+	<tool>iron pickaxe</tool>
+	<tool>iron axe</tool>
+	<tool>bow</tool>
+</toolrepair>
+<itemremove>
+	<item>leather helmet</item>
+	<item>chainmail chestplate</item>
+	<item>leather leggings</item>
+	<item>leather boots</item>
+</itemremove>
+<itemkeep>
+	<item>arrow</item>
+	<item>golden apple</item>
+	<item>glass</item>
+	<item>log</item>
+	<item>wood</item>
+</itemkeep>
+<kill-rewards>
+	<kill-reward>
+		<item amount="8" material="arrow"/>
+	</kill-reward>
+</kill-rewards>
+<hunger>
+	<depletion>off</depletion>
+</hunger>
+<maxbuildheight>19</maxbuildheight>
+</map>

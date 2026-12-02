@@ -1,0 +1,67 @@
+<map proto="1.5.0">
+<name>Wildwood Crevice</name>
+<version>1.4</version>
+<include id="conquest"/>
+<constant id="damage-resistance">6s</constant>
+<constant id="respawn-timer">2s</constant>
+<objective>Be the team with the least amount of deaths after 10 minutes.</objective>
+<gamemode>tdm</gamemode>
+<time result="score">10m</time>
+<authors>
+    <author uuid="1c2664be-01ce-4be4-ac1c-a4dcc64b80c7"/> <!-- xxjkr7xx -->
+</authors>
+<contributors>
+    <contributor uuid="7afeaf14-7c25-48c0-ba0a-a417b25befaf" contribution="Minor aesthetics and map design"/> <!-- goman989 -->
+    <contributor uuid="9d911306-eeb4-439d-badc-fa5386aa12fe" contribution="First person to notice the Kirby face"/> <!-- XYOENDS -->
+</contributors>
+<!-- Prereleased October 18, 2012 -->
+<created>2012-10-20</created>
+<teams>
+    <team id="blue-team" color="blue" max="40">Blue</team>
+    <team id="red-team" color="dark red" max="40">Red</team>
+</teams>
+<kits>
+    <kit id="spawn-kit" parent="base-kit">
+        <action>
+            <replace-item>
+                <find unbreakable="true" material="iron boots"/>
+                <replace unbreakable="true" material="iron boots" enchantment="feather_falling:4"/>
+            </replace-item>
+        </action>
+        <effect>speed</effect>
+    </kit>
+</kits>
+<spawns>
+    <default>
+        <region yaw="90">
+            <cuboid min="-8,45,1" max="-10,45,3"/>
+        </region>
+    </default>
+    <spawn team="blue-team" kit="spawn-kit">
+        <regions yaw="270">
+            <cuboid id="left-spawn-blue" min="-109,13,51" max="-107,13,49"/>
+            <cuboid id="mid-spawn-blue" min="-108,14,-2" max="-105,14,1"/>
+            <cuboid id="right-spawn-blue" min="-109,13,-49" max="-107,13,-47"/>
+        </regions>
+    </spawn>
+    <spawn team="red-team" kit="spawn-kit">
+        <regions yaw="90">
+            <cuboid id="left-spawn-red" min="91,13,-49" max="89,13,-47"/>
+            <cuboid id="mid-spawn-red" min="90,14,1" max="87,14,-2"/>
+            <cuboid id="right-spawn-red" min="91,13,51" max="89,13,49"/>
+        </regions>
+    </spawn>
+</spawns>
+<regions>
+    <apply block="never"/>
+</regions>
+<score>
+    <kills>1</kills>
+</score>
+<itemremove>
+    <item>raw chicken</item>
+    <item>feather</item>
+    <item>raw beef</item>
+    <item>leather</item>
+</itemremove>
+</map>

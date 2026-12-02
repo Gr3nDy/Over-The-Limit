@@ -1,0 +1,103 @@
+<map proto="1.5.0">
+<name>Stagnant Waters</name>
+<slug>stagnant_waters_5x5</slug>
+<version>1.1.2</version>
+<objective>Get the most amount of kills in 5 minutes!</objective>
+<created>2016-03-13</created>
+<gamemode>ffa</gamemode>
+<gamemode>rage</gamemode>
+<gamemode>arcade</gamemode>
+<authors>
+    <author uuid="cbd5c47c-1137-4f02-93dd-626a46bdd779"/> <!-- Kaskito -->
+</authors>
+<contributors>
+    <contributor uuid="105f6a09-f533-412b-93cb-501601763c11"/> <!-- JTr -->
+    <contributor uuid="a23a1d91-7e97-40b4-8f5e-1ab82d8f5ade" contribution="XML Help"/> <!-- chle_ -->
+</contributors>
+<rules>
+    <rule>Try your best!</rule>
+</rules>
+<broadcasts>
+    <tip after="1s">Bows and swords are one hit kills</tip>
+</broadcasts>
+<players max="5" max-overfill="5" show-name-tags="false"/>
+<kits>
+    <kit id="spawn-kit">
+        <item slot="0" name="Sword" lore="One Hit Kill" enchantment="damage all:10" material="iron sword"/>
+        <item slot="1" name="Bow" lore="One Hit Kill" enchantment="arrow damage:10" material="bow"/>
+        <item slot="2" material="arrow"/>
+        <helmet color="E5E533" unbreakable="true" locked="true" material="leather helmet"/>
+        <chestplate unbreakable="true" color="E5E533" locked="true" material="leather chestplate"/>
+        <leggings color="E5E533" unbreakable="true" locked="true" material="leather leggings"/>
+        <boots color="E5E533" unbreakable="true" locked="true" material="leather boots"/>
+        <effect>night vision</effect>
+        <game-mode>adventure</game-mode>
+    </kit>
+</kits>
+<spawns>
+    <spawn kit="spawn-kit" spread="true" safe="false">
+        <regions>
+            <point yaw="-47">-48.5,48,-45.5</point>
+            <point yaw="20">18.5,48,-47.5</point>
+            <point yaw="-1">38.5,47,-43.5</point>
+            <point yaw="144">35.5,48,-7.5</point>
+            <point yaw="-141">13.5,48,-9.5</point>
+            <point yaw="52">-9.5,48,-38.5</point>
+            <point yaw="178">-39.5,48,-8.5</point>
+            <point yaw="-48">-47.5,48,3.5</point>
+            <point yaw="-76">-47.5,48,28.5</point>
+            <point yaw="-134">-44.5,48,42.5</point>
+            <point yaw="129">-23.5,48,47.5</point>
+            <point yaw="-175">-3.5,48,40.5</point>
+            <point yaw="145">20.5,48,47.5</point>
+            <point yaw="-178">32.5,48,49.5</point>
+            <point yaw="135">48.5,48,48.5</point>
+            <point yaw="76">48.5,48,22.5</point>
+            <point yaw="91">48.5,48,-1.5</point>
+            <point yaw="136">48.5,48,-27.5</point>
+            <point yaw="117">34.5,48,-30.5</point>
+            <point yaw="59">18.5,47,-27.5</point>
+        </regions>
+    </spawn>
+    <default>
+        <region>
+            <cuboid min="1,51,1" max="-1,53,-1"/>
+        </region>
+    </default>
+</spawns>
+<regions>
+    <apply block="never"/>
+    <apply velocity="0.0,1.0,0.0">
+        <region>
+            <cuboid min="4.5,14,-0.5" max="3.5,14,0.5"/>
+        </region>
+    </apply>
+</regions>
+<score>
+    <kills>1</kills>
+</score>
+<time>5m</time>
+<rage/>
+<itemremove>
+    <item>iron sword</item>
+    <item>bow</item>
+    <item>leather helmet</item>
+    <item>leather chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+</itemremove>
+<kill-rewards>
+    <kill-reward>
+        <item material="arrow"/>
+    </kill-reward>
+</kill-rewards>
+<timelock>on</timelock>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<disabledamage>
+    <damage>fall</damage>
+    <damage>suffocation</damage>
+</disabledamage>
+<respawn delay="0.1s" blackout="true"/>
+</map>

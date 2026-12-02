@@ -1,0 +1,98 @@
+<map proto="1.5.0">
+<name>No Return</name>
+<variant id="creeper" override="true">Creeper Return</variant>
+<phase>staging</phase>
+<version>2.1.8</version>
+<objective>Eliminate the other team.</objective>
+<gamemode>blitz</gamemode>
+<gamemode>arcade</gamemode>
+<if variant="creeper">
+    <created>2014-09-13</created>
+</if>
+<authors>
+    <author uuid="a6a99e23-34c4-4957-8974-b78b4da9ce7c"/> <!-- AMo AKA AntonyMo -->
+</authors>
+<contributors>
+    <contributor uuid="2a289d2a-d970-49c5-9a6c-01fc0264e317" contribution="Feedback and minor aesthetics"/> <!-- Stealth5061 -->
+</contributors>
+<rules>
+   <rule>You may not access areas where the lava cannot flow (apart from the center).</rule>
+</rules>
+<teams>
+    <team id="purple" color="dark purple" max="15">Purple</team>
+    <team id="blue" color="blue" max="15">Blue</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <unless variant="creeper">
+            <item slot="0" enchantment="arrow damage;arrow infinite;damage all:3;knockback:2" unbreakable="true" material="bow"/>
+        </unless>
+        <if variant="creeper">
+            <item slot="0" enchantment="arrow damage;arrow infinite;damage all:2;knockback:2" unbreakable="true" material="bow"/>
+        </if>
+        <item slot="27" material="arrow"/>
+        <helmet team-color="true" unbreakable="true" material="leather helmet"/>
+        <chestplate team-color="true" unbreakable="true" material="leather chestplate"/>
+        <leggings team-color="true" unbreakable="true" material="leather leggings"/>
+        <boots team-color="true" unbreakable="true" material="leather boots"/>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="purple" kit="spawn-kit" yaw="180">
+        <region>
+            <cuboid min="18,18,55" max="-17,18,53"/>
+        </region>
+    </spawn>
+    <spawn team="blue" kit="spawn-kit">
+        <region>
+            <cuboid min="18,18,-53" max="-17,18,-55"/>
+        </region>
+    </spawn>
+    <default yaw="90">
+        <region>
+            <cylinder base="51,35,0" radius="2" height="0"/>
+        </region>
+    </default>
+</spawns>
+<filters>
+    <any id="allow-lava">
+        <material>lava</material>
+        <material>stationary lava</material>
+    </any>
+</filters>
+<regions>
+    <apply block="allow-lava"/>
+</regions>
+<blitz>
+    <lives>1</lives>
+</blitz>
+<time>5m</time>
+<mobs>
+    <filter>
+        <mob>creeper</mob>
+    </filter>
+</mobs>
+<modifybowprojectile>
+    <unless variant="creeper">
+        <projectile>Snowball</projectile>
+    </unless>
+    <if variant="creeper">
+        <projectile>Creeper</projectile>
+        <velocityMod>40</velocityMod>
+    </if>
+</modifybowprojectile>
+<toolrepair>
+    <tool>bow</tool>
+</toolrepair>
+<itemremove>
+    <item>arrow</item>
+    <item>leather helmet</item>
+    <item>leather chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+</itemremove>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<timelock>on</timelock>
+</map>

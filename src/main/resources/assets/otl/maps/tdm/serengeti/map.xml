@@ -1,0 +1,99 @@
+<map proto="1.5.0">
+<name>Serengeti</name>
+<version>1.0.6</version>
+<objective>Kill as many enemies as you can in 5 minutes!</objective>
+<gamemode>tdm</gamemode>
+<authors>
+    <author uuid="3143b9d9-cea7-465f-97fc-8de59fbbb3a4"/> <!-- DiamondAx -->
+</authors>
+<contributors>
+    <contributor uuid="5c934a59-fd50-48aa-99ff-c87e0468f639" contribution="XML help"/> <!-- iamramsey -->
+    <contributor uuid="d556bcdf-57ad-4220-92f6-150a9b12380b" contribution="XML help"/> <!-- three_two -->
+</contributors>
+<teams>
+    <team id="red" color="dark red" max="12" max-overfill="14">Red</team>
+    <team id="blue" color="blue" max="12" max-overfill="14">Blue</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <item slot="0" enchantment="damage all:2" material="diamond sword"/>
+        <item slot="1" enchantment="arrow infinite;arrow damage" material="bow"/>
+        <item slot="2" damage="16421" material="potion"/>
+        <item slot="3" damage="16421" material="potion"/>
+        <item slot="4" damage="16421" material="potion"/>
+        <item slot="5" damage="16421" material="potion"/>
+        <item slot="6" damage="8226" material="potion"/>
+        <item slot="7" amount="2" material="ender pearl"/>
+        <item slot="8" amount="64" material="cooked beef"/>
+        <item slot="13" damage="16394" material="potion"/>
+        <item slot="14" damage="16394" material="potion"/>
+        <item slot="20" damage="16421" material="potion"/>
+        <item slot="22" damage="16394" material="potion"/>
+        <item slot="23" damage="16394" material="potion"/>
+        <item slot="28" material="arrow"/>
+        <item slot="29" damage="16421" material="potion"/>
+        <item slot="30" damage="8193" material="potion"/>
+        <item slot="31" damage="8193" material="potion"/>
+        <item slot="32" damage="8226" material="potion"/>
+        <helmet enchantment="durability:3" material="diamond helmet"/>
+        <chestplate enchantment="durability:3" material="diamond chestplate"/>
+        <leggings enchantment="durability:3" material="diamond leggings"/>
+        <boots enchantment="protection fall:2;durability:3" material="diamond boots"/>
+        <effect duration="3">heal</effect>
+        <effect duration="3">increase damage</effect>
+        <game-mode>adventure</game-mode>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="red" kit="spawn-kit" angle="272.5,9.5,58.5">
+        <region>
+            <cuboid min="271,8,60" max="268,8,57"/>
+        </region>
+    </spawn>
+    <spawn team="blue" kit="spawn-kit" angle="378.5,9.5,57.5">
+        <region>
+            <cuboid min="380,8,57" max="383,8,60"/>
+        </region>
+    </spawn>
+    <default angle="322.5,28.5,58.5">
+        <region>
+            <cuboid min="324,27,59" max="326,27,57"/>
+        </region>
+    </default>
+</spawns>
+<regions>
+    <apply block="never"/>
+</regions>
+<time>5m</time>
+<score>
+    <kills>1</kills>
+</score>
+<toolrepair>
+    <tool>diamond sword</tool>
+    <tool>bow</tool>
+</toolrepair>
+<itemremove>
+    <item>diamond helmet</item>
+    <item>diamond chestplate</item>
+    <item>diamond leggings</item>
+    <item>diamond boots</item>
+    <item>cooked beef</item>
+    <item>glass bottle</item>
+    <item>ender pearl</item>
+    <item>potion</item>
+    <item>arrow</item>
+</itemremove>
+<kill-rewards>
+    <kill-reward>
+        <item damage="16421" material="potion"/>
+        <item damage="16421" material="potion"/>
+        <item damage="16421" material="potion"/>
+        <item damage="8226" material="potion"/>
+        <item damage="8193" material="potion"/>
+        <item damage="16388" material="potion"/>
+        <item damage="16394" material="potion"/>
+        <item material="ender pearl"/>
+    </kill-reward>
+</kill-rewards>
+<timelock>on</timelock>
+</map>

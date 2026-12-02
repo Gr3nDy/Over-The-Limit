@@ -1,0 +1,114 @@
+<map proto="1.5.0">
+<name>Strike</name>
+<version>1.0.3</version>
+<created>2014-08-31</created>
+<objective>Get the most kills after 6 minutes!</objective>
+<gamemode>tdm</gamemode>
+<gamemode>rage</gamemode>
+<gamemode>arcade</gamemode>
+<authors>
+    <author uuid="ba4a93aa-4935-4a71-bab2-a58f9a124e7b"/> <!-- ItsMiiOlly -->
+</authors>
+<contributors>
+    <contributor uuid="48924ea3-3aad-4e16-838c-368d8d9e0a25" contribution="Building and design"/> <!-- matic0basle -->
+    <contributor uuid="8e8340b2-d315-4d26-9178-d2145b59850c" contribution="Building"/> <!-- oX_W1LL_G_Xo -->
+    <contributor uuid="dee1cc51-66d2-4c5e-a8d4-403dcd1d8c83" contribution="Building and design"/> <!-- lonelyhornet -->
+    <contributor uuid="a47bffe6-43fe-4713-a8b0-ebc501de65b7" contribution="Tower"/> <!-- lymibom -->
+</contributors>
+<teams>
+    <team id="red" color="dark red" max="20" max-overfill="24">Red</team>
+    <team id="blue" color="blue" max="20" max-overfill="24">Blue</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <item slot="0" enchantment="damage all:10" material="iron sword"/>
+        <item slot="1" enchantment="arrow damage:10" material="bow"/>
+        <item slot="2" name="`4Landmine `6| `bFuse: 1s `6| `bPower: 2" material="tnt"/>
+        <item slot="3" amount="2" material="arrow"/>
+        <helmet team-color="true" material="leather helmet"/>
+        <chestplate color="727272" material="leather chestplate"/>
+        <leggings color="727272" material="leather leggings"/>
+        <boots color="727272" material="leather boots"/>
+        <effect amplifier="2">speed</effect>
+        <effect amplifier="-4">health boost</effect>
+        <effect duration="5" amplifier="25">heal</effect>
+        <effect duration="5" amplifier="25">damage resistance</effect>
+    </kit>
+</kits>
+<spawns>
+    <!-- red team -->
+    <spawn team="red" kit="spawn-kit" yaw="90">
+        <region>
+            <cylinder base="153,1,-51" radius="2" height="0"/>
+        </region>
+    </spawn>
+    <spawn team="red" kit="spawn-kit" yaw="90">
+        <region>
+            <cylinder base="122,1,-161" radius="3" height="0"/>
+        </region>
+    </spawn>
+    <!-- blue team -->
+    <spawn team="blue" kit="spawn-kit" yaw="180">
+        <region>
+            <cylinder base="19,1,-32" radius="2" height="0"/>
+        </region>
+    </spawn>
+    <spawn team="blue" kit="spawn-kit" yaw="-90">
+        <region>
+            <cylinder base="6,1,-114" radius="3" height="0"/>
+        </region>
+    </spawn>
+    <!-- obs -->
+    <default yaw="90">
+        <region>
+            <cylinder base="87,27,-102" radius="3" height="0"/>
+        </region>
+    </default>
+</spawns>
+<filters>
+    <material id="only-tnt">tnt</material>
+</filters>
+<regions>
+    <apply block="only-tnt" message="You can only interact with `4Landmines`r!"/>
+</regions>
+<time>6m</time>
+<score>
+    <kills>1</kills>
+</score>
+<tnt>
+    <instantignite>on</instantignite>
+    <licensing>off</licensing>
+    <friendly-defuse>off</friendly-defuse>
+    <fuse>1s</fuse>
+    <power>2</power>
+    <blockdamage>true</blockdamage>
+</tnt>
+<itemremove>
+    <item>leather helmet</item>
+    <item>leather chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>tnt</item>
+    <item>arrow</item>
+    <item>iron sword</item>
+    <item>bow</item>
+</itemremove>
+<kill-rewards>
+    <kill-reward>
+        <item material="arrow"/>
+        <item name="`4Landmine `6| `bFuse: 1s `6| `bPower: 2" material="tnt"/>
+    </kill-reward>
+</kill-rewards>
+<disabledamage>
+    <damage ally="true" self="true" enemy="false" other="true">block explosion</damage>
+    <damage>fall</damage>
+</disabledamage>
+<modifybowprojectile>
+    <potion duration="2" amplifier="1">blindness</potion>
+    <velocityMod>2.5</velocityMod>
+</modifybowprojectile>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<respawn auto="true"/>
+</map>

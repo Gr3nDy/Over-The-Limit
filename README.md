@@ -50,6 +50,10 @@ In-game fixtures: `gradlew.bat runClient -PotlSmoke --offline --no-daemon`.
 For a focused run, add `-PotlSmokeScope=teambar` (or `killconfirm`, `bow`, `hand`, or another module name); use the full run for shared-code changes.
 Add `-PotlSmokeRemote` to require live lookups from **both** map repositories. Without it, remote checks are explicitly disabled, not reported as passed.
 
+### Sync the bundled map gallery
+
+`python tools/sync_public_maps.py` copies new maps from `Warzone/PublicMaps` (the dataset the mcresourcepile site renders) into `src/main/resources/assets/otl/maps`, with a 256px preview and the map XML, so the gallery ships every map in the jar and needs no request. Re-runs only fetch blobs whose SHA changed; `--dry-run` lists what would be added and `--limit N` stops early. Trailing `christmas`/`halloween`/... folders are stored as variant tags on the base map, never as separate map names.
+
 ### Generate minimap models
 
 The one-off Python converter needs `tools/requirements-minimap.txt` (no new Java/runtime dependency). Run `python tools/generate_minimap_models.py --self-test`, then `python tools/generate_minimap_models.py`. It downloads terrain to the local OpenCode temporary cache and writes `minimap.mesh.gz` alongside each map's assets, plus `assets/otl/maps/minimap-index.json`. Meshes are committed to the repo for on-demand download (they are not bundled in the jar). Completed models are reused on reruns; models and the index are atomically replaced. `build/minimap-generation.json` lists generated sizes, failures and missing terrain. Nether/End-only worlds are supported when there is one unambiguous terrain source. Large sparse maps use section-sized conversion rather than allocating their empty bounding volume. Wait for conversion to finish before making a release build; incomplete `.part` files are excluded from resources.

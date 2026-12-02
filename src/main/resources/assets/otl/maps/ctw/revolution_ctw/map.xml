@@ -1,0 +1,225 @@
+<map proto="1.4.2">
+<name>Revolution CTW</name>
+<version>1.1.0</version>
+<objective>Capture all 3 wools and bring them back to your base!</objective>
+<gamemode>ctw</gamemode>
+<authors>
+    <author uuid="bf331953-4f92-43ee-8abc-7544b8234936"/> <!-- Vicei -->
+</authors>
+<contributors>
+    <contributor uuid="72f1f840-f7f7-43e9-832a-025e03123e48" contribution="Conversion to proto 1.4.2"/> <!-- mybeary -->
+</contributors>    
+<!-- Teams -->
+<teams>
+    <team id="blue-team" color="blue" max="4">Blue</team>
+    <team id="green-team" color="green" max="4">Green</team>
+    <team id="red-team" color="dark red" max="4">Red</team>
+    <team id="yellow-team" color="yellow" max="4">Yellow</team>
+</teams>
+<!-- Kits -->
+<kits>
+    <kit id="default">
+        <item slot="0" unbreakable="true" material="stone sword"/>
+        <item slot="1" unbreakable="true" enchantment="infinity:1" material="bow"/>
+        <item slot="2" unbreakable="true" material="diamond pickaxe"/>
+        <item slot="3" unbreakable="true" material="iron axe"/>
+        <item slot="4" amount="16" material="golden carrot"/>
+        <item slot="5" material="golden apple"/>
+        <item slot="6" amount="32" material="wood"/>
+        <item slot="7" amount="16" team-color="true" material="glass"/>
+        <item slot="8" amount="16" material="cooked beef"/>
+        <item slot="27" material="arrow"/>
+        <helmet unbreakable="true" material="iron helmet"/>
+        <chestplate unbreakable="true" team-color="true" material="leather chestplate"/>
+        <boots unbreakable="true" team-color="true" material="leather boots"/>
+        <effect duration="5" amplifier="10">damage_resistance</effect>
+    </kit>
+</kits>
+<!-- Spawns -->
+<spawns>
+    <default>
+        <region yaw="-45">
+            <point>-1383,15,-285</point>
+        </region>
+    </default>
+    <spawn team="blue-team" kit="default">
+        <region yaw="135">
+            <cylinder base="-1332,17,-170" height="0" radius="0"/> <!-- West -->
+        </region>
+        <region yaw="-135">
+            <cylinder base="-1372,17,-170" height="0" radius="0"/> <!-- East -->
+        </region>
+    </spawn>
+    <spawn team="red-team" kit="default">
+        <region yaw="-45">
+            <cylinder base="-1435,17,-272" height="0" radius="0"/> <!-- West -->
+        </region>
+        <region yaw="-135">
+            <cylinder base="-1435,17,-233" height="0" radius="0"/> <!-- East -->
+        </region>
+    </spawn>
+    <spawn team="green-team" kit="default">
+        <region yaw="45">
+            <cylinder base="-1332,17,-336" height="0" radius="0"/> <!-- West -->
+        </region>
+        <region yaw="-45">
+            <cylinder base="-1372,17,-336" height="0" radius="0"/> <!-- East -->
+        </region>
+    </spawn>
+    <spawn team="yellow-team" kit="default">
+        <region yaw="45">
+            <cylinder base="-1269,17,-273" height="0" radius="0"/> <!-- West -->
+        </region>
+        <region yaw="135">
+            <cylinder base="-1269,17,-233" height="0" radius="0"/> <!-- East -->
+        </region>
+    </spawn>
+</spawns>
+<!-- Wools -->
+<wools craftable="false">
+    <!-- Blue Team -->
+    <wool team="blue-team" monument="blue-team-green-wool" color="lime" location="-1351,11,-164"/>
+    <wool team="blue-team" monument="blue-team-red-wool" color="red" location="-1352,11,-164"/>
+    <wool team="blue-team" monument="blue-team-yellow-wool" color="yellow" location="-1353,11,-164"/>
+    <!-- Green Team -->
+    <wool team="green-team" monument="green-team-blue-wool" color="blue" location="-1352,11,-342"/>
+    <wool team="green-team" monument="green-team-red-wool" color="red" location="-1353,11,-342"/>
+    <wool team="green-team" monument="green-team-yellow-wool" color="yellow" location="-1351,11,-342"/>
+    <!-- Red Team -->
+    <wool team="red-team" monument="red-team-blue-wool" color="blue" location="-1441,11,-253"/>
+    <wool team="red-team" monument="red-team-green-wool" color="lime" location="-1441,11,-252"/>
+    <wool team="red-team" monument="red-team-yellow-wool" color="yellow" location="-1441,11,-254"/>
+    <!-- Yellow Team -->
+    <wool team="yellow-team" monument="yellow-team-blue-wool" color="blue" location="-1263,11,-253"/>
+    <wool team="yellow-team" monument="yellow-team-green-wool" color="lime" location="-1263,11,-254"/>
+    <wool team="yellow-team" monument="yellow-team-red-wool" color="red" location="-1263,11,-252"/>
+</wools>
+<!-- Filters -->
+<filters>
+    <not id="not-blue">
+        <team id="only-blue">blue-team</team>
+    </not>
+    <not id="not-green">
+        <team id="only-green">green-team</team>
+    </not>
+    <not id="not-red">
+        <team id="only-red">red-team</team>
+    </not>
+    <not id="not-yellow">
+        <team id="only-yellow">yellow-team</team>
+    </not>
+    <not id="not-void">
+        <void/>
+    </not>
+    <deny id="deny-wools">
+        <any>
+            <material>wool:4</material>
+            <material>wool:11</material>
+            <material>wool:13</material>
+            <material>wool:14</material>
+        </any>
+    </deny>
+</filters>
+<!-- Regions -->
+<regions>
+    <!-- Definitions -->
+    <!-- Spawn protection regions -->
+    <union id="spawn-protections">
+        <union id="red-spawn-protections">
+           <cylinder id="north-red-spawn-protection" base="-1435,0,-272" height="23" radius="6"/>
+           <cylinder id="south-red-spawn-protection" base="-1435,0,-233" height="23" radius="6"/>
+        </union>
+        <union id="blue-spawn-protections">
+            <cylinder id="east-blue-spawn-protection" base="-1332,0,-170" height="23" radius="6"/>
+            <cylinder id="west-blue-spawn-protection" base="-1372,0,-170" height="23" radius="6"/>
+        </union>
+        <union id="green-spawn-protections">
+            <cylinder id="east-green-spawn-protection" base="-1332,0,-336" height="23" radius="6"/>
+            <cylinder id="west-green-spawn-protection" base="-1372,0,-336" height="23" radius="6"/>
+        </union>
+        <union id="yellow-spawn-protections">
+            <cylinder id="north-yellow-spawn-protection" base="-1269,0,-273" height="23" radius="6"/>
+            <cylinder id="south-yellow-spawn-protection" base="-1269,0,-233" height="23" radius="6"/>
+        </union>
+    </union>
+    <!-- Wool room regions -->
+    <union id="wool-rooms">
+        <cylinder id="blue-wool-room" base="-1352,0,-148" height="24" radius="5.5"/>
+        <cylinder id="green-wool-room" base="-1352,0,-358" height="24" radius="5.5"/>
+        <cylinder id="red-wool-room" base="-1457,0,-253" height="24" radius="5.5"/>
+        <cylinder id="yellow-wool-room" base="-1247,0,-253" height="24" radius="5.5"/>
+    </union>
+    <!-- Wool Monuments -->
+    <!-- Green Team -->
+    <block id="green-team-blue-wool">-1352,11,-342</block>
+    <block id="green-team-red-wool">-1353,11,-342</block>
+    <block id="green-team-yellow-wool">-1351,11,-342</block>
+    <!-- Blue Team -->
+    <block id="blue-team-green-wool">-1351,11,-164</block>
+    <block id="blue-team-red-wool">-1352,11,-164</block>
+    <block id="blue-team-yellow-wool">-1353,11,-164</block>
+    <!-- Red Team -->
+    <block id="red-team-blue-wool">-1441,11,-253</block>
+    <block id="red-team-green-wool">-1441,11,-252</block>
+    <block id="red-team-yellow-wool">-1441,11,-254</block>
+    <!-- Yellow Team -->
+    <block id="yellow-team-blue-wool">-1263,11,-253</block>
+    <block id="yellow-team-green-wool">-1263,11,-254</block>
+    <block id="yellow-team-red-wool">-1263,11,-252</block>
+    <!-- Monument Locations-->
+    <union id="wool-monuments">
+        <cuboid id="yellow-wool-monuments" max="-1263,14,-251" min="-1269,9,-255"/>
+        <cuboid id="green-wool-monuments" max="-1354,14,-164" min="-1350,9,-170"/>
+        <cuboid id="red-wool-monuments" max="-1441,15,-255" min="-1435,9,-251"/>
+        <cuboid id="blue-wool-monuments" max="-1350,15,-342" min="-1354,9,-336"/>
+    </union>
+    <!-- Applications -->
+    <!-- Disable safeties -->
+    <apply block-place="deny-wools" region="everywhere" message="You may not place or destroy safety wools!"/>
+        <!-- Spawn protections // You stopped here. There is a lot more you need to decipher. -->.
+    <apply enter="only-blue" region="blue-spawn-protections" message="You may not enter the enemy spawn."/>
+    <apply enter="only-green" region="green-spawn-protections" message="You may not enter the enemy spawn."/>
+    <apply enter="only-red" region="red-spawn-protections" message="You may not enter the enemy spawn."/>
+    <apply enter="only-yellow" region="yellow-spawn-protections" message="You may not enter the enemy spawn."/>
+    <apply block="never" region="spawn-protections" message="You are not allowed to modify terrain here."/>
+    <!-- Wool room protections -->
+    <apply block="never" region="wool-rooms" message="You are not allowed to modify terrain here."/>
+    <apply block="never" region="wool-monuments" message="You are not allowed to modify terrain here."/>
+    <apply block-place="not-void" message="You may not edit the void area!" region="everywhere"/> <!-- uses block 36 -->
+    <apply enter="not-blue" region="blue-wool-room" message="You may not enter your own wool room!"/>
+    <apply enter="not-green" region="green-wool-room" message="You may not enter your own wool room!"/>
+    <apply enter="not-red" region="red-wool-room" message="You may not enter your own wool room!"/>
+    <apply enter="not-yellow" region="yellow-wool-room" message="You may not enter your own wool room!"/>
+    <!-- Monument protections -->
+</regions>
+<itemremove>
+    <item>wood</item>
+    <item>golden apple</item>
+    <item>string</item>
+    <item>gold sword</item>
+    <item>arrow</item>
+    <item>iron helmet</item>
+    <item>leather chestplate</item>
+    <item>leather boots</item>
+    <item>wool</item>
+    <item>glass</item>
+    <item>golden carrot</item>
+    <item>cooked beef</item>
+</itemremove>
+<toolrepair>
+    <tool>stone sword</tool>
+    <tool>bow</tool>
+    <tool>diamond pickaxe</tool>
+    <tool>iron axe</tool>
+</toolrepair>
+<!-- Kill Rewards -->
+<kill-rewards>
+    <kill-reward>
+        <item material="golden apple"/>
+        <item amount="16" material="wood"/>
+        <item amount="8" material="glass"/>
+    </kill-reward>
+</kill-rewards>
+<!-- Misc -->
+<maxbuildheight>23</maxbuildheight>
+</map>

@@ -1,0 +1,236 @@
+<map proto="1.5.0">
+<name>Hillside</name>
+<version>1.1.6</version>
+<created>2015-12-05</created>
+<objective>The player with the most kills after 7 minutes wins.</objective>
+<gamemode>ffa</gamemode>
+<include id="gapple-kill-reward"/>
+<authors>
+    <author uuid="7ab24d14-0801-48ba-8fea-147ddf400067"/> <!-- samthecat43 -->
+</authors>
+<rules>
+    <rule>Fall damage is disabled!</rule>
+    <rule>Players have double jump!</rule>
+    <rule>You may team with other players.</rule>
+    <rule>Hunger is disabled.</rule>
+</rules>
+<broadcasts>
+    <alert after="2s">`aWelcome to`r `e`lHillside FFA`r`b!</alert>
+    <tip after="7" every="1m">`9Every kill awards you:</tip>
+    <tip after="8" every="1m">`a20`r `9extra blocks</tip>
+    <tip after="9" every="1m">`a8`r `9extra arrows</tip>
+    <tip after="10" every="1m">`9and an extra block of`r `e`lTNT</tip>
+    <tip after="56" every="84s">`3Every 5-kill streak you get a `5Rocket `bto throw at enemies!</tip>
+</broadcasts>
+<players min="2" max="90" max-overfill="100" show-name-tags="false"/>
+<kits>
+    <kit id="obs">
+        <effect>night vision</effect>
+    </kit>
+    <kit id="player" force="true">
+        <item slot="0" material="iron pickaxe" unbreakable="true" show-can-destroy="true" show-unbreakable="false">
+            <can-destroy>
+                <material>stained clay:4</material>
+                <material>stone:3</material>
+                <material>stone:5</material>
+                <material>stone</material>
+                <material>leaves</material>
+                <material>ladder</material>
+            </can-destroy>
+        </item>
+        <item slot="1" unbreakable="true" material="bow"/>
+            <item slot="2" material="iron spade" unbreakable="true" show-can-destroy="true" show-unbreakable="false">
+                <can-destroy>
+                    <material>dirt</material>
+                    <material>grass</material>
+                    <material>gravel</material>
+                </can-destroy>
+            </item>
+        <item slot="3" material="stained clay" amount="48" damage="4">
+            <can-place-on>
+                <material>stained clay</material>
+                <material>grass</material>
+                <material>stone</material>
+                <material>gravel</material>
+                <material>stone:5</material>
+                <material>stone:3</material>
+                <material>log 2</material>
+                <material>wood</material>
+                <material>wood:1</material>
+                <material>wood step</material>
+                <material>wood step:1</material>
+                <material>log</material>
+                <material>step:3</material>
+                <material>cobblestone stairs</material>
+                <material>dirt</material>
+            </can-place-on>
+        </item>
+        <item slot="4" material="ladder" amount="12">
+            <can-place-on>
+                <material>stained clay</material>
+                <material>grass</material>
+                <material>stone</material>
+                <material>gravel</material>
+                <material>stone:5</material>
+                <material>stone:3</material>
+                <material>log 2</material>
+                <material>wood</material>
+                <material>wood:1</material>
+                <material>wood step</material>
+                <material>wood step:1</material>
+                <material>log</material>
+                <material>step:3</material>
+                <material>cobblestone stairs</material>
+                <material>dirt</material>
+            </can-place-on>
+        </item>
+        <item slot="7" material="golden apple"/>
+        <item slot="8" material="tnt" amount="3">
+            <can-place-on>
+                <material>stained clay</material>
+                <material>grass</material>
+                <material>stone</material>
+                <material>gravel</material>
+                <material>stone:5</material>
+                <material>stone:3</material>
+                <material>log 2</material>
+                <material>wood</material>
+                <material>wood:1</material>
+                <material>wood step</material>
+                <material>wood step:1</material>
+                <material>log</material>
+                <material>step:3</material>
+                <material>cobblestone stairs</material>
+                <material>dirt</material>
+            </can-place-on>
+        </item>
+        <item slot="28" amount="24" material="arrow"/>
+        <helmet locked="true" damage="4" material="stained clay"/>
+        <chestplate unbreakable="true" color="E5E533" locked="true" material="leather chestplate"/>
+        <boots material="diamond boots" unbreakable="true" locked="true">
+            <enchantment level="2">blast_protection</enchantment>
+        </boots>
+        <effect duration="2" amplifier="10">damage resistance</effect>
+        <effect>night vision</effect>
+        <effect>speed</effect>
+        <double-jump power="3" recharge-time="3s" recharge-before-landing="true"/>
+        <health>16</health>
+        <game-mode>adventure</game-mode>
+    </kit>
+</kits>
+<spawns>
+    <default kit="obs" yaw="90">
+        <region>
+            <cylinder base="119,78,164" radius="2" height="0"/>
+        </region>
+    </default>
+    <spawn kit="player" spread="true" safe="true" region="central-region"/>
+</spawns>
+<regions>
+    <cuboid id="central-region" min="0,1,0" max="306,154,327"/>
+    <apply block="deny(void)"/>
+</regions>
+<score>
+    <kills>1</kills>
+</score>
+<time>7m</time>
+<itemremove>
+    <item>golden apple</item>
+    <item>arrow</item>
+    <item>snow ball</item>
+    <item>ender pearl</item>
+    <item>tnt</item>
+    <item>ladder</item>
+    <item>stained clay:4</item>
+    <item>grass</item>
+    <item>stone:5</item>
+    <item>gravel</item>
+    <item>stone:3</item>
+    <item>dirt</item>
+    <item>stone</item>
+    <item>water_lily</item>
+    <item>seeds</item>
+    <item>iron pickaxe</item>
+    <item>iron spade</item>
+    <item>diamond boots</item>
+    <item>leather chestplate</item>
+    <item>potion</item>
+    <item>leaves</item>
+    <item>log 2</item>
+    <item>flint</item>
+    <item>cobblestone</item>
+    <item>sign</item>
+    <item>bow</item>
+    <item>wood</item>
+    <item>log</item>
+    <item>red rose</item>
+    <item>yellow flower</item>
+    <item>seeds</item>
+</itemremove>
+<kill-rewards>
+    <kill-reward>
+        <item material="stained clay" amount="20" damage="4">
+            <can-place-on>
+                <material>stained clay</material>
+                <material>grass</material>
+                <material>stone</material>
+                <material>gravel</material>
+                <material>stone:5</material>
+                <material>stone:3</material>
+                <material>log 2</material>
+                <material>wood</material>
+                <material>wood:1</material>
+                <material>wood step</material>
+                <material>wood step:1</material>
+                <material>log</material>
+                <material>step:3</material>
+                <material>cobblestone stairs</material>
+                <material>dirt</material>
+            </can-place-on>
+        </item>
+        <item material="tnt">
+            <can-place-on>
+                <material>stained clay</material>
+                <material>grass</material>
+                <material>stone</material>
+                <material>gravel</material>
+                <material>stone:5</material>
+                <material>stone:3</material>
+                <material>log 2</material>
+                <material>wood</material>
+                <material>wood:1</material>
+                <material>wood step</material>
+                <material>wood step:1</material>
+                <material>log</material>
+                <material>step:3</material>
+                <material>cobblestone stairs</material>
+                <material>dirt</material>
+            </can-place-on>
+        </item>
+        <item amount="8" material="arrow"/>
+    </kill-reward>
+    <kill-reward>
+            <filter>
+                <kill-streak count="5"/>
+            </filter>
+            <item name="`5Rocket" grenade="true" grenade-power="3" grenade-destroy="true" grenade-fire="true" material="ender pearl"/>
+    </kill-reward>
+</kill-rewards>
+<tnt>
+    <instantignite>true</instantignite>
+    <blockdamage>true</blockdamage>
+    <power>4</power>
+    <fuse>2</fuse>
+    <friendly-defuse>false</friendly-defuse>
+    <licensing>false</licensing>
+</tnt>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<disabledamage>
+    <damage>fall</damage> <!-- Disable fall damage -->
+    <damage enemy="false" other="false">block explosion</damage>
+</disabledamage>    
+<maxbuildheight>220</maxbuildheight>
+<respawn delay="3s" blackout="false" auto="true" spectate="true" message="Ouch, You Died!"/>
+</map>

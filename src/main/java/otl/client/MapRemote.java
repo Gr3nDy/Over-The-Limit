@@ -23,7 +23,8 @@ import java.util.function.Consumer;
 /** Bundled assets are preferred; both public repositories provide the fallback. */
 final class MapRemote {
     static final String[] SOURCES = {"PublicMaps/main", "CommunityMaps/master"};
-    private static final long TTL = 6L * 60 * 60 * 1000;
+    /** Bundled assets are preferred; both public repositories provide the fallback. */
+    private static final long TTL = 7L * 24 * 60 * 60 * 1000;
     private static final Map<String,List<String>> dirs = new ConcurrentHashMap<>();
     private static final Map<String,Long> dirsAt = new ConcurrentHashMap<>();
     private static final Map<String,String> includes=new ConcurrentHashMap<>();

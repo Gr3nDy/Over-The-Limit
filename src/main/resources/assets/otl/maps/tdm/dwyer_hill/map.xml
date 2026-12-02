@@ -1,0 +1,113 @@
+<map proto="1.5.0">
+<name>Dwyer Hill</name>
+<version>1.0.7</version>
+<created>2014-05-26</created>
+<objective>Get the most kills after 5 minutes!</objective>
+<gamemode>rage</gamemode>
+<gamemode>tdm</gamemode>
+<gamemode>arcade</gamemode>
+<authors>
+    <author uuid="bada87c3-3383-42cb-973d-99032a0724b9"/> <!-- Holdfast33 -->
+</authors>
+<rules>
+    <rule>Fall damage is disabled!</rule>
+</rules>
+<teams>
+    <team id="green-team" color="green" max="10" max-overfill="12">Green</team>
+    <team id="yellow-team" color="yellow" max="10" max-overfill="12">Yellow</team>
+</teams>
+<kits>
+    <kit id="nv-kit">
+        <effect>night vision</effect>
+    </kit>
+    <kit id="spawn-kit" parent="nv-kit">
+        <clear/>
+        <item slot="0" material="iron sword" unbreakable="true">
+            <enchantment level="10">damage all</enchantment>
+        </item>
+        <item slot="1" material="bow" unbreakable="true">
+            <enchantment level="10">arrow damage</enchantment>
+        </item>
+        <item slot="2" material="arrow" amount="2"/>
+        <item slot="3" material="tnt" name="`4Landmine `6| `bFuse: 1s `6| `bPower: 2" lore="`9Use this strategically! It could be helpful..." />
+        <helmet material="leather helmet" team-color="true" locked="true" unbreakable="true"/>
+        <chestplate material="iron chestplate" locked="true" unbreakable="true"/>
+        <leggings material="leather leggings" team-color="true" locked="true" unbreakable="true"/>
+        <boots material="leather boots" team-color="true" locked="true" unbreakable="true"/>
+        <effect amplifier="2">speed</effect>
+        <effect amplifier="-4">health boost</effect>
+        <effect amplifier="100">damage resistance</effect>
+        <game-mode>adventure</game-mode>
+    </kit>
+    <kit force="true" id="reset-resistance-kit">
+        <effect duration="0.8s" amplifier="100">damage resistance</effect>
+        <game-mode>survival</game-mode>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="green-team" kit="spawn-kit" region="green-spawn-point" yaw="90"/>
+    <spawn team="yellow-team" kit="spawn-kit" region="yellow-spawn-point" yaw="-90"/>
+    <default kit="nv-kit" region="obs-spawn-point"/>
+</spawns>
+<score>
+    <kills>1</kills>
+    <deaths>0</deaths>
+</score>
+<rage/>
+<time>5m</time>
+<filters>
+    <material id="only-tnt">tnt</material>
+</filters>
+<regions>
+    <cylinder id="green-spawn-point" base="-279,13,876" radius="3" height="0"/>
+    <cylinder id="yellow-spawn-point" base="-225,13,876" radius="3" height="0"/>
+    <cylinder id="obs-spawn-point" base="-252,35,902.5" radius="2" height="0"/>
+    <negative id="not-spawns">
+        <union id="spawns">
+            <cuboid min="-284,12,871" max="-275,18,882"/> <!-- green -->
+            <cuboid min="-230,12,871" max="-221,18,882"/> <!-- yellow -->
+        </union>
+    </negative>
+    <!-- applicators -->
+    <apply block="only-tnt" region="everywhere" message="You may not edit the map!"/>
+    <apply kit="reset-resistance-kit" region="not-spawns"/>
+</regions>
+<itemremove>
+    <item>leather helmet</item>
+    <item>iron chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>tnt</item>
+    <item>arrow</item>
+</itemremove>
+<toolrepair>
+    <tool>iron sword</tool>
+    <tool>bow</tool>
+</toolrepair>
+<itemkeep>
+    <item>iron sword</item>
+    <item>bow</item>
+</itemkeep>
+<disabledamage>
+    <damage ally="true" self="true" enemy="false" other="false">block explosion</damage>
+    <damage>fall</damage>
+</disabledamage>
+<tnt>
+    <instantignite>on</instantignite>
+    <licensing>off</licensing>
+    <friendly-defuse>off</friendly-defuse>
+    <fuse>1s</fuse>
+    <power>2</power>
+    <blockdamage>false</blockdamage>
+</tnt>
+<kill-rewards>
+    <kill-reward>
+        <item material="arrow"/>
+        <item material="tnt" name="`4Landmine `6| `bFuse: 1s `6| `bPower: 2" lore="`9Use this strategically! It could be helpful..."/>
+    </kill-reward>
+</kill-rewards>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<respawn auto="true"/>
+</map>

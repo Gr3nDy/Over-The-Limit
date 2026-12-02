@@ -1,0 +1,87 @@
+<map proto="1.5.0">
+<name>Arbaro Blitzmas</name>
+<version>1.1.1</version>
+<created>2014-12-07</created>
+<include id="gapple-kill-reward"/>
+<objective>Eliminate the other team within 5 minutes!</objective>
+<gamemode>blitz</gamemode>
+<authors>
+    <author uuid="7a150842-5db4-487e-b4d1-559b8240a07f"/> <!-- carterpaul -->
+    <author uuid="4a68c267-51d1-4320-8ed0-dd85f48cb8a9"/> <!-- PenguinsCubed -->
+</authors>
+<contributors>
+    <contributor uuid="083ec416-c87e-438f-8732-170798b4fe93" contribution="XML"/> <!-- orky48 -->
+</contributors>
+<teams>
+    <team id="red-team" color="dark red" max="16">Red</team>
+    <team id="green-team" color="dark green" max="16">Green</team>
+</teams>
+<!-- Blitz -->
+<blitz>
+    <lives>1</lives>
+    <broadcastLives>true</broadcastLives>
+</blitz>
+<!-- Time Limit -->
+<time>5m</time>
+<timelock>on</timelock>
+<!-- Kits -->
+<kits>
+    <kit id="spawn-kit" force="true">
+        <clear/>
+        <item unbreakable="true" slot="0" material="iron axe"/>
+        <item unbreakable="true" slot="1" material="bow"/>
+        <item unbreakable="true" slot="2" material="golden apple"/>
+        <item unbreakable="true" slot="8" amount="16" material="arrow"/>
+        <helmet unbreakable="true" team-color="true" material="leather helmet"/>
+        <chestplate unbreakable="true" enchantment="protection projectile:2" material="chainmail chestplate"/>
+        <leggings unbreakable="true" team-color="true" material="leather leggings"/>
+        <boots unbreakable="true" team-color="true" enchantment="protection fall:1" material="leather boots"/>
+    </kit>
+</kits>
+<!-- Spawns -->
+<spawns>
+    <spawn team="red-team" yaw="-90" kit="spawn-kit">
+        <region>
+            <cylinder base="-0,42,1" radius="2" height="0"/>
+        </region>
+    </spawn>
+    <spawn team="green-team" yaw="90" kit="spawn-kit">
+        <region>
+            <cylinder base="113,42,0" radius="2" height="0"/>
+        </region>
+    </spawn>
+    <default>
+        <region>
+            <cylinder base="55,73,58" radius="1" height="0"/>
+        </region>
+    </default>
+</spawns>
+<!-- Regions -->
+<regions>
+    <cuboid id="no-entry" min="-oo,52,-oo" max="oo,54,oo"/>
+    <apply region="no-entry" enter="never" message="This part of the map is disabled."/>
+    <apply block="never"/>
+</regions>
+<!-- Tool Repair -->
+<toolrepair>
+    <tool>iron axe</tool>
+    <tool>bow</tool>
+</toolrepair>
+<!-- Item Keep -->
+<itemkeep>
+    <item>arrow</item>
+    <item>golden apple</item>
+</itemkeep>
+<!-- Item Remove -->
+<itemremove>
+    <item>leather helmet</item>
+    <item>chainmail chestplate</item>
+    <item>leather boots</item>
+    <item>leather leggings</item>
+</itemremove>
+<kill-rewards>
+    <kill-reward>
+        <item amount="8">arrow</item>
+    </kill-reward>
+</kill-rewards>
+</map>

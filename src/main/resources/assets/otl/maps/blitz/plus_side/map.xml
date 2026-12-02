@@ -1,0 +1,129 @@
+<map proto="1.5.0">
+<name>Plus Side</name>
+<version>1.4.8</version>
+<objective>Defeat all of the opposing teams within 8 minutes!</objective>
+<gamemode>br</gamemode>
+<gamemode>arcade</gamemode>
+<authors>
+    <author uuid="8053ed38-89d9-4096-b265-a0fcce3a1c33" contribution="Main Design, Building"/> <!-- JETUB1 -->
+    <author uuid="1e3b1b79-307a-4093-aaeb-21b2fd419336" contribution="XML Writing, Suggestions"/> <!-- BlockDrop74 -->
+</authors>
+<contributors>
+    <contributor uuid="8fda3d23-991f-457c-b679-45ed4b0a576d" contribution="v1.4 Packaging and Pruning"/> <!-- feidi_22 -->
+    <contributor contribution="Feedback">Everyone who gave feedback!</contributor>
+</contributors>
+<rules>
+    <rule>Do not camp the spawns for newly spawned players</rule>
+    <rule>Fall damage is disabled</rule>
+</rules>
+<teams>
+    <team id="red" color="dark red" max="10">Red</team>
+    <team id="blue" color="blue" max="10">Blue</team>
+    <team id="green" color="green" max="10">Green</team>
+    <team id="yellow" color="yellow" max="10">Yellow</team>
+</teams>
+<kits>
+    <kit id="default">
+        <effect amplifier="2">speed</effect>
+        <effect amplifier="2">jump</effect>
+        <effect>night vision</effect>
+    </kit>
+    <kit id="spawn-kit" parents="default">
+        <item slot="0" enchantment="damage all:10" name="`7Quartz Sword" material="iron sword"/>
+        <item slot="1" enchantment="arrow damage:10" name="`8Cobalt Bow" material="bow"/>
+        <item slot="2" material="arrow"/>
+        <helmet locked="true" team-color="true" material="leather helmet"/>
+        <chestplate locked="true" material="chainmail chestplate"/>
+        <leggings locked="true" team-color="true" material="leather leggings"/>
+        <boots locked="true" team-color="true" material="leather boots"/>
+        <effect duration="3" amplifier="255">damage resistance</effect>
+        <effect duration="3" amplifier="255">heal</effect>
+        <game-mode>adventure</game-mode>
+    </kit>
+</kits>
+<spawns>
+    <spawn kit="spawn-kit" team="red" yaw="90">
+        <region>
+            <cylinder base="768, 51, 513" height="0" radius="3.5"/>
+        </region>
+    </spawn>
+    <spawn kit="spawn-kit" team="blue">
+        <region>
+            <cylinder base="688, 51, 433" height="0" radius="3.5"/>
+        </region>
+    </spawn>
+    <spawn kit="spawn-kit" team="green" yaw="180">
+        <region>
+            <cylinder base="688, 51, 593" height="0" radius="3.5"/>
+        </region>
+    </spawn>
+    <spawn kit="spawn-kit" team="yellow" yaw="-90">
+        <region>
+            <cylinder base="608, 51, 513" height="0" radius="3.5"/>
+        </region>
+    </spawn>
+    <default kit="default" yaw="135">
+        <region>
+            <cylinder base="742, 61, 567" height="0" radius="3"/>
+        </region>
+    </default>
+</spawns>
+<regions>
+    <apply velocity="@0,1.8,0">
+        <region>
+            <cylinder base="688.5,36,513.5" height="1" radius="1.5"/>
+        </region>
+    </apply>
+    <apply velocity="@0,1.8,0">
+        <region>
+            <cylinder base="705.5,34,530.5" height="1" radius="1.5"/>
+        </region>
+    </apply>
+    <apply velocity="@0,1.8,0">
+        <region>
+            <cylinder base="705.5,34,496.5" height="1" radius="1.5"/>
+        </region>
+    </apply>
+    <apply velocity="@0,1.8,0">
+        <region>
+            <cylinder base="671.5,34,496.5" height="1" radius="1.5"/>
+        </region>
+    </apply>
+    <apply velocity="@0,1.8,0">
+        <region>
+            <cylinder base="671.5,34,530.5" height="1" radius="1.5"/>
+        </region>
+    </apply>
+    <apply block="never"/>
+</regions>
+<time>8m</time>
+<blitz>
+    <lives>2</lives>
+</blitz>
+<rage/>
+<toolrepair>
+    <tool>iron sword</tool>
+    <tool>bow</tool>
+</toolrepair>
+<itemremove>
+    <item>leather helmet</item>
+    <item>chainmail chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>iron sword</item>
+    <item>bow</item>
+    <item>baked potato</item>
+</itemremove>
+<kill-rewards>
+    <kill-reward>
+        <item material="arrow"/>
+    </kill-reward>
+</kill-rewards>
+<disabledamage>
+    <damage>fall</damage>
+</disabledamage>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<respawn auto="true"/>
+</map>

@@ -12,14 +12,14 @@ final class MapGalleryScreen extends GuiScreen {
     private static final int GRID_TOP=48,SIDEBAR_ROW_H=16,SIDEBAR_STEP=18,SIDEBAR_SECTION=20;
     private final GuiScreen parent;
     private GuiTextField search;
-    private int page,source,mode;
+    private int page,source,mode,variantFilter;
     private Grid grid;
     private List<String> filtered=Collections.emptyList();
     private String filterKey;
     private boolean favoritesOnly,bundledOnly;
-    private List<String> catalogModes;
-    private Object modesVersion;
-    private int sidebarX,sidebarWidth,sidebarTop,sidebarBottom,gameScroll;
+    private List<String> catalogModes,catalogVariants;
+    private Object modesVersion,variantsVersion;
+    private int sidebarX,sidebarWidth,sidebarTop,sidebarBottom,gameScroll,variantScroll,variantTop;
     private final List<int[]> chipBoxes=new ArrayList<>();
     private final List<Object[]> sectionLabels=new ArrayList<>();
 
@@ -82,8 +82,15 @@ final class MapGalleryScreen extends GuiScreen {
     }
 
     private int visibleGames(){
-        int fixed=SIDEBAR_SECTION*3+SIDEBAR_STEP*5+12;
-        return Math.max(1,(sidebarBottom-sidebarTop-fixed)/SIDEBAR_STEP);
+        int fixed=SIDEBAR_SECTION*4+SIDEBAR_STEP*4+12;
+        int rows=Math.max(2,(sidebarBottom-sidebarTop-fixed)/SIDEBAR_STEP);
+        return Math.max(1,Math.min(modeValues().size(),rows*2/3));
+    }
+
+    private int visibleVariants(){
+        int fixed=SIDEBAR_SECTION*4+SIDEBAR_STEP*4+12;
+        int rows=Math.max(2,(sidebarBottom-sidebarTop-fixed)/SIDEBAR_STEP);
+        return Math.max(1,Math.min(variantValues().size(),rows-visibleGames()));
     }
 
     private void layoutSidebar(){
@@ -104,6 +111,15 @@ final class MapGalleryScreen extends GuiScreen {
         section("Games",y);
         y+=SIDEBAR_SECTION;
         for(int i=gameScroll;i<Math.min(values.size(),gameScroll+visible);i++){row(y,i+100,i);y+=SIDEBAR_STEP;}
+        y+=6;
+        section("Variants",y);
+        y+=SIDEBAR_SECTION;
+        List<String> variants=variantValues();
+        if(variantFilter>=variants.size())variantFilter=0;
+        int shownVariants=visibleVariants();
+        variantScroll=gameScroll(variantScroll,variants.size(),shownVariants);
+        variantTop=y;
+        for(int i=variantScroll;i<Math.min(variants.size(),variantScroll+shownVariants);i++){row(y,200+i,i);y+=SIDEBAR_STEP;}
         y+=6;
         section("Saved",y);
         y+=SIDEBAR_SECTION;
@@ -126,14 +142,19 @@ final class MapGalleryScreen extends GuiScreen {
         List<String> values=modeValues();
         if(mode>=values.size())mode=0;
         String key=query+'\u0000'+(catalog==null?0:System.identityHashCode(catalog))+'\u0000'+MapPreview.namesReady+'\u0000'
-            +source+'\u0000'+values.get(mode)+'\u0000'+favoritesOnly+'\u0000'+bundledOnly;
+            +source+'\u0000'+values.get(mode)+'\u0000'+variantValues().get(Math.min(variantFilter,variantValues().size()-1))+'\u0000'+favoritesOnly+'\u0000'+bundledOnly;
         if(key.equals(filterKey))return filtered;
         filterKey=key;
-        filtered=filterPaths(query,catalog,source,values.get(mode),favoritesOnly,bundledOnly);
+        filtered=filterPaths(query,catalog,source,values.get(mode),variantValues().get(Math.min(variantFilter,variantValues().size()-1)),favoritesOnly,bundledOnly);
         return filtered;
     }
 
     static List<String> filterPaths(String query,List<String> catalog,int source,String mode,boolean favoritesOnly,boolean bundledOnly){
+        return filterPaths(query,catalog,source,mode,"",favoritesOnly,bundledOnly);
+    }
+
+    /** variant is "" for every map, "default" for base maps only, or a seasonal variant name. */
+    static List<String> filterPaths(String query,List<String> catalog,int source,String mode,String variant,boolean favoritesOnly,boolean bundledOnly){
         String q=query==null?"":query.toLowerCase(Locale.ROOT).trim();
         String normalized=MapInfo.norm(q);
         String selected=mode==null?"":mode.toLowerCase(Locale.ROOT);
@@ -149,6 +170,7 @@ final class MapGalleryScreen extends GuiScreen {
             if(source==1&&!dir.startsWith("CommunityMaps/master/"))continue;
             if(source==2&&!dir.startsWith("PublicMaps/main/"))continue;
             if(!selected.isEmpty()&&!modeOf(dir).equals(selected))continue;
+            if(!variantFilterMatches(variantOf(dir),variant))continue;
             if(bundledOnly&&!MapPreview.bundled(dir))continue;
             if(favoritesOnly&&!UtilitySettings.mapFavorites.contains(UtilitySettings.favoriteKey(p)))continue;
             if(q.isEmpty()){
@@ -193,8 +215,51 @@ final class MapGalleryScreen extends GuiScreen {
         return (slash<0?dir:dir.substring(0,slash)).toLowerCase(Locale.ROOT);
     }
 
+    /** "christmas" and friends tag a seasonal re-skin; "" means a normal map. */
+    static String variantOf(String path){
+        String dir=path;
+        if(dir.endsWith("/map.png")||dir.endsWith("/map.xml"))dir=dir.substring(0,dir.length()-8);
+        for(String prefix:MapRemote.SOURCES)if(dir.startsWith(prefix+"/")){dir=dir.substring(prefix.length()+1);break;}
+        return MapInfo.folderVariant(dir);
+    }
+
+    static boolean variantFilterMatches(String variant,String filter){
+        if(filter==null||filter.isEmpty())return true;
+        if("default".equals(filter))return variant.isEmpty();
+        return filter.equals(variant);
+    }
+
+    /** All, then base maps, then every seasonal variant present in the bundle or the catalog. */
+    static List<String> variantValues(List<String> catalog){
+        Set<String> values=new TreeSet<>();
+        for(String p:MapPreviewIndex.PATHS){String v=variantOf(p);if(!v.isEmpty())values.add(v);}
+        if(catalog!=null)for(String dir:catalog){String v=variantOf(dir);if(!v.isEmpty())values.add(v);}
+        List<String> out=new ArrayList<>();
+        out.add("");out.add("default");out.addAll(values);
+        return out;
+    }
+
+    private List<String> variantValues(){
+        if(variantsVersion!=MapRemote.catalog||catalogVariants==null){
+            catalogVariants=variantValues(MapRemote.catalog);
+            variantsVersion=MapRemote.catalog;
+            if(variantFilter>=catalogVariants.size())variantFilter=0;
+        }
+        return catalogVariants;
+    }
+
+    static String filterLabel(String value){
+        if(value.isEmpty())return "All";
+        if("default".equals(value))return "Base map";
+        return value.replace('_',' ').toUpperCase(Locale.ROOT);
+    }
+
     void applyChip(int id){
         if(id>=6&&id<=8)source=id-6;
+        else if(id>=200){
+            List<String> values=variantValues();
+            variantFilter=Math.max(0,Math.min(id-200,values.size()-1));
+        }
         else if(id>=100){
             List<String> values=modeValues();
             mode=Math.max(0,Math.min(id-100,values.size()-1));
@@ -211,12 +276,16 @@ final class MapGalleryScreen extends GuiScreen {
         bundledOnly=UtilitySettings.galleryBundledOnly;
         int saved=modeValues().indexOf(UtilitySettings.galleryMode.toLowerCase(Locale.ROOT));
         mode=saved<0?0:saved;
+        int savedVariant=variantValues().indexOf(UtilitySettings.galleryVariant.toLowerCase(Locale.ROOT));
+        variantFilter=savedVariant<0?0:savedVariant;
     }
 
     private void saveFilters(){
         UtilitySettings.gallerySource=source;
         List<String> values=modeValues();
         UtilitySettings.galleryMode=mode>0&&mode<values.size()?values.get(mode):"";
+        List<String> variants=variantValues();
+        UtilitySettings.galleryVariant=variantFilter>0&&variantFilter<variants.size()?variants.get(variantFilter):"";
         UtilitySettings.galleryFavoritesOnly=favoritesOnly;
         UtilitySettings.galleryBundledOnly=bundledOnly;
         UtilitySettings.save();
@@ -251,7 +320,13 @@ final class MapGalleryScreen extends GuiScreen {
         if(wheel==0)return;
         int mx=Mouse.getEventX()*width/mc.displayWidth;
         if(mx>=sidebarX-6){
-            gameScroll=gameScroll(gameScroll+(wheel>0?-1:1),modeValues().size(),visibleGames());
+            int my=Mouse.getEventY()*height/mc.displayHeight;
+            int wheelStep=(wheel>0?-1:1);
+            if(variantTop>0&&my>=variantTop){
+                variantScroll=gameScroll(variantScroll+wheelStep,variantValues().size(),visibleVariants());
+            }else{
+                gameScroll=gameScroll(gameScroll+wheelStep,modeValues().size(),visibleGames());
+            }
             return;
         }
         List<String> list=paths();
@@ -364,9 +439,13 @@ final class MapGalleryScreen extends GuiScreen {
     }
 
     private String chipLabel(int id,int meta){
+        if(id>=200){
+            List<String> values=variantValues();
+            return meta<values.size()?filterLabel(values.get(meta)):"All";
+        }
         if(id>=100){
             List<String> values=modeValues();
-            return meta==0||meta>=values.size()?"All":values.get(meta).toUpperCase(Locale.ROOT);
+            return meta==0||meta>=values.size()?"All":filterLabel(values.get(meta));
         }
         if(id==6)return "All maps";
         if(id==7)return "Community";
@@ -376,6 +455,7 @@ final class MapGalleryScreen extends GuiScreen {
     }
 
     private boolean chipActive(int id,int meta){
+        if(id>=200)return variantFilter==meta;
         if(id>=100)return mode==meta;
         if(id==6)return source==0;
         if(id==7)return source==1;

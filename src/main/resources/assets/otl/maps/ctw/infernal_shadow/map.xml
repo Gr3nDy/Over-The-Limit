@@ -1,0 +1,153 @@
+<map proto="1.5.0">
+<name>Infernal Shadow</name>
+<version>1.2.1</version>
+<objective>Capture the wool at the enemy side and bring it back to your monument!</objective>
+<gamemode>ctw</gamemode>
+<include id="gapple-kill-reward"/>
+<authors>
+    <author uuid="c65e66b3-e932-4b33-b907-fe4916806076"/> <!-- Draco_Rogue -->
+    <author uuid="ecbc58c1-ae7f-45c4-945c-cb3ab3e104cc"/> <!-- Sbongkh -->
+</authors>
+<contributors>
+    <contributor uuid="15dc7f7a-40cd-4389-ad45-f8a33a09a394" contribution="Building Assistance"/> <!-- moo88888888 -->
+</contributors>
+<teams>
+    <team id="green" color="dark green" max="12" max-overfill="16">Green</team>
+    <team id="red" color="dark red" max="12" max-overfill="16">Red</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <clear/>
+        <item slot="0" material="stone sword"/>
+        <item slot="1" enchantment="arrow infinite" material="bow"/>
+        <item slot="2" unbreakable="true" enchantment="dig speed;durability" material="iron pickaxe"/>
+        <item slot="3" unbreakable="true" enchantment="dig speed;durability" material="iron axe"/>
+        <item slot="4" amount="32" material="grilled pork"/>
+        <item slot="5" amount="32" material="log"/>
+        <item slot="6" amount="64" material="nether brick"/>
+        <item slot="7" amount="8" material="torch"/>
+        <item slot="8" amount="3" material="gold ingot"/>
+        <item slot="28" material="arrow"/>
+        <item slot="33" amount="64" material="nether brick"/>
+        <helmet team-color="true" material="leather helmet"/>
+        <chestplate team-color="true" enchantment="protection projectile:2" material="leather chestplate"/>
+        <leggings team-color="true" material="leather leggings"/>
+        <boots team-color="true" material="leather boots"/>
+        <effect duration="5" amplifier="4">damage resistance</effect>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="green" kit="spawn-kit" yaw="-90">
+        <region>
+            <cuboid min="45,3,-1" max="48,3,2"/>
+        </region>
+    </spawn>
+    <spawn team="red" kit="spawn-kit" yaw="90">
+        <region>
+            <cuboid min="-59,3,-1" max="-56,3,2"/>
+        </region>
+    </spawn>
+    <default yaw="-90">
+        <region>
+            <cylinder base="-5.5,38,0.5" radius="1.5" height="0"/>
+        </region>
+    </default>
+</spawns>
+<filters>
+    <any id="anti-grief-g">
+        <material>web</material>
+        <team id="only-green">green</team>
+    </any>
+    <any id="anti-grief-r">
+        <material>web</material>
+        <team id="only-red">red</team>
+    </any>
+</filters>
+<regions>
+    <rectangle id="green-wool-room" min="-87,-6" max="-103,7"/>
+    <rectangle id="red-wool-room" min="76,-6" max="92,7"/>
+    <cuboid id="green-spawn" min="37,0,-6" max="54,12,7"/>
+    <cuboid id="red-spawn" min="-48,0,7" max="-65,12,-6"/>
+    <block id="red-team-wool">85,13.2,0</block>
+    <block id="green-team-wool">-97,13.2,0</block>
+    <union id="green-spawn-exits">
+        <cuboid min="48,10,6" max="45,12,-5"/>
+        <cuboid min="43,7,3" max="41,11,-2"/>
+    </union>
+    <union id="red-spawn-exits">
+        <cuboid min="-59,10,-5" max="-56,12,6"/>
+        <cuboid min="-55,7,-2" max="-52,11,3"/>
+    </union>
+    <negative id="void-area">
+        <union>
+            <rectangle min="-22,21" max="11,-20"/>
+            <rectangle min="32,8" max="-43,-7"/>
+        </union>
+    </negative>
+    <apply region="green-spawn-exits" enter="only-green" message="You may not enter the enemy's spawn!"/>
+    <apply region="red-spawn-exits" enter="only-red" message="You may not enter the enemy's spawn!"/>
+    <apply region="green-wool-room" enter="only-green" block="only-green" message="You may not access/modify your team's wool room!"/>
+    <apply region="red-wool-room" enter="only-red" block="only-red" message="You may not access/modify your team's wool room!"/>
+    <apply region="green-wool-room" block="anti-grief-g"/>
+    <apply region="red-wool-room" block="anti-grief-r"/>
+    <apply region="green-spawn" block="never" use="only-green" message="You may not modify blocks near the spawn!"/>
+    <apply region="red-spawn" block="never" use="only-red" message="You may not modify blocks near the spawn!"/>
+    <apply region="void-area" block="deny(void)" message="You may not edit the void area!"/>
+    <apply block="never">
+        <region>
+            <above y="25"/>
+        </region>
+    </apply>
+</regions>
+<wools>
+    <wool team="red" color="red" location="85,13,0">
+        <monument>
+            <block>-43.5,8,0.5</block>
+        </monument>
+    </wool>
+    <wool team="green" color="green" location="-97,13,0">
+        <monument>
+            <block>32.5,8,0.5</block>
+        </monument>
+    </wool>
+</wools>
+<spawners>
+    <spawner spawn-region="green-team-wool" player-region="green-wool-room" delay="3s">
+        <item material="wool" damage="13"/>
+    </spawner>
+    <spawner spawn-region="red-team-wool" player-region="red-wool-room" delay="3s">
+        <item material="wool" damage="14"/>
+    </spawner>
+    <spawner spawn-region="green-team-wool" player-region="green-wool-room" delay="8s">
+        <item material="golden apple"/>
+    </spawner>
+    <spawner spawn-region="red-team-wool" player-region="red-wool-room" delay="8s">
+        <item material="golden apple"/>
+    </spawner>
+</spawners>
+<toolrepair>
+    <tool>stone sword</tool>
+    <tool>bow</tool>
+    <tool>iron axe</tool>
+    <tool>iron pickaxe</tool>
+    <tool>arrow</tool>
+</toolrepair>
+<itemremove>
+    <item>leather helmet</item>
+    <item>leather chestplate</item>
+    <item>leather boots</item>
+    <item>leather leggings</item>
+    <item>string</item>
+    <item>grilled pork</item>
+</itemremove>
+<itemkeep>
+    <item>golden apple</item>
+</itemkeep>
+<kill-rewards>
+    <kill-reward>
+        <item material="gold ingot"/>
+    </kill-reward>
+</kill-rewards>
+<timelock>on</timelock>
+<respawn auto="true"/>
+</map>

@@ -20,7 +20,7 @@ public final class UtilitySettings {
     static boolean autoVoteFavorites=false,autoVoteRandom=false;
     /** Gallery filters: source 0 all, 1 Community, 2 Public; mode is the folder name. */
     static int gallerySource=0;
-    static String galleryMode="";
+    static String galleryMode="",galleryVariant="";
     static boolean galleryFavoritesOnly=false,galleryBundledOnly=false;
     public static boolean leftHand=true;
     public static boolean bowOptimizer=true;
@@ -245,6 +245,7 @@ public final class UtilitySettings {
         read(j,"auto_vote_random",e->autoVoteRandom=e.getAsBoolean());
         read(j,"gallery_source",e->gallerySource=Math.max(0,Math.min(2,e.getAsInt())));
         read(j,"gallery_mode",e->galleryMode=e.getAsString().toLowerCase(java.util.Locale.ROOT).trim());
+        read(j,"gallery_variant",e->galleryVariant=e.getAsString().toLowerCase(java.util.Locale.ROOT).trim());
         read(j,"gallery_favorites_only",e->galleryFavoritesOnly=e.getAsBoolean());
         read(j,"gallery_bundled_only",e->galleryBundledOnly=e.getAsBoolean());
         read(j,"left_hand",e->leftHand=e.getAsBoolean());
@@ -382,6 +383,7 @@ public final class UtilitySettings {
             j.addProperty("auto_vote_random",autoVoteRandom);
             j.addProperty("gallery_source",gallerySource);
             j.addProperty("gallery_mode",galleryMode);
+            j.addProperty("gallery_variant",galleryVariant);
             j.addProperty("gallery_favorites_only",galleryFavoritesOnly);
             j.addProperty("gallery_bundled_only",galleryBundledOnly);
             j.addProperty("left_hand",leftHand);

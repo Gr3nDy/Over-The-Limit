@@ -1,0 +1,67 @@
+<map proto="1.5.0">
+<name>Missile Wars</name>
+<created>2024-07-22</created>
+<version>1.1.3</version>
+<include id="missile-wars"/>
+<authors>
+    <author uuid="53c7e46f-092a-4fc6-9721-54e60a97f09f" contribution="Author"/> <!-- Fishywishi -->
+</authors>
+<contributors>
+    <contributor uuid="55a2e72e-0161-4c85-b191-a0b227ff758a" contribution="Original map concept"/> <!-- Sethbling -->
+    <contributor uuid="6ff4ade9-e968-4acd-80eb-1a6fa89629fb" contribution="Testing and bugfixing"/> <!-- _Pear -->
+</contributors>
+<spawns>
+    <spawn team="team_one" kit="default-kit" yaw="180">
+        <region>
+            <cuboid min="27,78,64" max="-26,78,65"/>
+        </region>
+    </spawn>
+    <spawn team="team_two" kit="default-kit">
+        <region>
+            <cuboid min="-26,78,-19" max="27,78,-19"/>
+        </region>
+    </spawn>
+    <default yaw="90" kit="obs-kit">
+        <region>
+            <point>50.5,96,24.5</point>
+        </region>
+    </default>
+</spawns>
+<kits>
+    <kit id="obs-kit">
+        <effect>night vision</effect>
+    </kit>
+</kits>
+<destroyables name="Portal" materials="stained glass pane" completion="50%" show-progress="true">
+    <destroyable owner="team_one" region="red-portal"/>
+    <destroyable owner="team_two" region="blue-portal"/>
+</destroyables>
+<regions>
+    <cuboid id="obs-spawn-region" min="42,92,31" max="58,102,16"/>
+    <union id="portals">
+        <cuboid id="blue-portal" min="-23,52,-26" max="23,74,-24"/>
+        <cuboid id="red-portal" min="-22,52,71" max="22,74,69"/>
+    </union>
+    <apply region="obs-spawn-region" block="never"/>
+    <apply region="portals" block="only-explosion" message="You can only destroy the portal with explosions!"/>
+    <cuboid id="team_one_Tomahawk_region" min="63,95,1" max="61,98,-12"/>
+    <cuboid id="team_one_Juggernaut_region" min="68,94,1" max="64,98,-10"/>
+    <cuboid id="team_one_Guardian_region" min="73,94,1" max="70,98,-7"/>
+    <cuboid id="team_one_Lightning_region" min="78,95,1" max="75,98,-8"/>
+    <cuboid id="team_one_Shieldbuster_region" min="98,95,1" max="80,98,-14"/>
+    <cuboid id="team_two_Tomahawk_region" min="61,95,4" max="63,98,17"/>
+    <cuboid id="team_two_Juggernaut_region" min="65,94,4" max="68,98,15"/>
+    <cuboid id="team_two_Guardian_region" min="70,94,4" max="73,98,12"/>
+    <cuboid id="team_two_Lightning_region" min="75,95,4" max="78,98,13"/>
+    <cuboid id="team_two_Shieldbuster_region" min="79,95,4" max="83,98,19"/>
+</regions>
+<kill-rewards>
+    <kill-reward>
+        <item amount="8" team-color="true" material="stained glass"/>
+    </kill-reward>
+</kill-rewards>
+<world>
+    <timeset>18000</timeset>
+</world>
+<maxbuildheight>86</maxbuildheight>
+</map>

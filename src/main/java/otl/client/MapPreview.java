@@ -92,7 +92,8 @@ final class MapPreview {
     private void loadNames(){
         for(Entry e:all){
             List<String> names=readMapNames(e.path);
-            e.displayName=names.isEmpty()?null:names.get(0);
+            String variant=MapInfo.folderVariant(e.path);
+            e.displayName=names.isEmpty()?null:MapInfo.stripVariant(names.get(0),variant);
             e.lowerNames=normNames(names);
         }
         namesReady=true;
@@ -121,7 +122,7 @@ final class MapPreview {
 
     private static String readMapName(String dir){
         List<String> names=readMapNames(dir);
-        return names.isEmpty()?null:names.get(0);
+        return names.isEmpty()?null:MapInfo.stripVariant(names.get(0),MapInfo.folderVariant(dir));
     }
 
     /** Display name of a map folder, read from its map.xml (cached, backgrounded when not bundled). */

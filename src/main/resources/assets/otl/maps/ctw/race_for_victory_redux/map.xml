@@ -1,0 +1,155 @@
+<map proto="1.5.0">
+<name>Race for Victory: Redux</name>
+<version>2.1.0</version>
+<include id="gapple-kill-reward"/>
+<objective>Take the enemy's wool located to either side of the enemy's base and place it in your victory monument.</objective>
+<gamemode>ctw</gamemode>
+<authors>
+    <author uuid="ef4ea031-998f-4ec9-b7b6-1bdd428bcef8" contribution="map design"/> <!-- Plastix -->
+    <author uuid="3c7db14d-ac4b-4e35-b2c6-3b2237f382be" contribution="map design and gameplay management"/> <!-- MonsieurApple -->
+    <author uuid="25961a08-c90c-4abd-b136-dad90e89c2eb" contribution="item management"/> <!-- Anxuiz -->
+</authors>
+<rules>
+    <rule>Do not cover (a majority of the lane) or (in-front of a wool room) with lava!</rule>
+    <rule>Do not block the spawns with lava either!</rule>
+</rules>
+<teams>
+    <team id="blue-team" color="blue" max="14" max-overfill="18">Blue</team>
+    <team id="red-team" color="dark red" max="14" max-overfill="18">Red</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <clear/>
+        <item unbreakable="true" slot="0" material="iron sword"/>
+        <item unbreakable="true" slot="1" material="bow"/>
+        <item unbreakable="true" slot="2" material="iron pickaxe"/>
+        <item unbreakable="true" slot="3" material="iron axe"/>
+        <item slot="4" amount="64" material="wood"/>
+        <item slot="5" amount="64" material="wood"/>
+        <item slot="7" amount="16" material="ladder"/>
+        <item slot="8" material="golden apple"/>
+        <item slot="28" amount="64" material="arrow"/>
+        <chestplate team-color="true" material="leather chestplate"/>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="blue-team" kit="spawn-kit">
+        <region yaw="180">
+            <cuboid min="-1.5,68,108.5" max="1.5,68,110.5"/>
+        </region>
+    </spawn>
+    <spawn team="red-team" kit="spawn-kit">
+        <region>
+            <cuboid min="-1.5,68,-111.5" max="1.5,68,-108.5"/>
+        </region>
+    </spawn>
+    <default>
+        <region yaw="90">
+            <cylinder base="-80,70,0" radius="3" height="0"/>
+        </region>
+    </default>
+</spawns>
+<wools wool-proximity-metric="none" monument-proximity-metric="closest block">
+    <wool team="blue-team" color="purple" location="-1,75,97">
+        <monument>
+            <block>-1,75,97</block>
+        </monument>
+    </wool>
+    <wool team="blue-team" color="yellow" location="0,75,97">
+        <monument>
+            <block>0,75,97</block>
+        </monument>
+    </wool>
+    <wool team="red-team" color="lime" location="0,75,-98">
+        <monument>
+            <block>0,75,-98</block>
+        </monument>
+    </wool>
+    <wool team="red-team" color="orange" location="-1,75,-98">
+        <monument>
+            <block>-1,75,-98</block>
+        </monument>
+    </wool>
+</wools>
+<renewables>
+    <renewable region="iron-renew" renew-filter="only-iron"/>
+</renewables>
+<filters>
+    <material id="chest">chest</material>
+    <all id="only-iron-regen">
+        <cause>world</cause>
+        <material id="only-iron">iron block</material>
+    </all>
+</filters>
+<regions>
+    <negative>
+        <rectangle id="playable" min="-57,-123" max="57,123"/>
+    </negative>
+    <complement>
+            <union id="void-bridge">
+                <rectangle min="-13,-90" max="-oo,90"/>
+                <rectangle min="13,-90" max="oo,90"/>
+            </union>
+            <rectangle min="-oo,15" max="oo,-15"/>
+        </complement>
+        <!-- behind red's wool rooms -->
+        <rectangle min="42,-101" max="13,-112"/>
+        <rectangle min="-42,-101" max="-13,-112"/>
+        <!-- behind blue's wool rooms -->
+        <rectangle min="13,111" max="42,101"/>
+        <rectangle min="-13,111" max="-42,101"/>
+        <!-- under map -->
+        <complement>
+            <cuboid min="-oo,-oo,-oo" max="oo,59,oo"/>
+            <cuboid min="13,52,7" max="-13,59,-7"/>
+        </complement>
+    <rectangle id="red-base" min="-13,-oo" max="13,-97"/>
+    <rectangle id="blue-base" min="-13,97" max="13,oo"/>
+    <union id="wool-rooms">
+        <union id="red-wool-rooms"> <!-- Red Defends - Blue Captures -->
+            <rectangle id="purple-room" min="-25,-80" max="-oo,-oo"/>
+            <rectangle id="yellow-room" min="25,-80" max="oo,-oo"/>
+        </union>
+        <union id="blue-wool-rooms"> <!-- Blue Defends - Red Captures -->
+            <rectangle id="lime-room" min="25,80" max="oo,oo"/>
+            <rectangle id="orange-room" min="-25,80" max="-oo,oo"/>
+        </union>
+    </union>
+    <union id="iron-renew">
+        <cuboid min="-13,65,-121" max="13,90,-97"/>
+        <cuboid min="-13,65,97" max="13,90,121"/>
+    </union>
+    <apply block-break="only-iron" block-place="only-iron-regen" block-physics="never" region="iron-renew" message="You may only break iron blocks here!"/>
+    <apply region="blue-wool-rooms" enter="deny(blue-team)" message="You may not enter your own wool room!"/>
+    <apply region="red-wool-rooms" enter="deny(red-team)" message="You may not enter your own wool room!"/>
+    <apply region="blue-wool-rooms" block-place="deny(blue-team)" use="deny(blue-team)" message="You may not modify your own wool room!"/>
+    <apply region="red-wool-rooms" block-place="deny(red-team)" use="deny(red-team)" message="You may not modify your own wool room!"/>
+    <apply region="red-base" block="deny(blue-team)" enter="deny(blue-team)" message="You may not enter enemy's spawn!"/>
+    <apply region="blue-base" block="deny(red-team)" enter="deny(red-team)" message="You may not enter the enemy's spawn!"/>
+    <apply region="playable" leave="never" message="You may not leave the map!"/>
+    <apply region="void-bridge" block-place="never" message="You may not modify the void!"/>
+    <apply region="wool-rooms" block="deny(chest)"/>
+</regions>
+<toolrepair>
+    <tool>iron sword</tool>
+    <tool>bow</tool>
+    <tool>iron pickaxe</tool>
+    <tool>iron axe</tool>
+</toolrepair>
+<itemkeep>
+    <item>wood</item>
+    <item>arrow</item>
+    <item>golden apple</item>
+</itemkeep>
+<itemremove>
+    <item>ladder</item>
+    <item>leather chestplate</item>
+</itemremove>
+<tnt>
+    <power>6</power>
+</tnt>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<maxbuildheight>100</maxbuildheight>
+</map>

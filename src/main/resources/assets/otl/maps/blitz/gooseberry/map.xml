@@ -1,0 +1,77 @@
+<map proto="1.5.0">
+<name>Gooseberry</name>
+<version>1.0.13</version>
+<objective>Get the most kills for your team after 3 minutes!</objective>
+<gamemode>br</gamemode>
+<gamemode>arcade</gamemode>
+<authors>
+    <author uuid="dee1cc51-66d2-4c5e-a8d4-403dcd1d8c83"/> <!-- lonelyhornet -->
+</authors>
+<contributors>
+    <contributor uuid="ba4a93aa-4935-4a71-bab2-a58f9a124e7b" contribution="XML and Feedback"/> <!-- ItsMiiOlly -->
+    <contributor uuid="dad8b95c-cf6a-44df-982e-8c8dd70201e0" contribution="Fixing bad XML"/> <!-- ElectroidFilms -->
+</contributors>
+<rules>
+    <rule>Fall damage is disabled!</rule>
+</rules>
+<teams>
+    <team id="purple" color="dark purple" max="15" max-overfill="18">Purple</team>
+    <team id="cyan" color="dark aqua" max="15" max-overfill="18">Cyan</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <item slot="0" enchantment="damage all:10" lore="`61 hit kill!" material="iron sword"/>
+        <item slot="1" enchantment="arrow damage:10;arrow fire:1" lore="`61 shot kill!" material="bow"/>
+        <item slot="2" material="arrow"/>
+        <effect duration="8">heal</effect>
+        <game-mode>adventure</game-mode>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="purple" kit="spawn-kit" yaw="-90">
+        <region>
+            <cuboid min="18,16,-145" max="23,16,-142"/>
+        </region>
+    </spawn>
+    <spawn team="cyan" kit="spawn-kit" yaw="90">
+        <region>
+            <cuboid min="38,16,-55" max="33,16,-55"/>
+        </region>
+    </spawn>
+    <default yaw="-90">
+        <region>
+            <cuboid min="-40,34,-101" max="-38,34,-97"/>
+        </region>
+    </default>
+</spawns>
+<regions>
+    <apply enter="never" message="You may not leave the main area!">
+        <region>
+            <above y="20"/>
+        </region>
+    </apply>
+    <apply block="never"/>
+</regions>
+<time>3m</time>
+<blitz>
+    <lives>1</lives>
+</blitz>
+<rage/>
+<toolrepair>
+    <tool>iron sword</tool>
+    <tool>bow</tool>
+</toolrepair>
+<kill-rewards>
+    <kill-reward>
+        <item material="arrow"/>
+    </kill-reward>
+</kill-rewards>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<disabledamage>
+    <damage>fall</damage>
+</disabledamage>
+<timelock>on</timelock>
+<respawn auto="true"/>
+</map>

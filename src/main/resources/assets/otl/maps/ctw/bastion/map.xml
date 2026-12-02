@@ -1,0 +1,152 @@
+<map proto="1.5.0">
+<name>Bastion</name>
+<version>1.1.0</version>
+<include id="gapple-kill-reward"/>
+<objective>Capture the wool from the enemy's side and return it safely to your victory monument!</objective>
+<gamemode>ctw</gamemode>
+<authors>
+    <author uuid="e39fe3bc-b80e-46d2-81fe-d18042471989"/> <!-- EnarRikardz -->
+    <author uuid="3143b9d9-cea7-465f-97fc-8de59fbbb3a4"/> <!-- DiamondAx -->
+</authors>
+<contributors>
+    <contributor uuid="91295196-9cd2-4963-b7ec-afd1a110edbe" contribution="Basic layout"/> <!-- PandaBattalion -->
+    <contributor uuid="5c934a59-fd50-48aa-99ff-c87e0468f639" contribution="XML"/> <!-- iamramsey -->
+    <contributor uuid="fbd17512-673f-43b4-a75d-de80342d3ab6" contribution="Build slave"/> <!-- Camellia123 -->
+</contributors>
+<teams>
+    <team id="red-team" color="red" max="16">Red</team>
+    <team id="blue-team" color="blue" max="16">Blue</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <item slot="0" unbreakable="true" material="iron sword"/>
+        <item slot="1" unbreakable="true" material="bow"/>
+        <item slot="2" unbreakable="true" enchantment="durability:2;dig speed:2" material="iron pickaxe"/>
+        <item slot="3" unbreakable="true" enchantment="durability:2;dig speed" material="stone axe"/>
+        <item slot="4" amount="16" damage="1" material="log 2"/>
+        <item slot="5" material="golden apple"/>
+        <item slot="6" amount="32" material="smooth brick"/>
+        <item slot="28" amount="32" material="arrow"/>
+        <helmet unbreakable="true" team-color="true" material="leather helmet"/>
+        <chestplate unbreakable="true" team-color="true" material="leather chestplate"/>
+        <leggings unbreakable="true" team-color="true" material="leather leggings"/>
+        <boots unbreakable="true" team-color="true" material="leather boots"/>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="red-team" kit="spawn-kit" region="red-spawn-area" angle="-52,3.5,385.5"/>
+    <spawn team="red-team" kit="spawn-kit" region="red-spawn-area" angle="-52,3.5,389.5"/>
+    <spawn team="red-team" kit="spawn-kit" region="red-spawn-area" angle="-63,3.5,385.5"/>
+    <spawn team="red-team" kit="spawn-kit" region="red-spawn-area" angle="-63,3.5,389.5"/>
+    <spawn team="blue-team" kit="spawn-kit" region="blue-spawn-area" angle="-52,3.5,293.5"/>
+    <spawn team="blue-team" kit="spawn-kit" region="blue-spawn-area" angle="-52,3.5,297.5"/>
+    <spawn team="blue-team" kit="spawn-kit" region="blue-spawn-area" angle="-63,3.5,293.5"/>
+    <spawn team="blue-team" kit="spawn-kit" region="blue-spawn-area" angle="-63,3.5,297.5"/>
+    <default region="obs-spawn"/>
+</spawns>
+<wools craftable="false" wool-proximity-metric="none" monument-proximity-metric="closest block">
+    <wool team="blue-team" color="orange" location="-57.5,23.5,442.5">
+        <monument>
+            <block>-58,10,291</block>
+        </monument>
+    </wool>
+    <wool team="red-team" color="purple" location="-60.5,23.5,240.5">
+        <monument>
+            <block>-58,10,391</block>
+        </monument>
+    </wool>
+</wools>
+<filters>
+    <any id="allow-some">
+        <material>web</material>
+        <material>fence</material>
+    </any>
+</filters>
+<regions>
+    <union id="wool-room">
+        <cuboid id="purple-wool" min="-66,-oo,239" max="-49,oo,250"/>
+        <cuboid id="orange-wool" min="-66,-oo,433" max="-49,oo,444"/>
+    </union>
+    <union id="buildable">
+        <negative>
+            <complement>
+                <rectangle min="-77,239" max="-38,444"/>
+                <union id="inner-void">
+                    <!-- Red -->
+                    <rectangle min="-66,393" max="-49,433"/>
+                    <!-- Blue -->
+                    <rectangle min="-66,250" max="-49,290"/>   
+                </union>
+            </complement>
+        </negative>
+        <!-- Red left iron extension -->
+        <rectangle min="-80,380" max="-77,395"/>
+        <rectangle min="-82,381" max="-80,394"/>
+        <rectangle min="-83,382" max="-82,393"/>
+        <rectangle min="-84,392" max="-83,383"/>
+        <rectangle min="-85,385" max="-84,390"/>
+        <!-- Red right iron extension -->
+        <rectangle min="-38,380" max="-35,395"/>
+        <rectangle min="-35,381" max="-33,394"/>
+        <rectangle min="-33,382" max="-32,393"/>
+        <rectangle min="-32,392" max="-31,383"/>
+        <rectangle min="-31,385" max="-30,390"/>
+        <!-- Blue left iron extension -->
+        <rectangle min="-80,288" max="-77,303"/>
+        <rectangle min="-82,289" max="-80,302"/>
+        <rectangle min="-83,290" max="-82,301"/>
+        <rectangle min="-84,291" max="-83,300"/>
+        <rectangle min="-85,293" max="-84,398"/>
+        <!-- Blue right iron extension -->
+        <rectangle min="-38,288" max="-35,303"/>
+        <rectangle min="-35,289" max="-33,302"/>
+        <rectangle min="-33,290" max="-32,301"/>
+        <rectangle min="-32,291" max="-31,300"/>
+        <rectangle min="-31,293" max="-30,298"/>
+    </union>
+    <union id="spawn">
+        <cuboid id="red-spawn" min="-66,-oo,382" max="-49,14,393"/>
+        <cuboid id="blue-spawn" min="-66,-oo,290" max="-49,14,301"/>
+    </union>
+    <union id="spawn-nobuild">
+        <cuboid id="red-spawn-nobuild" min="-67,-oo,382" max="-48,14,393"/>
+        <cuboid id="blue-spawn-nobuild" min="-67,-oo,290" max="-48,14,301"/>
+    </union>
+    <cylinder id="blue-spawn-area" base="-57.5,2,295.5" radius="1" height="0"/>
+    <cylinder id="red-spawn-area" base="-57.5,2,387.5" radius="1" height="0"/>
+    <cylinder id="obs-spawn" base="-57.5,45.5,341.5" radius="2" height="0"/>
+    <apply region="purple-wool" enter="deny(blue-team)" message="You may not access your own wool room."/>
+    <apply region="orange-wool" enter="deny(red-team)" message="You may not access your own wool room."/>
+    <apply region="purple-wool" block-break="deny(blue-team)" message="You may not modify your own wool room!"/>
+    <apply region="orange-wool" block-break="deny(red-team)" message="You may not modify your own wool room!"/>
+    <apply region="purple-wool" block-place="deny(blue-team)" message="You may not modify your own wool room!"/>
+    <apply region="orange-wool" block-place="deny(red-team)" message="You may not modify your own wool room!"/>
+    <apply region="wool-room" block="allow-some" message="You may only interact with cobwebs and fences in the wool room!"/>
+    <apply region="spawn-nobuild" block="never" message="You may not modify the spawn areas!"/>
+    <apply region="red-spawn" enter="deny(blue-team)" message="You may not enter the enemy's spawn!"/>
+    <apply region="blue-spawn" enter="deny(red-team)" message="You may not enter the enemy's spawn!"/>
+    <apply region="buildable" block="deny(void)" message="You may not build in the void."/>
+</regions>
+<timelock>on</timelock> 
+<toolrepair>
+    <tool>iron sword</tool>
+    <tool>bow</tool>
+    <tool>iron pickaxe</tool>
+    <tool>stone axe</tool>
+</toolrepair>
+<itemkeep>
+    <item>log</item>
+    <item>golden apple</item>
+    <item>arrow</item>
+    <item>smooth brick</item>
+</itemkeep>
+<itemremove>
+    <item>leather helmet</item>
+    <item>leather chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>string</item>
+    <item>redstone</item>
+</itemremove>
+<maxbuildheight>32</maxbuildheight>
+</map>

@@ -1,0 +1,662 @@
+<map proto="1.5.1">
+<name>FourTest</name>
+<version>1.1.2</version>
+<variant id="eight" world="eight" override="true">EightTest</variant>
+<include id="destroy-the-wool"/>
+<if variant="default">
+    <constant id="player-size">5</constant>
+    <constant id="time-limit">8m</constant>
+    <constant id="block-count">32</constant>
+    <constant id="maxheight">10</constant>
+    <created>2025-04-27</created>
+</if>
+<if variant="eight">
+    <constant id="player-size">3</constant>
+    <constant id="time-limit">10m</constant>
+    <constant id="block-count">48</constant>
+    <constant id="maxheight">14</constant>
+    <created>2025-06-24</created>
+</if>
+<authors>
+    <author uuid="571c1d9d-4d49-43bd-bfdb-30563e920ca9"/> <!-- Wesdial -->
+</authors>
+<contributors>
+    <contributor uuid="6ff4ade9-e968-4acd-80eb-1a6fa89629fb" contribution="Tester"/> <!-- _Pear -->
+</contributors>
+<!-- Teams -->
+<teams>
+    <team id="red-team" color="dark red" max="${player-size}">Red</team>
+    <team id="blue-team" color="blue" max="${player-size}">Blue</team>
+    <team id="green-team" color="green" max="${player-size}">Green</team>
+    <team id="yellow-team" color="yellow" max="${player-size}">Yellow</team>
+    <if variant="eight">
+        <team id="purple-team" color="dark purple" max="${player-size}">Purple</team>
+        <team id="cyan-team" color="dark aqua" max="${player-size}">Cyan</team>
+        <team id="orange-team" color="gold" max="${player-size}">Orange</team>
+        <team id="lightblue-team" color="aqua" max="${player-size}">Light Blue</team>
+    </if>
+</teams>
+<!-- Blitz and Sudden Death -->
+<blitz filter="blitz-conditions" join-filter="joining-filter" scoreboard-filter="blitz-conditions">
+    <lives>1</lives>
+    <broadcastLives>false</broadcastLives>
+</blitz>
+<!-- Respawn Time -->
+<respawn auto="true" delay="2.5s"/>
+<!-- Time Limit -->
+<time>${time-limit}</time>
+<!-- Kits -->
+<kits>
+    <kit id="default">
+        <clear/>
+        <item slot="0" unbreakable="true" material="stone sword"/>
+        <item slot="1" unbreakable="true" material="bow"/>
+        <item slot="2" unbreakable="true" material="iron pickaxe"/>
+        <item slot="3" amount="${block-count}" team-color="true" material="stained clay"/>
+        <item slot="4" material="golden apple"/>
+        <item slot="8" amount="16" material="arrow"/>
+        <helmet unbreakable="true" team-color="true" material="leather helmet"/>
+        <chestplate unbreakable="true" material="chainmail chestplate"/>
+        <leggings unbreakable="true" team-color="true" material="leather leggings"/>
+        <boots unbreakable="true" team-color="true" material="leather boots"/>
+        <kit id="knockback-reduction">
+            <knockback-reduction>1</knockback-reduction>
+        </kit>
+    </kit>
+    <kit id="first-spawn-kit" filter="first-spawn" parents="default">
+        <effect amplifier="5" duration="9s">damage resistance</effect>
+    </kit>
+    <kit id="second-spawn-kit" filter="second-spawn" parents="default">
+        <effect amplifier="5" duration="2s">damage resistance</effect>
+    </kit>
+    <take kit="knockback-reduction" filter="not(spawn-point-protections)"/>
+</kits>
+<!-- Spawns -->
+<spawns>
+    <!-- FourTest -->
+    <if variant="default">
+        <!-- Red -->
+        <spawns team="red-team" kit="first-spawn-kit">
+            <spawn id="red-first" filter="first-spawn">
+                <region yaw="180">
+                    <point>0.5,14,12.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <spawns team="red-team" kit="second-spawn-kit">
+            <spawn id="red-second" filter="second-spawn">
+                <region yaw="180">
+                    <point>0.5,2,12.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <!-- Blue -->
+        <spawns team="blue-team" kit="first-spawn-kit">
+            <spawn id="blue-first" filter="first-spawn">
+                <region yaw="90">
+                    <point>12.5,14,0.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <spawns team="blue-team" kit="second-spawn-kit">
+            <spawn id="blue-second" filter="second-spawn">
+                <region yaw="90">
+                    <point>12.5,2,0.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <!-- Green -->
+        <spawns team="green-team" kit="first-spawn-kit">
+            <spawn id="green-first" filter="first-spawn">
+                <region>
+                    <point>0.5,14,-11.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <spawns team="green-team" kit="second-spawn-kit">
+            <spawn id="green-second" filter="second-spawn">
+                <region>
+                    <point>0.5,2,-11.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <!-- Yellow -->
+        <spawns team="yellow-team" kit="first-spawn-kit">
+            <spawn id="yellow-first" filter="first-spawn">
+                <region yaw="-90">
+                    <point>-11.5,14,0.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <spawns team="yellow-team" kit="second-spawn-kit">
+            <spawn id="yellow-second" filter="second-spawn">
+                <region yaw="-90">
+                    <point>-11.5,2,0.5</point>
+                </region>
+            </spawn>
+        </spawns>
+    </if>
+    <!-- EighTest -->
+    <if variant="eight">
+        <!-- Red -->
+        <spawns team="red-team" kit="first-spawn-kit">
+            <spawn id="red-first" filter="first-spawn">
+                <region yaw="180">
+                    <point>0.5,13,20.5</point>
+                </region>
+            </spawn>
+        </spawns>
+            <spawns team="red-team" kit="second-spawn-kit">
+                <spawn id="red-second" filter="second-spawn">
+                    <region yaw="180">
+                        <point>0.5,2,20.5</point>
+                    </region>
+                </spawn>
+            </spawns>
+            <!-- Blue -->
+        <spawns team="blue-team" kit="first-spawn-kit">
+            <spawn id="blue-first" filter="first-spawn">
+                <region yaw="90">
+                    <point>20.5,13,0.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <spawns team="blue-team" kit="second-spawn-kit">
+            <spawn id="blue-second" filter="second-spawn">
+                <region yaw="90">
+                    <point>20.5,2,0.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <!-- Green -->
+        <spawns team="green-team" kit="first-spawn-kit">
+            <spawn id="green-first" filter="first-spawn">
+                <region>
+                    <point>0.5,13,-19.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <spawns team="green-team" kit="second-spawn-kit">
+            <spawn id="green-second" filter="second-spawn">
+                <region>
+                    <point>0.5,2,-19.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <!-- Yellow -->
+        <spawns team="yellow-team" kit="first-spawn-kit">
+            <spawn id="yellow-first" filter="first-spawn">
+                <region yaw="-90">
+                    <point>-19.5,13,0.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <spawns team="yellow-team" kit="second-spawn-kit">
+            <spawn id="yellow-second" filter="second-spawn">
+                <region yaw="-90">
+                    <point>-19.5,2,0.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <!-- Purple -->
+        <spawns team="purple-team" kit="first-spawn-kit">
+            <spawn id="purple-first" filter="first-spawn">
+                <region yaw="45">
+                    <point>17.5,13,-16.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <spawns team="purple-team" kit="second-spawn-kit">
+            <spawn id="purple-second" filter="second-spawn">
+                <region yaw="45">
+                    <point>17.5,2,-16.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <!-- Cyan -->
+        <spawns team="cyan-team" kit="first-spawn-kit">
+            <spawn id="cyan-first" filter="first-spawn">
+                <region yaw="-45">
+                    <point>-16.5,13,-16.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <spawns team="cyan-team" kit="second-spawn-kit">
+            <spawn id="cyan-second" filter="second-spawn">
+                <region yaw="-45">
+                    <point>-16.5,2,-16.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <!-- Orange -->
+        <spawns team="orange-team" kit="first-spawn-kit">
+            <spawn id="orange-first" filter="first-spawn">
+                <region yaw="-135">
+                    <point>-16.5,13,17.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <spawns team="orange-team" kit="second-spawn-kit">
+            <spawn id="orange-second" filter="second-spawn">
+                <region yaw="-135">
+                    <point>-16.5,2,17.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <!-- Light Blue -->
+        <spawns team="lightblue-team" kit="first-spawn-kit">
+            <spawn id="lightblue-first" filter="first-spawn">
+                <region yaw="135">
+                    <point>17.5,13,17.5</point>
+                </region>
+            </spawn>
+        </spawns>
+        <spawns team="lightblue-team" kit="second-spawn-kit">
+            <spawn id="lightblue-second" filter="second-spawn">
+                <region yaw="135">
+                    <point>17.5,2,17.5</point>
+                </region>
+            </spawn>
+        </spawns>
+    </if>
+    <default yaw="-180">
+        <region>
+            <point>0.5,2,0.5</point>
+        </region>
+    </default>
+</spawns>
+<broadcasts>
+    <!-- Sudden Death notification -->
+    <if variant="default">
+        <alert after="1m">The world border will appear in `e1 `rminute.</alert>
+        <alert after="2m">The world border has appeared and is approaching!</alert>
+        <alert after="130s">`c⚠ SUDDEN DEATH`r will begin in `e50 `rseconds! You will no longer respawn.</alert>
+        <alert after="175s">`c⚠ SUDDEN DEATH`r will begin in `e5 `rseconds.</alert>
+        <alert after="176s">`c⚠ SUDDEN DEATH`r will begin in `e4 `rseconds.</alert>
+        <alert after="177s">`c⚠ SUDDEN DEATH`r will begin in `e3 `rseconds.</alert>
+        <alert after="178s">`c⚠ SUDDEN DEATH`r will begin in `e2 `rseconds.</alert>
+        <alert after="179s">`c⚠ SUDDEN DEATH`r will begin in `e1 `rsecond.</alert>
+    </if>
+    <if variant="eight">
+        <alert after="3m">The world border will appear in `e1 `rminute.</alert>
+        <alert after="4m">The world border has appeared and is approaching!</alert>
+        <alert after="250s">`c⚠ SUDDEN DEATH`r will begin in `e50 `rseconds! You will no longer respawn.</alert>
+        <alert after="295s">`c⚠ SUDDEN DEATH`r will begin in `e5 `rseconds.</alert>
+        <alert after="296s">`c⚠ SUDDEN DEATH`r will begin in `e4 `rseconds.</alert>
+        <alert after="297s">`c⚠ SUDDEN DEATH`r will begin in `e3 `rseconds.</alert>
+        <alert after="298s">`c⚠ SUDDEN DEATH`r will begin in `e2 `rseconds.</alert>
+        <alert after="299s">`c⚠ SUDDEN DEATH`r will begin in `e1 `rsecond.</alert>
+    </if>
+</broadcasts>
+<!-- Monuments -->
+<destroyables completion="23%" repairable="false" required="false" show-progress="true" sparks="true" materials="wool">
+    <destroyable name="Red Wool" owner="red-team" region="red-team-wool" id="red-team-wool-broken" scoreboard-filter="red-team-scoreboard-filter"/>
+    <destroyable name="Blue Wool" owner="blue-team" region="blue-team-wool" id="blue-team-wool-broken" scoreboard-filter="blue-team-scoreboard-filter"/>
+    <destroyable name="Green Wool" owner="green-team" region="green-team-wool" id="green-team-wool-broken" scoreboard-filter="green-team-scoreboard-filter"/>
+    <destroyable name="Yellow Wool" owner="yellow-team" region="yellow-team-wool" id="yellow-team-wool-broken" scoreboard-filter="yellow-team-scoreboard-filter"/>
+        <if variant="eight">
+            <destroyable name="Purple Wool" owner="purple-team" region="purple-team-wool" id="purple-team-wool-broken" scoreboard-filter="purple-team-scoreboard-filter"/>
+            <destroyable name="Cyan Wool" owner="cyan-team" region="cyan-team-wool" id="cyan-team-wool-broken" scoreboard-filter="cyan-team-scoreboard-filter"/>
+            <destroyable name="Orange Wool" owner="orange-team" region="orange-team-wool" id="orange-team-wool-broken" scoreboard-filter="orange-team-scoreboard-filter"/>
+            <destroyable name="Light Blue Wool" owner="lightblue-team" region="lightblue-team-wool" id="lightblue-team-wool-broken" scoreboard-filter="lightblue-team-scoreboard-filter"/>
+        </if>
+</destroyables>
+<actions>
+    <!-- Sudden death variable handling -->
+    <action id="sudden-death" expose="true" filter="sudden-death-unstarted" scope="match">
+        <set var="sudden_death_variable" value="1"/>
+    </action>
+    <trigger action="sudden-death" scope="match">
+        <filter>
+            <if variant="default">
+                <time>2m</time>
+            </if>
+            <if variant="eight">
+                <time>4m</time>
+            </if>
+        </filter>
+    </trigger>
+    <trigger scope="match">
+        <filter>
+            <after message="`cSudden Death `rWill Begin In {0}" duration="60s" filter="sudden-death-counting"/>
+        </filter>
+        <action>
+            <message id="sudden-death-title" fade-in="0.5s" stay="2s" fade-out="0.5s">
+                <title>`cSUDDEN `cDEATH!</title>
+                <subtitle>`fYou `fcan `fno `flonger `frespawn.</subtitle>
+            </message>
+            <set var="sudden_death_variable" value="2"/>
+            <fill region="team-wools" material="air" filter="suddendeath-blocks" events="true"/>
+        </action>
+    </trigger>
+    <!-- Destruction alert -->
+    <message id="destroy-title" fade-in="0.5s" stay="2s" fade-out="0.5s">
+        <title>`cWOOL `cDESTROYED!</title>
+        <subtitle>`fYou `fcan `fno `flonger `frespawn.</subtitle>
+    </message>
+    <trigger filter="wool-destroy-message" trigger="destroy-title" scope="player"/>
+</actions>
+<variables>
+    <variable id="sudden_death_variable" scope="match"/>
+</variables>
+<!-- Filters -->
+<filters>
+    <deny id="deny-players">
+        <participating/>
+    </deny>
+    <alive id="respawned"/>
+    <any id="blitz-conditions">
+        <!-- Triggers blitz for a team if their monument is destroyed in under 8-10 minutes for both variants respectively -->
+        <filter id="wool-destruction"/>
+        <!-- Failsafe to guarantee blitz after 3-5 minutes sudden death happens for both variants respectively -->
+        <if variant="default">
+            <time>3m</time>
+        </if>
+        <if variant="eight">
+            <time>5m</time>
+        </if>
+    </any>
+    <any id="wool-destruction">
+        <all>
+            <team>red-team</team>
+            <objective any="true">red-team-wool-broken</objective>
+        </all>
+        <all>
+            <team>blue-team</team>
+            <objective any="true">blue-team-wool-broken</objective>
+        </all>
+        <all>
+            <team>green-team</team>
+            <objective any="true">green-team-wool-broken</objective>
+        </all>
+        <all>
+            <team>yellow-team</team>
+            <objective any="true">yellow-team-wool-broken</objective>
+        </all>
+        <if variant="eight">
+            <all>
+                <team>purple-team</team>
+                <objective any="true">purple-team-wool-broken</objective>
+            </all>
+            <all>
+                <team>cyan-team</team>
+                <objective any="true">cyan-team-wool-broken</objective>
+            </all>
+            <all>
+                <team>orange-team</team>
+                <objective any="true">orange-team-wool-broken</objective>
+            </all>
+            <all>
+                <team>lightblue-team</team>
+                <objective any="true">lightblue-team-wool-broken</objective>
+            </all>
+        </if>
+        </any>
+    <not id="joining-filter">
+        <any>
+            <completed>red-team-wool-broken</completed>
+            <completed>blue-team-wool-broken</completed>
+            <completed>green-team-wool-broken</completed>
+            <completed>yellow-team-wool-broken</completed>
+            <if variant="eight">
+                <completed>purple-team-wool-broken</completed>
+                <completed>cyan-team-wool-broken</completed>
+                <completed>orange-team-wool-broken</completed>
+                <completed>lightblue-team-wool-broken</completed>
+            </if>
+        </any>
+    </not>
+    <not id="red-team-scoreboard-filter">
+        <completed>red-team-wool-broken</completed>
+    </not>
+    <not id="blue-team-scoreboard-filter">
+        <completed>blue-team-wool-broken</completed>
+    </not>
+    <not id="green-team-scoreboard-filter">
+        <completed>green-team-wool-broken</completed>
+    </not>
+    <not id="yellow-team-scoreboard-filter">
+        <completed>yellow-team-wool-broken</completed>
+    </not>
+    <if variant="eight">
+        <not id="purple-team-scoreboard-filter">
+            <completed>purple-team-wool-broken</completed>
+        </not>
+        <not id="cyan-team-scoreboard-filter">
+            <completed>cyan-team-wool-broken</completed>
+        </not>
+        <not id="orange-team-scoreboard-filter">
+            <completed>orange-team-wool-broken</completed>
+        </not>
+        <not id="lightblue-team-scoreboard-filter">
+            <completed>lightblue-team-wool-broken</completed>
+        </not>
+    </if>
+    <all id="wool-destroy-message">
+        <filter id="wool-destruction"/>
+    <not>
+        <filter id="sudden-death-enabled"/>
+    </not>
+    </all>
+    <variable id="sudden-death-unstarted" var="sudden_death_variable">0</variable>
+    <variable id="sudden-death-counting" var="sudden_death_variable">1</variable>
+    <variable id="sudden-death-enabled" var="sudden_death_variable">2</variable>
+    <any id="red-team-status">
+        <team>red-team</team>
+        <objective any="true">red-team-wool-broken</objective>
+    </any>
+    <any id="blue-team-status">
+        <team>blue-team</team>
+        <objective any="true">blue-team-wool-broken</objective>
+    </any>
+    <any id="green-team-status">
+        <team>green-team</team>
+        <objective any="true">green-team-wool-broken</objective>
+    </any>
+    <any id="yellow-team-status">
+        <team>yellow-team</team>
+        <objective any="true">yellow-team-wool-broken</objective>
+    </any>
+    <if variant="eight">
+        <any id="purple-team-status">
+            <team>purple-team</team>
+            <objective any="true">purple-team-wool-broken</objective>
+        </any>
+        <any id="cyan-team-status">
+            <team>cyan-team</team>
+            <objective any="true">cyan-team-wool-broken</objective>
+        </any>
+        <any id="orange-team-status">
+            <team>orange-team</team>
+            <objective any="true">orange-team-wool-broken</objective>
+        </any>
+        <any id="lightblue-team-status">
+            <team>lightblue-team</team>
+            <objective any="true">lightblue-team-wool-broken</objective>
+        </any>
+    </if>
+    <any id="suddendeath-blocks">
+        <material>wool</material>
+        <material>log</material>
+    </any>
+    <material id="only-stained-glass">stained glass</material>
+    <not id="first-spawn">
+        <after duration="0.1s">
+            <match-started/>
+        </after>
+    </not>
+    <all id="second-spawn">
+        <after duration="8s">
+            <match-started/>
+        </after>
+    </all>
+    <after id="after-4s" duration="4s">
+        <match-started/>
+    </after>
+    <after id="after-5s" duration="5.5s">
+        <match-started/>
+    </after>
+    <after id="after-7s" message="Spawn cage will open in {0}" duration="7s">
+        <match-started/>
+    </after>
+</filters>
+<actions>
+    <!-- Ready Start Notification -->
+    <trigger scope="match">
+        <filter>
+            <after duration="0.1s" filter="after-4s"/>
+        </filter>
+        <action>
+            <sound preset="CUSTOM"/>
+            <message id="ready-start-title" fade-in="0.1s" stay="0.5s" fade-out="0.1s">
+                <title>`cReady</title>
+            </message>
+        </action>
+    </trigger>
+    <!-- Set Start Notification -->
+    <trigger scope="match">
+        <filter>
+            <after duration="0.1s" filter="after-5s"/>
+        </filter>
+        <action>
+            <sound preset="CUSTOM"/>
+            <message id="set-start-title" fade-in="0.1s" stay="0.5s" fade-out="0.1s">
+                <title>`eSet</title>
+            </message>
+        </action>
+    </trigger>
+    <!-- Glass To Air -->
+    <trigger scope="match" filter="after-7s">
+        <action>
+            <fill id="open-spawn-cage" region="spawn-cage-exsits" filter="only-stained-glass" material="air"/>
+            <sound preset="ALERT"/>
+        </action>
+    </trigger>
+    <!-- Game Start Notification -->
+    <trigger scope="match">
+        <filter>
+            <after duration="0.1s" filter="after-7s"/>
+        </filter>
+        <action>
+            <message id="game-start-title" fade-in="0.1s" stay="1.5s" fade-out="1.5s">
+                <title>`aGO!</title>
+            </message>
+        </action>
+    </trigger>
+</actions>
+<!-- Regions -->
+<regions>
+    <!-- Definitions -->
+    <union id="spawn-protections">
+        <if variant="default">
+            <cylinder id="red-team-spawn-prot" base="0.5,1,16.5" radius="6.5" height="1"/>
+            <cylinder id="blue-team-spawn-prot" base="16.5,1,0.5" radius="6.5" height="1"/>
+            <cylinder id="green-team-spawn-prot" base="0.5,1,-15.5" radius="6.5" height="1"/>
+            <cylinder id="yellow-team-spawn-prot" base="-15.5,1,0.5" radius="6.5" height="1"/>
+        </if>
+        <if variant="eight">
+            <cylinder id="red-team-spawn-prot" base="0.5,1,24.5" radius="6.5" height="1"/>
+            <cylinder id="blue-team-spawn-prot" base="24.5,1,0.5" radius="6.5" height="1"/>
+            <cylinder id="green-team-spawn-prot" base="0.5,1,-23.5" radius="6.5" height="1"/>
+            <cylinder id="yellow-team-spawn-prot" base="-23.5,1,0.5" radius="6.5" height="1"/>
+            <cylinder id="purple-team-spawn-prot" base="20.5,1,-19.5" radius="6.5" height="1"/>
+            <cylinder id="cyan-team-spawn-prot" base="-19.5,1,-19.5" radius="6.5" height="1"/>
+            <cylinder id="orange-team-spawn-prot" base="-19.5,1,20.5" radius="6.5" height="1"/>
+            <cylinder id="lightblue-team-spawn-prot" base="20.5,1,20.5" radius="6.5" height="1"/>
+        </if>
+    </union>
+    <union id="spawn-point-protections">
+        <if variant="default">
+            <cylinder id="red-team-spawn" base="0.5,1,12.5" radius="2" height="4"/>
+            <cylinder id="blue-team-spawn" base="12.5,1,0.5" radius="2" height="4"/>
+            <cylinder id="green-team-spawn" base="0.5,1,-11.5" radius="2" height="4"/>
+            <cylinder id="yellow-team-spawn" base="-11.5,1,0.5" radius="2" height="4"/>
+        </if>
+        <if variant="eight">
+            <cylinder id="red-team-spawn" base="0.5,1,20.5" radius="2" height="4"/>
+            <cylinder id="blue-team-spawn" base="20.5,1,0.5" radius="2" height="4"/>
+            <cylinder id="green-team-spawn" base="0.5,1,-19.5" radius="2" height="4"/>
+            <cylinder id="yellow-team-spawn" base="-19.5,1,0.5" radius="2" height="4"/>
+            <cylinder id="purple-team-spawn" base="17.5,1,-16.5" radius="1.5" height="4"/>
+            <cylinder id="cyan-team-spawn" base="-16.5,1,-16.5" radius="1.5" height="4"/>
+            <cylinder id="orange-team-spawn" base="-16.5,1,17.5" radius="1.5" height="4"/>
+            <cylinder id="lightblue-team-spawn" base="17.5,1,17.5" radius="1.5" height="4"/>
+        </if>
+    </union>
+    <union id="team-wools">
+        <if variant="default">
+            <cuboid id="red-team-wool" min="-2,2,14" max="2,8,18"/>
+            <cuboid id="blue-team-wool" min="14,2,2" max="18,8,-2"/>
+            <cuboid id="green-team-wool" min="2,2,-14" max="-2,8,-18"/>
+            <cuboid id="yellow-team-wool" min="-14,2,-2" max="-18,8,2"/>
+        </if>
+        <if variant="eight">
+            <cuboid id="red-team-wool" min="2,1,22" max="-2,8,26"/>
+            <cuboid id="blue-team-wool" min="22,1,-2" max="26,8,2"/>
+            <cuboid id="green-team-wool" min="-2,1,-22" max="2,8,-26"/>
+            <cuboid id="yellow-team-wool" min="22,1,2" max="-26,8,-2"/>
+            <cuboid id="purple-team-wool" min="18,1,-22" max="22,8,-18"/>
+            <cuboid id="cyan-team-wool" min="-22,1,-18" max="-18,8,-22"/>
+            <cuboid id="orange-team-wool" min="-18,1,22" max="-22,8,18"/>
+            <cuboid id="lightblue-team-wool" min="22,1,18" max="18,8,22"/>
+        </if>
+    </union>
+    <union id="spawn-cage-exsits">
+        <if variant="default">
+            <cuboid id="red-spawn-cage-exit" min="-2,11,10" max="2,17,14"/>
+            <cuboid id="blue-spawn-cage-exit" min="10,11,2" max="14,17,-2"/>
+            <cuboid id="green-spawn-cage-exit" min="2,11,-10" max="-2,17,-14"/>
+            <cuboid id="yellow-spawn-cage-exit" min="-10,11,-2" max="-14,17,2"/>
+        </if>
+        <if variant="eight">
+            <cuboid id="red-spawn-cage-exit" min="3,10,18" max="-2,17,22"/>
+            <cuboid id="blue-spawn-cage-exit" min="18,10,-2" max="22,17,4"/>
+            <cuboid id="green-spawn-cage-exit" min="-2,10,-17" max="3,17,-22"/>
+            <cuboid id="yellow-spawn-cage-exit" min="-18,10,3" max="-22,17,-3"/>
+            <cuboid id="purple-spawn-cage-exit" min="14,12,-19" max="19,17,-14"/>
+            <cuboid id="cyan-spawn-cage-exit" min="-19,12,-14" max="-14,17,-19"/>
+            <cuboid id="orange-spawn-cage-exit" min="-14,12,19" max="-19,17,14"/>
+            <cuboid id="lightblue-spawn-cage-exit" min="19,12,14" max="14,17,19"/>
+        </if>
+    </union>
+    <!-- Applications -->
+    <apply block-break="never" region="spawn-protections" message="You may not modify the spawn area!"/>
+    <apply block-place="never" region="spawn-point-protections" message="You may not modify the spawn point area!"/>
+    <apply block="never" region="spawn-cage-exsits"/>
+</regions>
+<world-borders center="0.5,0.5">
+    <world-border size="400"/>
+    <if variant="default">
+        <world-border size="12" after="2m" duration="3m" damage="5" buffer="0"/>
+    </if>
+    <if variant="eight">
+        <world-border size="12" after="4m" duration="5m" damage="5" buffer="0"/>
+    </if>
+</world-borders>
+<toolrepair>
+    <tool>stone sword</tool>
+    <tool>bow</tool>
+    <tool>iron pickaxe</tool>
+</toolrepair>
+<itemremove>
+    <item>leather helmet</item>
+    <item>chainmail chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>wool</item>
+</itemremove>
+<itemkeep>
+    <item>golden apple</item>
+    <item>arrow</item>
+    <item>stained clay</item>
+</itemkeep>
+<!-- Kill Rewards -->
+<kill-rewards>
+    <kill-reward>
+        <item amount="2" material="arrow"/>
+        <item amount="8" material="stained clay" team-color="true"/>
+    </kill-reward>
+</kill-rewards>
+<!-- Misc -->
+<maxbuildheight>${maxheight}</maxbuildheight>
+</map>

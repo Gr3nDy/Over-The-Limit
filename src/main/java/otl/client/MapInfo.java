@@ -146,6 +146,8 @@ final class MapInfo {
             if(ffa!=null){String max=metadata.expand(ffa.getAttribute("max"));if(max.matches("[0-9]{1,5}"))players=Integer.parseInt(max);}
             List<String> variants=new ArrayList<>();variants.add("default");
             for(Element e:MapXml.children(metadata.root))if(e.getTagName().equals("variant")&&!e.getAttribute("id").isEmpty())variants.add(e.getAttribute("id"));
+            String folderVariant=folderVariant(dir);
+            if(!folderVariant.isEmpty()&&!variants.contains(folderVariant))variants.add(folderVariant);
             String objective=metadata.value("objective");
             boolean incomplete=metadata.incomplete&&(objective.isEmpty()||players==0||teams==null||objective.contains("server-defined"));
             String height=metadata.value("maxbuildheight");Element limit=metadata.first("maxbuildheight");
@@ -160,14 +162,14 @@ final class MapInfo {
             List<Region> regions=new ArrayList<>();
             Element regionsEl=metadata.first("regions");
             if(regionsEl!=null)collectRegions(regionsEl,metadata,regions,maxBuildHeight);
-            MapInfo result=new MapInfo(nvl(metadata.value("name"),pretty(last(dir))),metadata.value("version"),objective,metadata.value("created"),
+            MapInfo result=new MapInfo(stripVariant(nvl(metadata.value("name"),pretty(last(dir))),folderVariant),metadata.value("version"),objective,metadata.value("created"),
                     nvl(metadata.value("gamemode"),gamemode),metadata.people("authors","author"),metadata.people("contributors","contributor"),
                     String.join(", ",labels),dir,players,bundled,cache,String.join(", ",variants),incomplete,maxBuildHeight,kitBlocks,regions,teamOrder);
             result.buildable=buildableRegion(metadata,maxBuildHeight);
             result.freeForAll=ffa!=null&&teams==null&&!metadata.incomplete;
             return result;
         }catch(Exception e){System.err.println("OTL: could not read map metadata "+dir+": "+e.getMessage());}
-        return new MapInfo(pretty(last(dir)),"","","",gamemode,"","","",dir,0,bundled,cache,"default",true,-1,java.util.Collections.emptySet(),java.util.Collections.emptyList(),java.util.Collections.emptyList());
+        return new MapInfo(pretty(last(folderVariant(dir).isEmpty()?dir:parent(dir))),"","","",gamemode,"","","",dir,0,bundled,cache,"default",true,-1,java.util.Collections.emptySet(),java.util.Collections.emptyList(),java.util.Collections.emptyList());
     }
 
     /** Only accept a complete, unconditional cuboid allow followed by a global deny. */
@@ -271,6 +273,31 @@ final class MapInfo {
             if(parts.length!=2)return null;
             return new double[]{Double.parseDouble(parts[0].trim()),Double.parseDouble(parts[1].trim())};
         }catch(NumberFormatException e){return null;}
+    }
+
+    /** Folder names that mark a seasonal re-skin of the map above them, never a map of their own. */
+    static final String[] VARIANTS={"christmas","halloween","pride","april_fools","easter","summer","winter","new_year","valentines","birthday","anniversary","spooky","festive"};
+
+    /** The variant a directory is nested under, or "" for a normal map. */
+    static String folderVariant(String dir){
+        // <gamemode>/christmas is a map called Christmas; a variant needs a map folder above it.
+        if(dir.split("/").length<3)return "";
+        String last=last(dir).toLowerCase(Locale.ROOT);
+        for(String variant:VARIANTS)if(variant.equals(last))return variant;
+        return "";
+    }
+
+    /** "Turf Warz Christmas" reads as "Turf Warz"; the variant is a tag, not part of the name. */
+    static String stripVariant(String name,String variant){
+        if(name==null||variant.isEmpty())return name;
+        String base=name.trim(),lower=base.toLowerCase(Locale.ROOT);
+        for(String suffix:new String[]{pretty(variant)+" edition",pretty(variant)}){
+            String tail=suffix.toLowerCase(Locale.ROOT);
+            if(!lower.endsWith(" "+tail))continue;
+            String trimmed=base.substring(0,base.length()-suffix.length()).trim();
+            if(!trimmed.isEmpty())return trimmed;
+        }
+        return name;
     }
 
     private static String nvl(String value, String fallback) {

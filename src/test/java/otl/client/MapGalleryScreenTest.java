@@ -54,4 +54,45 @@ public class MapGalleryScreenTest {
             UtilitySettings.mapFavorites.clear();UtilitySettings.mapFavorites.addAll(oldFavorites);
         }
     }
+
+    @Test public void variantFolderIsATagNotPartOfTheMapName(){
+        assertEquals("christmas",MapInfo.folderVariant("arcade/standard/turf_warz/christmas"));
+        assertEquals("",MapInfo.folderVariant("arcade/standard/turf_warz"));
+        // A map whose own name is Christmas keeps it.
+        assertEquals("",MapInfo.folderVariant("ctw/christmas"));
+
+        assertEquals("Turf Warz",MapInfo.stripVariant("Turf Warz Christmas","christmas"));
+        assertEquals("Infection: Amusement Park",MapInfo.stripVariant("Infection: Amusement Park Halloween Edition","halloween"));
+        assertEquals("Christmas Village",MapInfo.stripVariant("Christmas Village","christmas"));
+        assertEquals("Acear II",MapInfo.stripVariant("Acear II",""));
+    }
+
+    @Test public void variantFilterSeparatesSeasonalReskinsFromBaseMaps(){        String base="CommunityMaps/master/ctw/desert_country/map.png";
+        String christmas="CommunityMaps/master/ctw/desert_country/christmas/map.png";
+        String halloween="CommunityMaps/master/ctw/desert_country/halloween/map.png";
+        List<String> catalog=Arrays.asList(
+            "CommunityMaps/master/ctw/desert_country",
+            "CommunityMaps/master/ctw/desert_country/christmas");
+
+        assertEquals("christmas",MapGalleryScreen.variantOf(christmas));
+        assertEquals("",MapGalleryScreen.variantOf(base));
+        assertEquals("christmas",MapGalleryScreen.variantOf("PublicMaps/main/CTW/Something/Christmas/map.png"));
+
+        List<String> all=MapGalleryScreen.filterPaths("",catalog,0,"","",false,false);
+        assertTrue(all.contains(base));assertTrue(all.contains(christmas));
+
+        List<String> onlyBase=MapGalleryScreen.filterPaths("",catalog,0,"","default",false,false);
+        assertTrue(onlyBase.contains(base));
+        assertFalse(onlyBase.contains(christmas));
+        assertFalse(onlyBase.contains(halloween));
+
+        List<String> onlyChristmas=MapGalleryScreen.filterPaths("",catalog,0,"","christmas",false,false);
+        assertTrue(onlyChristmas.contains(christmas));
+        assertFalse(onlyChristmas.contains(base));
+
+        List<String> values=MapGalleryScreen.variantValues(catalog);
+        assertEquals("",values.get(0));
+        assertEquals("default",values.get(1));
+        assertTrue(values.contains("christmas"));
+    }
 }

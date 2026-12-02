@@ -1,0 +1,56 @@
+<map proto="1.5.0">
+<name>Bridge: Rush</name>
+<created>2022-02-23</created>
+<version>1.2.3</version>
+<objective>Jump into the enemy team's portal, located below their spawn point!</objective>
+<include id="bridge"/>
+<constants>
+    <constant id="map-origin">15,0,-35</constant>
+    <!-- Teams -->
+    <constant id="team-one-spawn">15.5,17,15.5</constant>
+    <constant id="team-one-yaw">180</constant>
+    <constant id="team-two-spawn">15.5,17,-84.5</constant>
+    <constant id="team-two-yaw">0.5</constant>
+</constants>
+<!-- Authors and Contributors -->
+<authors>
+    <author uuid="571c1d9d-4d49-43bd-bfdb-30563e920ca9" contribution="Map creation"/> <!-- Wesdial -->
+</authors>
+<contributors>
+    <contributor uuid="6ff4ade9-e968-4acd-80eb-1a6fa89629fb" contribution="XML creation"/> <!-- _Pear -->
+</contributors>
+<!-- Teams -->
+<teams>
+    <team id="team-one" color="blue" max="10">Blue</team>
+    <team id="team-two" color="dark red" max="10">Red</team>
+</teams>
+<spawns>
+    <default>
+        <regions>
+            <point yaw="90">15.5,31,-34.5</point>
+        </regions>
+    </default>
+</spawns>
+<filters>
+    <any id="block-list">
+        <material>stained clay</material>
+    </any>
+</filters>
+<regions>
+    <negative id="not-buildable">
+        <cuboid min="27,0,-79" max="4,25,9"/>
+    </negative>
+    <!-- Portals -->
+    <cylinder id="team-one-portal" base="15.5,5,22.5" height="1" radius="3.5"/>
+    <mirror id="team-two-portal" region="team-one-portal" origin="${map-origin}" normal="0,0,3"/>
+    <!-- Round cages -->
+    <union id="cages">
+        <cylinder id="team-one-spawn-cage" base="${team-one-spawn}" height="3" radius="2"/>
+        <cylinder id="team-two-spawn-cage" base="${team-two-spawn}" height="3" radius="2"/>
+    </union>
+</regions>
+<gamerules>
+    <randomTickSpeed>0</randomTickSpeed> <!-- To stop leaves from decaying -->
+</gamerules>
+<maxbuildheight>17</maxbuildheight>
+</map>

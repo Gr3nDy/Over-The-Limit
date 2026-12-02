@@ -1,0 +1,100 @@
+<map proto="1.5.0">
+<name>Ozone</name>
+<version>1.1.1</version>
+<include id="gapple-kill-reward"/>
+<time result="score">10m</time>
+<score>
+    <kills>1</kills>
+</score>
+<objective>Be the team with the least amount of deaths after 10 minutes.</objective>
+<gamemode>tdm</gamemode>
+<authors>
+    <author uuid="ef4ea031-998f-4ec9-b7b6-1bdd428bcef8" contribution="Overall Map Design and XML code"/> <!-- Plastix -->
+    <author uuid="3c7db14d-ac4b-4e35-b2c6-3b2237f382be" contribution="Map Design"/> <!-- MonsieurApple -->
+    <author uuid="82c796a5-c033-43be-af30-fa06496995f9" contribution="*crunch* *crunch* *crunch*"/> <!-- IM_A_H0B0 -->
+    <author uuid="90e029a3-6873-46a7-8430-0ec3dbc42aba" contribution="Map Design and Aestethics"/> <!-- SajinZero -->
+</authors>
+<contributors>
+    <contributor uuid="2553e6f2-3a2c-440b-a6a3-39e3df7fe3ff" contribution="Feedback and Aesthetics"/> <!-- Khazhyk -->
+    <contributor uuid="3ce426cd-2ded-4f83-a9bb-46a57d68d9a5" contribution="Various Aesthethics"/> <!-- McYukon -->
+</contributors>
+<rules>
+    <rule>Fall damage is disabled</rule>
+</rules>
+<broadcasts>
+    <tip after="1s" every="3m">Aim and shoot with your bow to teleport!</tip>
+</broadcasts>
+<teams>
+    <team id="cyan-team" color="dark aqua" max="40">Cyan</team>
+    <team id="purple-team" color="dark purple" max="40">Purple</team>
+</teams>
+<kits>
+    <kit id="spawn-kit" force="true">
+		<clear/>
+        <item unbreakable="true" slot="0" material="stone sword"/>
+        <item unbreakable="true" slot="1" enchantment="arrow infinite" material="bow"/>
+        <item slot="2" material="golden apple"/>
+        <item slot="28" material="arrow"/>
+        <helmet unbreakable="true" team-color="true" material="leather helmet"/>
+		<chestplate unbreakable="true" team-color="true" material="leather chestplate"/>
+		<leggings unbreakable="true" enchantment="protection projectile:3" material="chainmail leggings"/>
+		<boots unbreakable="true" material="iron boots"/>
+        <effect duration="5" amplifier="10">damage resistance</effect>
+        <effect amplifier="2">speed</effect>
+        <effect>jump</effect>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="purple-team" kit="spawn-kit">
+        <region yaw="225">
+            <cylinder base="-102.5,69,103.5" radius="4" height="0"/>
+        </region>
+        <region yaw="45">
+            <cylinder base="103.5,69,-102.5" radius="4" height="0"/>
+        </region>
+    </spawn>
+    <spawn team="cyan-team" kit="spawn-kit">
+        <region yaw="135">
+            <cylinder base="103.5,69,103.5" radius="4" height="0"/>
+        </region>
+        <region yaw="315">
+            <cylinder base="-102.5,69,-102.5" radius="4" height="0"/>
+        </region>
+    </spawn>
+    <default>
+        <region yaw="90">
+            <cylinder base="0,30,0" radius="3" height="0"/>
+        </region>
+    </default>
+</spawns>
+<regions>
+    <circle id="main-area" center="0.5,0.5" radius="175.5"/>
+	<apply block="never"/>
+    <apply region="main-area" leave="never" message="You may not leave the playing field!"/>
+</regions>
+<!-- Do the magic! *wizz* -->
+<modifybowprojectile>
+	<projectile>EnderPearl</projectile>
+	<velocityMod>2.5</velocityMod>
+</modifybowprojectile>
+<disabledamage>
+	<damage>fall</damage>
+</disabledamage>
+<toolrepair>
+	<tool>bow</tool>
+	<tool>stone sword</tool>
+</toolrepair>
+<itemkeep>
+	<item>golden apple</item>
+	<item>arrow</item>
+</itemkeep>
+<itemremove>
+	<item>leather helmet</item>
+	<item>leather chestplate</item>
+	<item>chainmail leggings</item>
+	<item>iron boots</item>
+</itemremove>
+<hunger>
+	<depletion>off</depletion>
+</hunger>
+</map>

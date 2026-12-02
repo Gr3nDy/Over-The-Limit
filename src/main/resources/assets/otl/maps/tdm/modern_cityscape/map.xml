@@ -1,0 +1,107 @@
+<map proto="1.5.0">
+<name>Modern Cityscape</name>
+<version>1.2.17</version>
+<created>2013-02-08</created>
+<objective>Be the team with the highest score after 10 minutes!</objective>
+<gamemode>tdm</gamemode>
+<include id="gapple-kill-reward"/>
+<authors>
+    <author uuid="2a289d2a-d970-49c5-9a6c-01fc0264e317"/> <!-- Stealth5061 -->
+</authors>
+<contributors>
+    <contributor uuid="1379cb6e-f291-4498-9807-e636f9674ac0" contribution="Suggestions and aesthetics help"/> <!-- SH4D0W_HAWK -->
+</contributors>
+<teams>
+    <team id="lime" color="green" max="40">Lime</team>
+    <team id="cyan" color="dark aqua" max="40">Cyan</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <clear/>
+        <item slot="0" unbreakable="true" material="stone sword"/>
+        <item slot="1" enchantment="arrow infinite" unbreakable="true" material="bow"/>
+        <item slot="2" material="golden apple"/>
+        <item slot="3" amount="16" material="ladder"/>
+        <item slot="28" material="arrow"/>
+        <helmet team-color="true" unbreakable="true" material="leather helmet"/>
+        <chestplate team-color="true" unbreakable="true" material="leather chestplate"/>
+        <leggings unbreakable="true" enchantment="protection projectile:3" material="chainmail leggings"/>
+        <boots unbreakable="true" material="iron boots"/>
+        <effect duration="5">heal</effect>
+        <effect duration="5">damage resistance</effect>
+        <effect>speed</effect>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="lime" kit="spawn-kit">
+        <regions yaw="180">
+            <cuboid id="spawn1a" min="-87,15,-67" max="-84,15,-68"/>
+        </regions>
+        <regions yaw="90">
+            <cuboid id="spawn1b" min="-85,15,-69" max="-82,15,-70"/>
+        </regions>
+    </spawn>
+    <spawn team="cyan" kit="spawn-kit">
+        <regions yaw="90">
+            <cuboid id="spawn2a" min="-85,15,92" max="-82,15,95"/>
+        </regions>
+        <regions>
+            <cuboid id="spawn2b" min="-87,15,90" max="-84,15,93"/>
+        </regions>
+    </spawn>
+    <default>
+        <regions>
+            <cuboid min="-6,45,9" max="-1,45,16"/>
+        </regions>
+    </default>
+</spawns>
+<filters>
+    <any id="allow-some">
+        <material>ladder</material>
+        <material>glass</material>
+        <material>thin glass</material>
+    </any>
+</filters>
+<regions>
+    <union id="spawns">
+        <rectangle id="r-spawn1a" min="70,86" max="81,97"/>
+        <rectangle id="r-spawn1b" min="-90,-74" max="-79,-63"/>
+        <rectangle id="r-spawn2a" min="70,-74" max="81,-63"/>
+        <rectangle id="r-spawn2b" min="-90,86" max="-79,97"/>
+    </union>
+    <apply region="spawns" block="never"/>
+    <apply block="allow-some"/>
+</regions>
+<time>10m</time>
+<score>
+    <kills>1</kills>
+</score>
+<toolrepair>
+    <tool>stone sword</tool>
+    <tool>bow</tool>
+</toolrepair>
+<itemremove>
+    <item>leather helmet</item>
+    <item>leather chestplate</item>
+    <item>chainmail leggings</item>
+    <item>iron boots</item>
+    <item>clay</item>
+    <item>brown mushroom</item>
+    <item>red mushroom</item>
+    <item>log</item>
+    <item>wool</item>
+    <item>grass</item>
+    <item>fence</item>
+    <item>workbench</item>
+    <item>chest</item>
+    <item>ladder</item>
+</itemremove>
+<itemkeep>
+    <item>golden apple</item>
+    <item>arrow</item>
+</itemkeep>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<maxbuildheight>64</maxbuildheight>
+</map>

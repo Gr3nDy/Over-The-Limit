@@ -93,6 +93,7 @@
   "auto_vote_random": false,
   "gallery_source": 0,
   "gallery_mode": "",
+  "gallery_variant": "",
   "gallery_favorites_only": false,
   "gallery_bundled_only": false,
   "left_hand": true,

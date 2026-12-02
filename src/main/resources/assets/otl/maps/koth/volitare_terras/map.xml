@@ -1,0 +1,178 @@
+<map proto="1.5.0">
+<name>Volitare Terras</name>
+<variant id="christmas" world="christmas" override="true">Christmas Terras</variant>
+<variant id="halloween" world="halloween" override="true">Halloween Terras</variant>
+<version>1.1.1</version>
+<objective>Reach 900 points before the opposing team!</objective>
+<gamemode>koth</gamemode>
+<if variant="default">
+    <created>2021-05-24</created>
+    <constant id="green-team-name">Green</constant>
+    <constant id="orange-team-name">Orange</constant>
+    <constant id="orange-team-color">gold</constant>
+</if>
+<if variant="christmas">
+    <created>2021-11-12</created>
+    <constant id="green-team-name">Green</constant>
+    <constant id="orange-team-name">Purple</constant>
+    <constant id="orange-team-color">dark purple</constant>
+</if>
+<if variant="halloween">
+    <created>2021-10-06</created>
+    <constant id="green-team-name">Yesil</constant>
+    <constant id="orange-team-name">Mol</constant>
+    <constant id="orange-team-color">gold</constant>
+</if>
+<!-- Authors & Contributors -->
+<authors>
+    <author uuid="c48598a7-c085-4e0f-b242-48c7fc452089"/> <!-- FlammingFreak296 -->
+    <author uuid="571c1d9d-4d49-43bd-bfdb-30563e920ca9"/> <!-- Wesdial -->
+</authors>
+<contributors>
+    <contributor uuid="f690a591-348b-482e-a18d-7779d0c0a28c" contribution="Map inspiration (Brisked)"/> <!-- mitchiii -->
+    <contributor uuid="f846db63-3df5-4e81-9dd3-7bb05027fdfb" contribution="JSON to XML conversion"/> <!-- TheBestGamer -->
+</contributors>
+<broadcasts>
+    <tip after="1s">Fall damage is disabled on this map!</tip>
+</broadcasts>
+<!-- Teams -->
+<teams>
+    <team id="green-team" color="green" max="20">${green-team-name}</team>
+    <team id="orange-team" color="${orange-team-color}" max="20">${orange-team-name}</team>
+</teams>
+<!-- Kits -->
+<kits>
+    <kit id="spawn-kit">
+        <clear/>
+        <item slot="0" unbreakable="true" material="stone sword"/>
+        <item slot="1" unbreakable="true" material="bow"/>
+        <item slot="2" unbreakable="true" material="shears"/>
+        <item slot="3" amount="24" material="leaves"/>
+        <item slot="4" material="golden apple"/>
+        <item slot="9" amount="24" material="arrow"/>
+        <helmet unbreakable="true" team-color="true" material="leather helmet"/>
+        <chestplate unbreakable="true" team-color="true" material="leather chestplate"/>
+        <leggings unbreakable="true" team-color="true" material="leather leggings"/>
+        <boots unbreakable="true" enchantment="protection fall:5" material="iron boots"/>
+        <effect duration="4" amplifier="255">resistance</effect>
+    </kit>
+</kits>
+<!-- Spawns -->
+<spawns>
+    <default yaw="180">
+        <region>
+            <point>0.5,146,74.5</point>
+        </region>
+    </default>
+    <spawn team="green-team" kit="spawn-kit" yaw="-135">
+        <region>
+            <point>-53.5,94,54.5</point>
+        </region>
+    </spawn>
+    <spawn team="orange-team" kit="spawn-kit" yaw="45">
+        <region>
+            <point>54.5,94,-53.5</point>
+        </region>
+    </spawn>
+</spawns>
+<!-- Filter -->
+<filters>
+    <material id="only-leaves-in-map">leaves</material>
+</filters>
+<!-- Regions -->
+<regions>
+    <union id="spawn-protections">
+        <cuboid id="green-spawn-protection" min="-47,91,48" max="-61,oo,61"/>
+        <cuboid id="orange-spawn-protection" min="48,91,-47" max="61,oo,-61"/>
+    </union>
+    <union id="portal-protections">
+        <cuboid id="green-portal" min="-18,71,19" max="-29,77,30"/>
+        <cuboid id="green-portal-destination" min="-29,92,30" max="-34,96,35"/>
+        <cuboid id="orange-portal" min="19,71,-18" max="30,77,-29"/>
+        <cuboid id="orange-portal-destination" min="30,92,-29" max="35,96,-34"/>
+    </union>
+    <union id="hills">
+        <cylinder id="b-hill" base="38.5,74,38.5" radius="6" height="4"/>
+        <cylinder id="mid-hill" base="0.5,81,0.5" radius="6.5" height="5"/>
+        <cylinder id="a-hill" base="-37.5,74,-37.5" radius="6" height="4"/>
+    </union>
+    <!-- Applications -->
+    <apply region="spawn-protections" block="never" message="You are not allowed to modify terrain here."/>
+    <apply region="portal-protections" block="never" message="You may not obstruct the portal platforms!"/>
+    <apply region="green-spawn-protection" enter="green-team" message="You may not enter the enemy spawn."/>
+    <apply region="orange-spawn-protection" enter="orange-team" message="You may not enter the enemy spawn."/>
+    <apply block="only-leaves-in-map" message="You may only place or break leaves!"/>
+</regions>
+<control-points capture-time="5s" incremental="true" neutral-state="true" show-progress="true" required="false">
+    <control-point name="B Point" points="1" capture="b-hill" progress="b-hill" captured="b-hill"/>
+    <control-point name="Mid Point" points="1.5" capture="mid-hill" progress="mid-hill" captured="mid-hill"/>
+    <control-point name="A Point" points="1" capture="a-hill" progress="a-hill" captured="a-hill"/>
+</control-points>
+<!-- Portals -->
+<portals protect="true" sound="false" pitch="@0">
+    <!-- Green Portal -->
+    <portal yaw="@-135">
+        <region>
+            <cuboid min="-23,72,23" max="-25,73,25"/>
+        </region>
+        <destination>
+            <point>-31.5,93,32.5</point>
+        </destination>
+    </portal>
+    <!-- Orange Portal -->
+    <portal yaw="@45">
+      <region>
+          <cuboid min="23,72,-23" max="25,73,-25"/>
+      </region>
+      <destination>
+          <point>32.5,93,-31.5</point>
+      </destination>
+    </portal>
+</portals>
+<!-- Tool Repair - Tools already have an unbreakable tag, this is only here to ensure that players don't lose a tool by accident. -->
+<toolrepair>
+    <tool>stone sword</tool>
+    <tool>bow</tool>
+    <tool>shears</tool>
+</toolrepair>
+<!-- Item Remove -->
+<itemremove>
+    <item>leather helmet</item>
+    <item>leather chestplate</item>
+    <item>leather leggings</item>
+    <item>iron boots</item>
+    <item>stick</item>
+    <item>sapling</item>
+</itemremove>
+<!-- Item Keep -->
+<itemkeep>
+    <item>golden apple</item>
+    <item>arrow</item>
+    <item>leaves</item>
+</itemkeep>
+<!-- Kill Rewards -->
+<kill-rewards>
+    <kill-reward>
+        <item material="golden apple"/>
+    </kill-reward>
+	<kill-reward>
+        <filter>
+            <kill-streak count="5"/>
+        </filter>
+        <item amount="12" material="arrow"/>
+        <item amount="12" material="leaves"/>
+    </kill-reward>
+</kill-rewards>
+<score>
+    <limit>900</limit>
+</score>
+<!-- Misc -->
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<disabledamage>
+    <damage>fall</damage>
+</disabledamage>
+<timelock>on</timelock>
+<maxbuildheight>105</maxbuildheight>
+</map>

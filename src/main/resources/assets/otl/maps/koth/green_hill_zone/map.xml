@@ -1,0 +1,117 @@
+<map proto="1.5.0">
+<name>Green Hill Zone</name>
+<version>1.1.0</version>
+<objective>Capture and hold all three points to win.</objective>
+<gamemode>koth</gamemode>
+<authors>
+    <author uuid="060baa18-2852-40d8-afcb-e61607c04be3"/> <!-- pepsidawg00 -->
+</authors>
+<contributors>
+    <contributor uuid="22ba442b-cf26-4d09-b290-8d4e50a551b2" contribution="XML"/> <!-- Dinner1111 -->
+</contributors>
+<rules>
+    <rule>Fall damage is disabled</rule>
+</rules>
+<teams>
+    <team id="orange-team" max="32" color="gold">Orange</team>
+    <team id="purple-team" max="32" color="dark purple">Purple</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <item unbreakable="true" slot="0" material="iron sword"/>
+        <item unbreakable="true" slot="1" material="bow"/>
+        <item unbreakable="true" slot="2" enchantment="durability:3;dig speed:2" material="iron pickaxe"/>
+        <item slot="3" damage="8261" material="potion"/>
+        <item slot="4">golden apple</item>
+        <item slot="8" amount="32">arrow</item>
+        <helmet unbreakable="true" team-color="true" material="leather helmet"/>
+        <chestplate unbreakable="true" material="chainmail chestplate"/>
+        <leggings unbreakable="true" team-color="true" material="leather leggings"/>
+        <boots unbreakable="true" team-color="true" material="leather boots"/>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="purple-team" kit="spawn-kit" yaw="-150">
+        <region>
+            <cylinder base="149,10,87" height="1" radius="2"/>
+        </region>
+    </spawn>
+    <spawn team="orange-team" kit="spawn-kit" yaw="-30">
+        <region>
+            <cylinder base="149,10,161" height="1" radius="2"/>
+        </region>
+    </spawn>
+    <default yaw="-90">
+        <region>
+            <cuboid min="150,35,123" max="152,35,125"/>
+        </region>
+    </default>
+</spawns>
+<control-points incremental="true" neutral-state="true" show-progress="true" required="false">
+    <control-point name="Point A" points="1" capture-time="10s" capture="point-a-floor" progress="point-a-progress" captured="point-a-display"/>
+    <control-point name="Center" points="1" capture-time="15s" capture="center-floor" progress="center-progress" captured="center-display"/>
+    <control-point name="Point B" points="1" capture-time="10s" capture="point-b-floor" progress="point-b-progress" captured="point-b-display"/>
+</control-points>
+<score>
+    <limit>750</limit>
+</score>
+<filters>
+    <material id="only-iron">iron block</material>
+    <deny id="deny-beacon">
+        <material>beacon</material>
+    </deny>
+</filters>
+<regions>
+    <cuboid id="jump-pad" min="183,14,123" max="179,16,126"/>
+    <cylinder id="purple-spawn-protection" base="149,0,87" height="15" radius="12"/>
+    <cylinder id="orange-spawn-protection" base="149,0,161" height="15" radius="12"/>
+    <!-- Point A -->
+    <cuboid id="point-a-floor" min="185,23,27" max="178,30,34"/>
+    <cuboid id="point-a-progress" min="184.5,22,33.5" max="178.5,23,27.5"/>
+    <cuboid id="point-a-display" min="185.5,31,34.5" max="177.5,33,26.5"/>
+    <!-- Center -->
+    <cuboid id="center-floor" min="146,35,130" max="157,38,119"/>
+    <cuboid id="center-progress" min="145.5,34,130.5" max="157.5,35,118.5"/>
+    <cuboid id="center-display" min="157.5,43,118.5" max="145.5,45,130.5"/>
+    <!-- Point B -->
+    <cuboid id="point-b-floor" min="178,23,215" max="185,30,222"/>
+    <cuboid id="point-b-progress" min="178.5,22,215.5" max="184.5,23,221.5"/>
+    <cuboid id="point-b-display" min="185.5,31,222.5" max="177.5,33,214.5"/>
+    <!-- Applications -->
+    <apply block-break="only-iron" block-place="never" use="deny-beacon" message="You may only modify iron blocks in this map!"/>
+    <apply region="purple-spawn-protection" enter="purple-team" message="You may not enter the enemy's spawn!"/>
+    <apply region="orange-spawn-protection" enter="orange-team" message="You may not enter the enemy's spawn!"/>
+    <apply region="jump-pad" velocity="@-.5,2.3,0"/>
+</regions>
+<toolrepair>
+    <tool>iron sword</tool>
+    <tool>bow</tool>
+    <tool>iron pickaxe</tool>
+</toolrepair>
+<itemremove>
+    <item>glass bottle</item>
+    <item>leather helmet</item>
+    <item>chainmail chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>iron helmet</item>
+    <item>iron chestplate</item>
+    <item>iron leggings</item>
+    <item>iron boots</item>
+    <item>potion</item>
+    <item>arrow</item>
+</itemremove>
+<kill-rewards>
+    <kill-reward>
+        <item damage="8261">potion</item>
+        <item amount="16">arrow</item>
+    </kill-reward>
+</kill-rewards>
+<timelock>on</timelock>
+<disabledamage>
+    <damage>fall</damage>
+</disabledamage>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+</map>

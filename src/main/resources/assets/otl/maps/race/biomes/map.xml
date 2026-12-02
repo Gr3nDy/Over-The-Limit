@@ -1,0 +1,159 @@
+<map proto="1.5.0" game="Rush">
+<name>Biomes</name>
+<version>1.0.5</version>
+<created>2016-09-29</created>
+<objective>Runners must get from one side of the map to the other without getting killed by the Defenders.</objective>
+<gamemode>blitz</gamemode>
+<gamemode>ad</gamemode>
+<gamemode>arcade</gamemode>
+<authors>
+    <author uuid="fe3608b7-d105-4029-8800-34b3147065b6"/> <!-- rockymine -->
+    <author uuid="38ab65dd-95f9-406f-917c-6accc995421f"/> <!-- GoldenOre -->
+</authors>
+<teams>
+    <team id="runners-team" color="red" max="25" max-overfill="30">Runners</team>
+    <team id="defenders-team" color="green" max="5">Defenders</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <helmet unbreakable="true" locked="true" team-color="true" material="leather helmet"/>
+        <chestplate unbreakable="true" locked="true" team-color="true" material="leather chestplate"/>
+        <leggings unbreakable="true" locked="true" team-color="true" material="leather leggings"/>
+        <boots unbreakable="true" locked="true" team-color="true" material="leather boots"/>
+    </kit>
+    <kit id="runner-kit" parents="spawn-kit">
+        <effect>speed</effect>
+    </kit>
+    <kit id="defender-kit" parents="spawn-kit">
+        <item slot="0" unbreakable="true" enchantment="arrow knockback;arrow damage:3;arrow infinite" material="bow"/>
+        <item slot="27" material="arrow"/>
+        <effect amplifier="5">speed</effect>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="runners-team" kit="runner-kit">
+        <regions>
+            <point>443.5,47,268.5</point>
+        </regions>
+    </spawn>
+    <spawn team="defenders-team" kit="defender-kit">
+        <regions>
+            <point>488.5,60,323.5</point>
+            <point>402.5,60,323.5</point>
+        </regions>
+    </spawn>
+    <default>
+        <regions>
+            <point>443.5,47,268.5</point>
+        </regions>
+    </default>
+</spawns>
+<filters>
+    <material id="monument">sponge</material>
+</filters>
+<regions>
+    <apply block="monument"/>
+</regions>
+<destroyables name="Monument" materials="sponge">
+    <destroyable owner="defenders-team">
+        <region>
+            <block>446,24,1239</block>
+        </region>
+    </destroyable>
+</destroyables>
+<blitz>
+    <lives>1</lives>
+    <broadcastLives>true</broadcastLives>
+</blitz>
+<portals>
+    <portal x="@487" y="@60" yaw="@0">
+        <region>
+            <cuboid min="400,61,560" max="401,58,321"/>
+        </region>
+    </portal>
+    <portal x="@487" y="@50" yaw="@0">
+        <region>
+            <cuboid min="400,51,627" max="401,48,578"/>
+        </region>
+    </portal>
+    <portal x="@487" y="@50" yaw="@0">
+        <region>
+            <cuboid min="400,51,1134" max="401,48,1085"/>
+        </region>
+    </portal>
+    <portal x="@487" y="@40" yaw="@0">
+        <region>
+            <cuboid min="400,41,693" max="401,38,644"/>
+        </region>
+    </portal>
+    <portal x="@487" y="@40" yaw="@0">
+        <region>
+            <cuboid min="400,41,1067" max="401,38,848"/>
+        </region>
+    </portal>
+    <portal x="@487" y="@40" yaw="@0">
+        <region>
+            <cuboid min="400,41,1221" max="401,38,1152"/>
+        </region>
+    </portal>
+    <portal x="@487" y="@10" yaw="@0">
+        <region>
+            <cuboid min="400,11,790" max="401,8,752"/>
+        </region>
+    </portal>
+    <!-- Other Side -->
+    <portal x="@403" y="@60" yaw="@0">
+        <region>
+            <cuboid min="491,61,560" max="490,58,321"/>
+        </region>
+    </portal>
+    <portal x="@403" y="@50" yaw="@0">
+        <region>
+            <cuboid min="491,51,627" max="490,48,578"/>
+        </region>
+    </portal>
+    <portal x="@403" y="@50" yaw="@0">
+        <region>
+            <cuboid min="491,51,1134" max="490,48,1085"/>
+        </region>
+    </portal>
+    <portal x="@403" y="@40" yaw="@0">
+        <region>
+            <cuboid min="491,41,693" max="490,38,644"/>
+        </region>
+    </portal>
+    <portal x="@403" y="@40" yaw="@0">
+        <region>
+            <cuboid min="491,41,1067" max="490,38,848"/>
+        </region>
+    </portal>
+    <portal x="@403" y="@40" yaw="@0">
+        <region>
+            <cuboid min="491,41,1221" max="490,38,1152"/>
+        </region>
+    </portal>
+    <portal x="@403" y="@10" yaw="@0">
+        <region>
+            <cuboid min="491,11,790" max="490,8,752"/>
+        </region>
+    </portal>
+</portals>
+<itemremove>
+    <item>sponge</item>
+    <item>leather helmet</item>
+    <item>leather chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+</itemremove>
+<timelock>on</timelock>
+<time result="defenders-team">5m</time>
+<gamerules>
+    <naturalRegeneration>false</naturalRegeneration>
+</gamerules>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<disabledamage>
+    <damage>fall</damage>
+</disabledamage>
+</map>

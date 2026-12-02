@@ -1,0 +1,125 @@
+<map proto="1.5.0">
+<include id="destroy-the-wool"/>
+<name>Not So Itty Bitty</name>
+<variant id="rage">Rage</variant>
+<gamemode>arcade</gamemode>
+<version>1.1.1</version>
+<if variant="default">
+    <created>2018-03-05</created>
+    <constant id="wood-amount">64</constant>
+</if>
+<if variant="rage">
+    <gamemode>rage</gamemode>
+    <created>2021-01-27</created>
+    <constant id="wood-amount">8</constant>
+    <rage/>
+</if>
+<authors>
+    <author uuid="dfacf568-6110-4362-809c-6c59c1eb6391"/> <!-- _Rascal -->
+</authors>
+<contributors>
+    <contributor uuid="6b093498-6541-447a-bee6-9615484f1350" contribution="Special thanks"/> <!-- Attendants -->
+    <contributor uuid="b149f1ae-3a31-45a7-a521-56c92ebbb282" contribution="Hanged around during creation"/> <!-- Blue_Monkey_12 -->
+    <contributor uuid="811968c3-0a9f-4cb5-80af-19ce37141341" contribution="Did stuff"/> <!-- BennyDoesStuff -->
+    <contributor uuid="1d58ff0c-1573-4b37-82eb-7d77217d824a" contribution="Was Noice here"/> <!-- NoiceM8 -->
+    <contributor uuid="f846db63-3df5-4e81-9dd3-7bb05027fdfb" contribution="JSON to XML conversion"/> <!-- TheBestGamer -->
+</contributors>
+<!-- Teams -->
+<teams>
+    <team id="blue-team" color="blue" max="50">Blue</team>
+    <team id="red-team" color="dark red" max="50">Red</team>
+</teams>
+<!-- Kits -->
+<kits>
+    <kit id="default-kit">
+        <clear/>
+        <if variant="default">
+            <item slot="0" unbreakable="true" material="iron sword"/>
+            <item slot="1" unbreakable="true" material="stone axe"/>
+            <item slot="2" amount="${wood-amount}" material="wood"/>
+        </if>
+        <if variant="rage">
+            <item slot="0" unbreakable="true" enchantment="sharpness:10" material="iron sword"/>
+            <item slot="1" unbreakable="true" enchantment="power:10" material="bow"/>
+            <item slot="2" unbreakable="true" material="stone axe"/>
+            <item slot="8" material="arrow"/>
+        </if>
+        <item slot="3" amount="${wood-amount}" material="wood"/>
+        <item slot="4" amount="${wood-amount}" material="wood"/>
+        <helmet unbreakable="true" team-color="true" material="leather helmet"/>
+        <chestplate unbreakable="true" material="chainmail chestplate"/>
+        <leggings unbreakable="true" team-color="true" material="leather leggings"/>
+        <boots unbreakable="true" material="iron boots"/>
+        <effect amplifier="4">speed</effect>
+        <effect duration="3" amplifier="255">damage resistance</effect>
+    </kit>
+</kits>
+<!-- Spawns -->
+<spawns>
+    <spawn team="blue-team" kit="default-kit" yaw="90" region="blue-spawn"/>
+    <spawn team="red-team" kit="default-kit" yaw="-90" region="red-spawn"/>
+    <default yaw="180" region="obs-spawn"/>
+</spawns>
+<!-- Monuments -->
+<destroyables repairable="false" materials="wool" show-progress="true" sparks="true">
+    <destroyable name="Blue Wool" owner="blue-team" region="blue-wool"/>
+    <destroyable name="Red Wool" owner="red-team" region="red-wool"/>
+</destroyables>
+<!-- Regions -->
+<regions>
+    <!-- Wool monuments -->
+    <union id="blue-wool">
+        <block>342,27,-231</block>
+        <block>421,79,-199</block>
+        <block>358,77,-136</block>
+        <block>421,79,-72</block>
+        <block>342,27,-40</block>
+    </union>
+    <union id="red-wool">
+        <block>-75,27,-39</block>
+        <block>-154,79,-71</block>
+        <block>-91,77,-134</block>
+        <block>-154,79,-198</block>
+        <block>-75,27,-230</block>
+    </union>
+    <!-- Spawn Protections -->
+    <union id="spawn-protections">
+        <cuboid id="blue-spawn-protection" min="334,27,-143" max="365,54,-128"/>
+        <cuboid id="red-spawn-protection" min="-67,27,-127" max="-98,54,-142"/>
+    </union>
+    <!-- Spawn points -->
+    <point id="blue-spawn">358.5,27,-135.5</point>
+    <point id="red-spawn">-90.5,27,-133.5</point>
+    <point id="obs-spawn">133.5,74,-11.5</point>
+    <!-- Applications -->
+    <apply region="spawn-protections" block="never" message="You are not allowed to modify terrain here!"/>
+    <apply region="blue-spawn-protection" enter="deny(red-team)" message="You may not enter the enemy's spawn!"/>
+    <apply region="red-spawn-protection" enter="deny(blue-team)" message="You may not enter the enemy's spawn!"/>
+</regions>
+<toolrepair>
+    <tool>iron sword</tool>
+    <tool>stone axe</tool>
+    <tool>bow</tool>
+</toolrepair>
+<itemkeep>
+    <item>wood</item>
+</itemkeep>
+<!-- Item Remove -->
+<itemremove>
+    <item>leather helmet</item>
+    <item>chainmail chestplate</item>
+    <item>leather leggings</item>
+    <item>iron boots</item>
+    <item>wool</item>
+</itemremove>
+<if variant="rage">
+    <kill-rewards>
+        <kill-reward>
+            <filter>
+                <kill-streak count="3"/>
+            </filter>
+            <item material="arrow"/>
+        </kill-reward>
+    </kill-rewards>
+</if>
+</map>

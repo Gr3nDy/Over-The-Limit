@@ -1,0 +1,81 @@
+<map proto="1.5.0">
+<name>Pirate Cove</name>
+<slug>pirate_cove_5x5</slug>
+<version>1.0.2</version>
+<objective>Kill as many other players as you can in 5 minutes!</objective>
+<created>2016-04-22</created>
+<gamemode>ffa</gamemode>
+<authors>
+    <author uuid="38ab65dd-95f9-406f-917c-6accc995421f"/> <!-- GoldenOre -->
+</authors>
+<contributors>
+    <contributor uuid="d3814d5a-3d37-42f2-9db8-916846bb70ad" contribution="Feedback and minor building help."/>
+</contributors>
+<players max="5" max-overfill="5" show-name-tags="false"/>
+<kits>
+    <kit id="player">
+        <item slot="0" unbreakable="true" locked="true" material="stone sword"/>
+        <item slot="1" unbreakable="true" locked="true" material="bow"/>
+        <item slot="8" amount="8" material="arrow"/>
+        <helmet color="E5E533" unbreakable="true" locked="true" material="leather helmet"/>
+        <chestplate unbreakable="true" locked="true" material="gold chestplate"/>
+        <leggings color="E5E533" unbreakable="true" locked="true" material="leather leggings"/>
+        <boots color="E5E533" unbreakable="true" locked="true" material="leather boots"/>
+        <effect duration="3s" amplifier="10">resistance</effect>
+        <game-mode>adventure</game-mode>
+    </kit>
+</kits>
+<spawns>
+    <default>
+        <region yaw="-45">
+            <point>-6.5,31,-38.5</point>
+        </region>
+    </default>
+    <spawn kit="player" spread="true">
+        <regions>
+            <point yaw="-14">12.5,11,-58.5</point>
+            <point yaw="-70">-13.5,13,-27.5</point>
+            <point yaw="180">12.5,12,15.5</point>
+            <point yaw="130">53.5,21,18.5</point>
+            <point yaw="-56">53.5,20,1.5</point>
+            <point yaw="75">70.5,21,-58.5</point>
+            <point yaw="120">48.5,24,-17.5</point>
+            <point yaw="130">58.5,44,6.5</point>
+            <point yaw="-115">-17.5,10,-7</point>
+        </regions>
+    </spawn>
+</spawns>
+<regions>
+    <apply block="never"/>
+</regions>
+<score>
+    <kills>1</kills>
+</score>
+<time>5m</time>
+<kill-rewards>
+    <kill-reward>
+        <item amount="6" material="arrow"/>
+        <kit>
+            <effect duration="8" amplifier="3">regeneration</effect>
+        </kit>
+    </kill-reward>
+</kill-rewards>
+<disabledamage>
+    <damage>fall</damage>
+    <damage>suffocation</damage>
+</disabledamage>
+<itemremove>
+    <item>stone sword</item>
+    <item>bow</item>
+    <item>leather helmet</item>
+    <item>gold chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>arrow</item>
+</itemremove>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<respawn delay="5s" blackout="true"/>
+<timelock>on</timelock>
+</map>

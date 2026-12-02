@@ -1,0 +1,63 @@
+<map proto="1.5.0">
+<include id="infection"/>
+<name>Pier 2</name>
+<version>2.1.1</version>
+<created>2018-12-25</created>
+<constants>
+    <constant id="time-limit">7</constant>
+    <constant id="compass-distribution-time">6</constant>
+    <constant id="zombie-team-color">green</constant>
+    <constant id="human-team-color">blue</constant>
+</constants>
+<authors>
+    <author uuid="fa28ac5f-6a4c-414f-8bcd-b5f2a93470a5"/> <!-- JackJack33 -->
+    <author uuid="42195cb9-b21b-42f5-b938-5ef46f303fcd"/> <!-- _Bill -->
+    <author uuid="dfacf568-6110-4362-809c-6c59c1eb6391"/> <!-- _Rascal -->
+</authors>
+<broadcasts>
+    <alert after="2s">The ${zombie-team-name} will be released in `c8 seconds`r!</alert>
+    <tip after="20s" every="2m">${zombie-team-name} are able to `edouble-jump`r every 5 seconds.</tip>
+    <alert after="10s">The ${zombie-team-name} has been `creleased`r!</alert>
+</broadcasts>
+<kits>
+    <kit id="zombie-spawn-kit" parent="default-zombie-kit" force="true">
+        <double-jump recharge-time="5s" power="2" recharge-before-landing="true"/>
+    </kit>
+    <lend filter="all(alive,not(after-release),zombie-team)">
+        <kit>
+            <effect amplifier="255">weakness</effect>
+            <effect amplifier="255">slow</effect>
+            <effect>blindness</effect>
+        </kit>
+    </lend>
+</kits>
+<spawns>
+    <default region="obs-spawn" yaw="90"/>
+    <!-- Human Spawns -->
+    <spawn filter="before-release" team="human-team" kit="default-human-kit" region="human-spawn" yaw="90"/>
+    <spawn filter="after-release" team="human-team" kit="zombie-switch-kit" region="human-spawn" yaw="90"/>
+    <!-- Zombie Spawns -->
+    <spawn team="zombie-team" kit="zombie-spawn-kit" region="zombie-spawn" yaw="-90"/>
+</spawns>
+<filters>
+    <not id="after-release">
+        <countdown id="before-release" duration="10" message="${zombie-team-name} will be released in {0}">
+            <match-running/>
+        </countdown>
+    </not>
+</filters>
+<regions>
+    <point id="obs-spawn">222.5,31,398.5</point>
+    <point id="human-spawn">199.5,7,420.5</point>
+    <point id="zombie-spawn">69.5,16,398.5</point>
+    <cuboid id="zombie-cage" min="71,16,397" size="-3,3,3"/>
+    <apply region="zombie-cage" leave="all(zombie-team,after-release)"/>
+</regions>
+<kill-rewards>
+    <kill-reward filter="human-team">
+        <kit id="human-kill-reward">
+            <effect duration="5" amplifier="2">regeneration</effect>
+        </kit>
+    </kill-reward>
+</kill-rewards>
+</map>

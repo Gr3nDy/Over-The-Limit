@@ -1,0 +1,65 @@
+<map proto="1.5.0">
+<include id="infection"/>
+<name>Lost</name>
+<version>1.1.1</version>
+<created>2017-09-23</created>
+<constants>
+    <constant id="time-limit">7</constant>
+    <constant id="compass-distribution-time">6</constant>
+    <constant id="zombie-team-color">green</constant>
+    <constant id="human-team-color">blue</constant>
+</constants>
+<authors>
+    <author uuid="42195cb9-b21b-42f5-b938-5ef46f303fcd"/> <!-- _Bill -->
+    <author uuid="5a5a27fa-084e-44ff-803e-a3b856c34b26"/> <!-- Thallid -->
+    <author uuid="39a9e1b5-1e1d-40c0-8c16-69a9568efa72" contribution="Conversion"/> <!-- Teejers -->
+    <author uuid="b13b0b00-a8f9-422b-8963-b3d18bf80aa6" contribution="Conversion"/> <!-- Bearinx -->
+    <author uuid="811968c3-0a9f-4cb5-80af-19ce37141341" contribution="Conversion"/> <!-- BennyDoesStuff -->
+</authors>
+<broadcasts>
+    <alert after="2s">The ${zombie-team-name} will be released in `c8 seconds`r!</alert>
+    <tip after="20s" every="2m">${zombie-team-name} are able to `edouble-jump`r every 5 seconds.</tip>
+    <alert after="10s">The ${zombie-team-name} has been `creleased`r!</alert>
+</broadcasts>
+<kits>
+    <kit id="zombie-spawn-kit" parent="default-zombie-kit" force="true">
+        <double-jump recharge-time="5s" power="2" recharge-before-landing="true"/>
+    </kit>
+    <lend filter="all(alive,not(after-release),zombie-team)">
+        <kit>
+            <effect amplifier="255">weakness</effect>
+            <effect amplifier="255">slow</effect>
+            <effect>blindness</effect>
+        </kit>
+    </lend>
+</kits>
+<spawns>
+    <default region="obs-spawn" yaw="-90"/>
+    <!-- Human Spawns -->
+    <spawn filter="before-release" team="human-team" kit="default-human-kit" region="human-spawn" yaw="180"/>
+    <spawn filter="after-release" team="human-team" kit="zombie-switch-kit" region="human-spawn" yaw="180"/>
+    <!-- Zombie Spawns -->
+    <spawn team="zombie-team" kit="zombie-spawn-kit" region="zombie-spawn" yaw="154"/>
+</spawns>
+<filters>
+    <not id="after-release">
+        <countdown id="before-release" duration="10" message="${zombie-team-name} will be released in {0}">
+            <match-running/>
+        </countdown>
+    </not>
+</filters>
+<regions>
+    <point id="obs-spawn">439.5,203,320.5</point>
+    <point id="human-spawn">527.5,171,285.5</point>
+    <point id="zombie-spawn">523.5,165,385.5</point>
+    <cuboid id="zombie-cage" min="522,165,384" size="3,3,3"/>
+    <apply region="zombie-cage" leave="all(zombie-team,after-release)"/>
+</regions>
+<kill-rewards>
+    <kill-reward filter="human-team">
+        <kit id="human-kill-reward">
+            <effect duration="5" amplifier="2">regeneration</effect>
+        </kit>
+    </kill-reward>
+</kill-rewards>
+</map>

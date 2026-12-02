@@ -1,0 +1,94 @@
+<map proto="1.5.0">
+<name>The Hill</name>
+<version>1.2.0</version>
+<include id="gapple-kill-reward"/>
+<objective>Capture and hold the hills</objective>
+<gamemode>koth</gamemode>
+<authors>
+    <author uuid="374988d6-4569-444e-885a-409c2f55e310" contribution="Map Creator"/> <!-- Articray -->
+    <author uuid="9bfbc560-244a-4e28-ab70-185f39740ec1" contribution="XML and Planning"/> <!-- TheZaner -->
+    <author uuid="06078e7e-6a7b-4d31-8f74-853072b182bb" contribution="Building and Planning"/> <!-- xXFracXx -->
+</authors>
+<contributors>
+    <contributor uuid="ba4a93aa-4935-4a71-bab2-a58f9a124e7b" contribution="MCEdit, Feedback and XML Fixing"/> <!-- ItsMiiOlly -->
+    <contributor uuid="dad8b95c-cf6a-44df-982e-8c8dd70201e0" contribution="Ideas, Building, Server Hosting, and real XML Fixing"/> <!-- ElectroidFilms -->
+    <contributor uuid="a59dce2e-79e2-4229-ab83-98c885fceb23" contribution="Feedback and Planning"/> <!-- XxNarwhalexX -->
+</contributors>
+<teams>
+    <team id="orange-team" color="gold" max="40">Orange</team>
+    <team id="purple-team" color="dark purple" max="40">Purple</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+		<clear/>
+        <item slot="0" unbreakable="true" material="stone sword"/>
+        <item slot="1" unbreakable="true" material="bow"/>
+        <item slot="2" material="golden apple"/>
+        <item slot="8" amount="16" material="arrow"/>
+        <helmet team-color="true" unbreakable="true" material="leather helmet"/>
+        <chestplate team-color="true" unbreakable="true" material="leather chestplate"/>
+		<leggings unbreakable="true" enchantment="protection projectile:3" material="chainmail leggings"/>
+		<boots unbreakable="true" material="iron boots"/>
+        <effect duration="8" amplifier="3">heal</effect>
+    </kit>
+</kits>
+<spawns>
+	<spawn team="orange-team" kit="spawn-kit" yaw="0">
+        <region>
+		    <cylinder base="1101,11,-604" radius="1" height="1"/>
+        </region>
+	</spawn>
+	<spawn team="purple-team" kit="spawn-kit" yaw="180">
+        <region>
+		    <cylinder base="1101,11,-472" radius="1" height="1"/>
+        </region>
+	</spawn>
+	<default yaw="-90">
+        <region>
+		    <cuboid min="1024,40,-538" max="1024,40,-538"/>
+        </region>
+	</default>
+</spawns>
+<control-points incremental="true" neutral-state="true" show-progress="true" required="false">
+    <control-point name="Hill" capture-time="15s" points="1" progress="hill" captured="hill">
+        <capture>
+            <cylinder id="hill" base="1101,31,-538" radius="9" height="5"/>
+        </capture>
+    </control-point>
+    <control-point name="Cave" capture-time="10s" points="1" progress="cave" captured="cave">
+        <capture>
+            <cylinder id="cave" base="1101,9,-538" radius="11" height="5"/>
+        </capture>
+    </control-point>
+</control-points>
+<score>
+    <limit>750</limit>
+</score>
+<regions>
+    <apply block="never"/>
+</regions>
+<toolrepair>
+	<tool>stone sword</tool>
+	<tool>bow</tool>
+</toolrepair>
+<itemkeep>
+	<item>arrow</item>
+	<item>golden apple</item>
+</itemkeep>
+<itemremove>
+	<item>leather helmet</item>
+	<item>leather chestplate</item>
+	<item>chainmail leggings</item>
+	<item>iron boots</item>
+	<item>glass bottle</item>
+</itemremove>
+<kill-rewards>
+    <kill-reward>
+	    <item amount="8">arrow</item>
+    </kill-reward>
+</kill-rewards>
+<hunger>
+	<depletion>off</depletion>
+</hunger>
+<timelock>on</timelock>
+</map>

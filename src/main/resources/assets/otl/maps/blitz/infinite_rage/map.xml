@@ -1,0 +1,97 @@
+<map proto="1.5.0">
+<name>Infinite</name>
+<version>1.0.8</version>
+<created>2015-03-15</created>
+<objective>Eliminate your opponents!</objective>
+<gamemode>br</gamemode>
+<gamemode>arcade</gamemode>
+<authors>
+    <author uuid="e79fbdc9-627e-4dac-97a6-81a3046220d7"/> <!-- AtlasGames -->
+</authors>
+<contributors>
+    <contributor uuid="bb628049-e368-4b1c-b8aa-d4557ae9416b" contribution="XML"/> <!-- Anthonny -->
+</contributors>
+<teams>
+    <team id="red" color="dark red" max="12" max-overfill="15">Red</team>
+    <team id="blue" color="blue" max="12" max-overfill="15">Blue</team>
+</teams>
+<kits>
+    <kit id="obs">
+        <effect amplifier="2">speed</effect>
+        <effect amplifier="2">jump</effect>
+    </kit>
+    <kit id="spawn-kit" parents="obs">
+        <item slot="0" lore="1 Hit Kill!" enchantment="damage all:10" material="iron sword"/>
+        <item slot="1" lore="1 Shot Kill!" enchantment="arrow damage:10" material="bow"/>
+        <item slot="2" material="arrow"/>
+        <item slot="8" amount="2" material="ender pearl"/>
+        <helmet locked="true" team-color="true" material="leather helmet"/>
+        <chestplate material="iron chestplate"/>
+        <leggings locked="true" team-color="true" material="leather leggings"/>
+        <boots locked="true" team-color="true" material="leather boots"/>
+        <effect duration="3" amplifier="10">damage resistance</effect>
+        <game-mode>adventure</game-mode>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="red" kit="spawn-kit">
+        <region yaw="135">
+            <point>29.5,20,95.5</point>
+        </region>
+    </spawn>
+    <spawn team="blue" kit="spawn-kit">
+        <region yaw="-45">
+            <point>-37.5,19,-11.5</point>
+        </region>
+    </spawn>
+    <default kit="obs">
+        <region>
+            <point>1.5,59,-8.5</point>
+        </region>
+    </default>
+</spawns>
+<regions>
+    <union id="rooftops">
+        <cuboid id="roof_1" min="-63,81,-12" max="-38,93,12"/>
+        <cuboid id="roof_2" min="-13,53,-30" max="13,65,-4"/>
+        <cuboid id="roof_3" min="64,70,-25" max="37,83,2"/>
+        <cuboid id="roof_4" min="40,51,27" max="14,63,53"/>
+        <cuboid id="roof_5" min="55,50,70" max="28,62,96"/>
+        <cuboid id="roof_6" min="0,50,90" max="-28,63,116"/>
+        <cuboid id="roof_7" min="-32,41,37" max="-8,53,61"/>
+    </union>
+    <apply region="rooftops" enter="never" message="You may not go onto the rooftops!"/>
+    <apply block="never"/>
+</regions>
+<time>5m</time>
+<blitz>
+    <lives>2</lives>
+</blitz>
+<rage/>
+<kill-rewards>
+    <kill-reward>
+        <item material="arrow"/>
+    </kill-reward>
+    <kill-reward>
+        <filter>
+            <kill-streak count="2"/>
+        </filter>
+        <item material="ender pearl"/>
+    </kill-reward>
+</kill-rewards>
+<itemremove>
+    <item>iron sword</item>
+    <item>bow</item>
+    <item>leather helmet</item>
+    <item>iron chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+</itemremove>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<disabledamage>
+    <damage>fall</damage>
+</disabledamage>
+<respawn auto="true"/>
+</map>

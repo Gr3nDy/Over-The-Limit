@@ -1,0 +1,112 @@
+<map proto="1.5.0">
+<name>Senex 3</name>
+<version>2.2.4</version>
+<objective>Destroy the enemy team's monuments!</objective>
+<gamemode>dtm</gamemode>
+<include id="gapple-kill-reward"/>
+<authors>
+    <author uuid="44df6b20-168f-4389-b7ac-434518207c2f"/> <!-- ParaPenguin -->
+    <author uuid="bf331953-4f92-43ee-8abc-7544b8234936"/> <!-- ViceWatercolour -->
+</authors>
+<teams>
+    <team id="orange-team" color="gold" max="20">Orange</team>
+    <team id="purple-team" color="dark purple" max="20">Purple</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <item slot="0" unbreakable="true" material="stone sword"/>
+        <item slot="1" unbreakable="true" enchantment="arrow infinite" material="bow"/>
+        <item slot="2" unbreakable="true" material="diamond pickaxe"/>
+        <item slot="3" unbreakable="true" material="stone axe"/>
+        <item slot="4" amount="64" material="wood"/>
+        <item slot="5" amount="64" material="wood"/>
+        <item slot="6" amount="64" material="wood"/>
+        <item slot="7" material="golden apple"/>
+        <item slot="8" amount="32" material="cooked beef"/>
+        <item slot="28" material="arrow"/>
+        <helmet unbreakable="true" team-color="true" material="leather helmet"/>
+        <leggings unbreakable="true" team-color="true" material="leather leggings"/>
+        <chestplate unbreakable="true" material="chainmail chestplate"/>
+        <boots unbreakable="true" material="iron boots"/>
+        <effect duration="5" amplifier="5">damage resistance</effect>
+        <effect duration="5" amplifier="5">heal</effect>
+    </kit>
+</kits>
+<spawns>
+    <default yaw="180">
+        <region>
+            <point>82.5,37,-809.5</point>
+        </region>
+    </default>
+    <spawn team="orange-team" kit="spawn-kit" yaw="90">
+        <region>
+            <point>36.5,18,-878.5</point>
+        </region>
+    </spawn>
+    <spawn team="purple-team" kit="spawn-kit" yaw="-90">
+        <region>
+            <point>128.5, 18, -878.5</point>
+        </region>
+    </spawn>
+</spawns>
+<regions>
+    <!-- Definitions -->
+     <negative id="playable">
+        <rectangle min="-30,-816" max="195,-940"/>
+    </negative>
+    <union id="spawn-protections">
+        <cylinder id="purple-spawn" base="128.5,13,-879.5" height="255" radius="9"/>
+        <cylinder id="orange-spawn" base="36.5,13,-879.5" height="255" radius="9"/>
+        <cuboid id="purple-spawn-bridge-protection" min="136,8,-872" max="150,oo,-886"/>
+        <cuboid id="orange-spawn-bridge-protection" min="14,8,-872" max="28,oo,-886"/>
+    </union>
+    <!-- Applications -->
+    <apply region="playable" block="never" message="You may not build outside of the playing field!"/>
+    <apply region="spawn-protections" block="never" message="You may not modify the spawn area."/>
+    <apply region="orange-spawn" enter="orange-team" message="You may not enter the enemy's spawn."/>
+    <apply region="purple-spawn" enter="purple-team" message="You may not enter the enemy's spawn."/>
+</regions>
+<destroyables materials="obsidian" sparks="true">
+    <destroyable id="left-orange" name="Left Monument" owner="orange-team">
+        <region>
+            <block>36,13,-839</block>
+        </region>
+    </destroyable>
+    <destroyable id="right-orange" name="Right Monument" owner="orange-team">
+        <region>
+            <block>36,13,-919</block>
+        </region>
+    </destroyable>
+    <destroyable id="left-purple" name="Left Monument" owner="purple-team">
+        <region>
+            <block>128,13,-919</block>
+        </region>
+    </destroyable>
+    <destroyable id="right-purple" name="Right Monument" owner="purple-team">
+        <region>
+            <block>128,13,-839</block>
+        </region>
+    </destroyable>
+</destroyables>
+<toolrepair>
+    <tool>stone sword</tool>
+    <tool>bow</tool>
+    <tool>diamond pickaxe</tool>
+    <tool>stone axe</tool>
+</toolrepair>
+<itemremove>
+   <item>obsidian</item>
+   <item>cooked beef</item>
+   <item>leather helmet</item>
+   <item>chainmail chestplate</item>
+   <item>leather leggings</item>
+   <item>iron boots</item>
+</itemremove>
+<itemkeep>
+   <item>wood</item>
+   <item>arrow</item>
+   <item>golden apple</item>
+</itemkeep>
+<timelock>on</timelock>
+<maxbuildheight>33</maxbuildheight>
+</map>

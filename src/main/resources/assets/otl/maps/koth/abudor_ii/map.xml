@@ -1,0 +1,142 @@
+<map proto="1.4.2">
+<name>Abudor II</name>
+<version>1.0.3</version>
+<created>2014-06-15</created>
+<objective>Capture the hills to score points and win.</objective>
+<gamemode>koth</gamemode>
+<authors>
+    <author uuid="8f9344cf-7367-4e28-9f24-5c66422f28c9"/> <!-- Timothee38 -->
+    <author uuid="08724344-a5af-4283-99fa-5a7bfb39b137"/> <!-- OllieGamerZ -->
+    <author uuid="b0900577-7604-4dc7-9e82-f431da31e456"/> <!-- Dracoheart2 -->
+</authors>
+<contributors>
+    <contributor uuid="af9c1942-af66-42d1-89f9-9b677c281e03" contribution="Potions and spawners"/> <!-- _IQ -->
+</contributors>
+<rules>
+    <rule>Fall damage is disabled.</rule>
+</rules>
+<teams>
+    <team id="red" color="dark red" max="10">Red</team>
+    <team id="blue" color="blue" max="10">Blue</team>
+    <team id="yellow" color="yellow" max="10">Yellow</team>
+    <team id="green" color="green" max="10">Green</team>
+</teams>
+<kits>
+    <kit id="spawn">
+        <item slot="0" unbreakable="true" material="stone sword"/>
+        <item slot="1" unbreakable="true" enchantment="arrow infinite:1" material="bow"/>
+        <item slot="2" amount="32" material="golden carrot"/>
+        <item slot="3" amount="2" material="golden apple"/>
+        <item slot="28" material="arrow"/>
+        <helmet team-color="true" locked="true" material="stained glass"/>
+        <chestplate unbreakable="true" locked="true" material="iron chestplate"/>
+        <leggings unbreakable="true" locked="true" team-color="true" material="leather leggings"/>
+        <boots unbreakable="true" locked="true" team-color="true" material="leather boots"/>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="blue" kit="spawn" yaw="45">
+        <region>
+            <point>17.5,14,-105.5</point>
+        </region>
+    </spawn>
+    <spawn team="green" kit="spawn" yaw="-135">
+        <region>
+            <point>-66.5,14,-21.5</point>
+        </region>
+    </spawn>
+    <spawn team="yellow" kit="spawn" yaw="-45">
+        <region>
+            <point>-66.5,14,-105.5</point>
+        </region>
+    </spawn>
+    <spawn team="red" kit="spawn" yaw="135">
+        <region>
+            <point>17.5,14,-21.5</point>
+        </region>
+    </spawn>
+    <default yaw="90">
+        <region>
+            <point>-24.5,42,-63.5</point>
+        </region>
+    </default>
+</spawns>
+<filters>
+    <deny id="deny-beacon">
+        <material>beacon</material>
+    </deny>
+</filters>
+<regions>
+    <apply block="never" use="deny-beacon"/>
+</regions>
+<control-points capture-time="10s" incremental="true" neutral-state="true" show-progress="true" required="false">
+    <control-point name="Alpha">
+        <capture>
+            <cuboid min="-4,5,-83" max="5,10,-93" />
+        </capture>
+        <progress>
+            <cuboid min="-4,5,-83" max="5,6,-93" />
+        </progress>
+        <captured>
+            <cuboid min="-4,5,-83" max="5,26,-93" />
+        </captured>
+    </control-point>
+    <control-point name="Beta">
+        <capture>
+            <cuboid min="-44,5,-83" max="-54,10,-93" />
+        </capture>
+        <progress>
+            <cuboid min="-44,5,-83" max="-54,6,-93" />
+        </progress>
+        <captured>
+            <cuboid min="-44,5,-83" max="-54,26,-93" />
+        </captured>
+    </control-point>
+    <control-point name="Gamma">
+        <capture>
+            <cuboid min="-4,5,-43" max="5,10,-33" />
+        </capture>
+        <progress>
+            <cuboid min="-4,5,-43" max="5,6,-33" />
+        </progress>
+        <captured>
+            <cuboid min="-4,5,-43" max="5,26,-33" />
+        </captured>
+    </control-point>
+    <control-point name="Delta">
+        <capture>
+            <cuboid min="-44,5,-43" max="-54,10,-33" />
+        </capture>
+        <progress>
+            <cuboid min="-44,5,-43" max="-54,6,-33" />
+        </progress>
+        <captured>
+            <cuboid min="-44,5,-43" max="-54,26,-33" />
+        </captured>
+    </control-point>
+</control-points>
+<score>
+    <limit>500</limit>
+</score>
+<kill-rewards>
+    <kill-reward>
+        <item material="golden apple"/>
+    </kill-reward>
+</kill-rewards>
+<itemremove>
+    <item>leather boots</item>
+    <item>leather leggings</item>
+    <item>iron chestplate</item>
+    <item>golden carrot</item>
+    <item>golden apple</item>
+    <item>stained glass</item>
+</itemremove>
+<toolrepair>
+    <tool>stone sword</tool>
+    <tool>bow</tool>
+</toolrepair>
+<timelock>on</timelock>
+<disabledamage>
+    <damage>fall</damage>
+</disabledamage>
+</map>

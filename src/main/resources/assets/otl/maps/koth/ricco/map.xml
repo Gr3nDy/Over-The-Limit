@@ -1,0 +1,189 @@
+<map proto="1.5.0">
+<name>Ricco</name>
+<variant id="christmas" world="christmas">Christmas</variant>
+<variant id="halloween" world="halloween">Halloween</variant>
+<variant id="rage">Rage</variant>
+<variant id="rage_christmas" world="christmas">Rage Christmas</variant>
+<variant id="rage_halloween" world="halloween">Rage Halloween</variant>
+<version>2.2.4</version>
+<objective>Be the first team to reach 1200 points by capturing the hills!</objective>
+<gamemode>koth</gamemode>
+<if variant="rage,rage_christmas,rage_halloween">
+    <gamemode>rage</gamemode>
+    <gamemode>arcade</gamemode>
+</if>
+<if variant="default">
+    <created>2019-09-02</created>
+</if>
+<if variant="christmas,rage_christmas">
+    <created>2021-11-02</created>
+</if>
+<if variant="halloween,rage_halloween">
+    <created>2024-03-31</created>
+</if>
+<if variant="rage">
+    <created>2022-06-11</created>
+</if>
+<!-- Finer map controls -->
+<if variant="default,rage">
+    <constant id="yellow-team-color">Yellow</constant>
+</if>
+<unless variant="default,rage">
+    <constant id="yellow-team-color">Green</constant>
+</unless>
+<if variant="default,christmas,halloween"> <!-- Targets non-Rage variants -->
+    <constant id="sword-enchantment" delete="true"/>
+    <constant id="bow-enchantment" delete="true"/>
+    <constant id="arrow-amount">16</constant>
+    <constant id="hill-capture-time">5s</constant>
+    <include id="gapple-kill-reward"/>
+</if>
+<if variant="rage,rage_christmas,rage_halloween"> <!-- Targets Rage variants -->
+    <constant id="sword-enchantment">damage_all:10</constant>
+    <constant id="bow-enchantment">arrow_damage:10</constant>
+    <constant id="arrow-amount" delete="true"/>
+    <constant id="hill-capture-time">3s</constant>
+</if>
+<!-- Authors and Contributors -->
+<authors>
+    <author uuid="db3e4ab9-7c34-4342-8aca-63db60ec8d1b"/> <!-- Henrs -->
+    <if variant="rage,rage_christmas,rage_halloween">
+        <author uuid="53af1e46-7424-485b-97de-7bf8d854a2aa" contribution="Rage version"/> <!-- __BT -->
+    </if>
+</authors>
+<contributors>
+    <if variant="rage,rage_christmas,rage_halloween">
+        <contributor uuid="5fa68d7e-a2e8-4ff4-8bb6-c4d6d53cdfdf" contribution="Inspiration"/> <!-- Prolav -->
+        <contributor uuid="74348d1f-6c4e-4629-bb8a-19371dbfa516" contribution="Inspiration"/> <!-- Preinstalled -->
+    </if>
+    <unless variant="default,rage">
+        <contributor uuid="571c1d9d-4d49-43bd-bfdb-30563e920ca9" contribution="Christmas / Halloween edit"/> <!-- Wesdial -->
+    </unless>
+</contributors>
+<!-- Teams -->
+<teams>
+    <team id="red-team" color="dark red" max="16">Red</team>
+    <team id="yellow-team" color="${yellow-team-color}" max="16">${yellow-team-color}</team>
+</teams>
+<!-- Kits -->
+<kits>
+    <kit id="spawn-kit">
+        <clear/>
+        <item slot="0" unbreakable="true" enchantments="${sword-enchantment}" material="stone sword"/>
+        <item slot="1" unbreakable="true" enchantments="${bow-enchantment}" material="bow"/>
+        <item slot="2" amount="16" material="leaves"/>
+        <item slot="3" unbreakable="true" material="shears"/>
+        <item slot="8" amount="${arrow-amount}" material="arrow"/>
+        <helmet unbreakable="true" material="iron helmet"/>
+        <chestplate unbreakable="true" material="chainmail chestplate"/>
+        <leggings unbreakable="true" team-color="true" material="leather leggings"/>
+        <boots unbreakable="true" team-color="true" material="leather boots"/>
+        <effect duration="5" amplifier="5">damage resistance</effect>
+    </kit>
+</kits>
+<!-- Spawns -->
+<spawns>
+    <spawn team="red-team" kit="spawn-kit">
+        <region>
+            <point>-11.5,6,-48.5</point>
+        </region>
+    </spawn>
+    <spawn yaw="180" team="yellow-team" kit="spawn-kit">
+        <region>
+            <point>12.5,6,49.5</point>
+        </region>
+    </spawn>
+    <default yaw="90">
+        <region>
+            <point>0.5,40,0.5</point>
+        </region>
+    </default>
+</spawns>
+<!-- Filters -->
+<filters>
+    <material id="leaves">leaves</material>
+</filters>
+<!-- Regions -->
+<regions>
+    <union id="spawns">
+        <cuboid min="-8.5,6,-41.5" max="-14.5,16,-52.5"/>
+        <cuboid min="9.5,6,42.5" max="15.5,16,53.5"/>
+    </union>
+    <above id="playable" y="1"/>
+    <below id="non-playable" y="1"/>
+    <apply region="spawns" block="never" message="You may not build in spawn!"/>
+    <apply region="non-playable" block="never" message="You may not modify the `9water `cor `7the void`c!"/>
+    <apply region="playable" block="leaves" message="You may only break and place `2Oak Leaves `cwithin the map!"/>
+</regions>
+<!-- Control Points -->
+<control-points required="false" incremental="true" capture-time="${hill-capture-time}">
+    <control-point name="Point A">
+        <capture>
+            <cuboid min="26,2,-23" max="19,4,-16"/>
+        </capture>
+        <progress>
+            <cuboid min="26,2,-23" max="19,4,-16"/>
+        </progress>
+    </control-point>
+    <control-point name="Middle">
+        <capture>
+            <cuboid min="-3,7,4" max="4,10,-3"/>
+        </capture>
+        <progress>
+            <cuboid min="-3,7,4" max="4,10,-3"/>
+        </progress>
+    </control-point>
+    <control-point name="Point B">
+        <capture>
+            <cuboid min="-25,2,24" max="-18,4,17"/>
+        </capture>
+        <progress>
+            <cuboid min="-25,2,24" max="-18,4,17"/>
+        </progress>
+    </control-point>
+</control-points>
+<!-- Map Control -->
+<if variant="rage,rage_christmas,rage_halloween">
+    <rage/>
+    <disabledamage>
+        <damage>fall</damage>
+    </disabledamage>
+</if>
+<score>
+    <limit>1200</limit>
+    <if variant="rage,rage_christmas,rage_halloween">
+        <kills>1</kills>
+    </if>
+</score>
+<!-- Misc -->
+<itemremove>
+    <item>stone sword</item>
+    <item>bow</item>
+    <item>leaves</item>
+    <item>shears</item>
+    <item>arrow</item>
+    <item>iron helmet</item>
+    <item>chainmail chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>sapling</item>
+</itemremove>
+<itemkeep>
+    <item>golden apple</item>
+</itemkeep>
+<kill-rewards>
+    <kill-reward>
+        <if variant="default,christmas,halloween">
+            <item amount="4" material="arrow"/>
+        </if>
+        <if variant="rage,rage_christmas,rage_halloween">
+            <item material="arrow"/>
+        </if>
+        <item amount="8" material="leaves"/>
+    </kill-reward>
+</kill-rewards>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<maxbuildheight>14</maxbuildheight>
+</map>

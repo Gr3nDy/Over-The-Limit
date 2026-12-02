@@ -1,0 +1,130 @@
+<map proto="1.4.2">
+<name>TechnoWar</name>
+<created>2018-08-20</created>
+<version>1.0.3</version>
+<objective>Capture both wools and bring them back to your base!</objective>
+<gamemode>ctw</gamemode>
+<authors>
+    <author uuid="dfacf568-6110-4362-809c-6c59c1eb6391"/> <!-- _Rascal -->
+</authors>
+<teams>
+    <team id="blue-team" color="blue" max="16">Blue</team>
+    <team id="red-team" color="dark red" max="16">Red</team>
+</teams>
+<kits>
+    <kit id="default">
+        <clear/>
+        <item slot="0" unbreakable="true" material="iron sword"/>
+        <item slot="1" unbreakable="true" material="bow"/>
+        <item slot="2" unbreakable="true" material="iron axe"/>
+        <item slot="3" amount="64" material="wood"/>
+        <item slot="4" amount="64" material="wood"/>
+        <item slot="7" material="golden apple"/>
+        <item slot="8" amount="16" material="cooked beef"/>
+        <item slot="9" amount="16" material="arrow"/>
+        <chestplate unbreakable="true" material="chainmail chestplate"/>
+        <boots unbreakable="true" material="iron boots"/>
+    </kit>
+    <kit id="blue-kit" parents="default">
+        <helmet unbreakable="true" color="3C44AA" material="leather helmet"/>
+        <leggings unbreakable="true" color="3C44AA" material="leather leggings"/>
+    </kit>
+    <kit id="red-kit" parents="default">
+        <helmet unbreakable="true" color="B02E26" material="leather helmet"/>
+        <leggings unbreakable="true" color="B02E26" material="leather leggings"/>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="blue-team" kit="blue-kit" yaw="180" region="blue-spawn"/>
+    <spawn team="red-team" kit="red-kit" region="red-spawn"/>
+    <default yaw="-90" region="obs-spawn"/>
+</spawns>
+<wools craftable="false">
+    <wool team="blue-team" monument="blue-team-orange-wool" color="orange" location="-93,56,-37"/>
+    <wool team="blue-team" monument="blue-team-yellow-wool" color="yellow" location="93,56,-69"/>
+    <wool team="red-team" monument="red-team-cyan-wool" color="cyan" location="-93,56,69"/>
+    <wool team="red-team" monument="red-team-purple-wool" color="purple" location="93,56,37"/>
+</wools>
+<filters>
+    <not id="not-blue">
+        <team id="only-blue">blue-team</team>
+    </not>
+    <not id="not-red">
+        <team id="only-red">red-team</team>
+    </not>
+    <not id="not-void">
+        <void/>
+    </not>
+</filters>
+<regions>
+    <union id="spawn-protections">
+        <cuboid id="blue-spawn-protection" min="-17,0,81" max="17,oo,95"/>
+        <cuboid id="red-spawn-protection" min="-17,0,-81" max="17,oo,-95"/>
+    </union>
+    <union id="blue-team-wool-rooms">
+        <cuboid id="cyan-wool-room" min="-79,0,63" max="-97,oo,75"/>
+        <cuboid id="purple-wool-room" min="80,0,43" max="97,oo,31"/>
+    </union>
+    <union id="red-team-wool-rooms">
+        <cuboid id="orange-wool-room" min="-79,0,-43" max="-97,oo,-31"/>
+        <cuboid id="yellow-wool-room" min="80,0,-63" max="97,oo,-75"/>
+    </union>
+    <point id="blue-spawn">0.5,56,88.5</point>
+    <point id="red-spawn">0.5,56,-87</point>
+    <point id="obs-spawn">0.5,99,0.5</point>
+    <!-- Wool Monuments -->
+    <!-- Blue Team -->
+    <block id="blue-team-orange-wool">-1,57,92</block>
+    <block id="blue-team-yellow-wool">1,57,92</block>
+    <!-- Red Team -->
+    <block id="red-team-cyan-wool">-1,57,-92</block>
+    <block id="red-team-purple-wool">1,57,-92</block>
+    <!-- Buildable Void -->
+    <union id="void-filters">
+        <rectangle id="void-cyan-orange" min="-37,41" max="-50,-41"/>
+        <rectangle id="void-purple-yellow" min="37,41" max="50,-41"/>
+    </union>
+    <negative id="not-map">
+        <rectangle id="map" min="-96,97" max="97,-96"/>
+    </negative>
+    <apply region="not-map" block="never" message="You may not edit outside the map!"/>
+    <apply region="spawn-protections" block="never" message="You are not allowed to modify terrain here."/>
+    <apply region="blue-spawn-protection" enter="only-blue" message="You may not enter the enemy spawn."/>
+    <apply region="red-spawn-protection" enter="only-red" message="You may not enter the enemy spawn."/>
+    <apply enter="only-blue" region="red-team-wool-rooms" message="You may not enter your own wool room!"/>
+    <apply enter="only-red" region="blue-team-wool-rooms" message="You may not enter your own wool room!"/>
+    <apply block="only-blue" region="red-team-wool-rooms" message="You are not allowed to modify terrain here."/>
+    <apply block="only-red" region="blue-team-wool-rooms" message="You are not allowed to modify terrain here."/>
+    <apply block="never" region="void-filters" message="You may not build over the void!"/>
+</regions>
+<itemremove>
+    <item>iron sword</item>
+    <item>bow</item>
+    <item>iron axe</item>
+    <item>wood</item>
+    <item>cooked beef</item>
+    <item>leather helmet</item>
+    <item>chainmail chestplate</item>
+    <item>leather leggings</item>
+    <item>iron boots</item>
+</itemremove>
+<itemkeep>
+	<item>golden apple</item>
+	<item>arrow</item>
+</itemkeep>
+<kill-rewards>
+    <kill-reward>
+        <item material="golden apple"/>
+        <item amount="4" material="arrow"/>
+    </kill-reward>
+</kill-rewards>
+<mobs>
+    <filter>
+        <spawn>spawner</spawn>
+    </filter>
+</mobs>
+<gamerules>
+    <doMobSpawning>true</doMobSpawning>
+</gamerules>
+<maxbuildheight>65</maxbuildheight>
+</map>

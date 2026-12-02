@@ -1,0 +1,164 @@
+<map proto="1.5.0" game="Blitz: Spleef">
+<name>TNT Spleef</name>
+<version>0.2.2</version>
+<objective>Spleef everyone on the enemy team!</objective>
+<gamemode>arcade</gamemode>
+<authors>
+    <author uuid="e5eea785-51c1-40fe-a2d0-f83d4c035cd9"/> <!-- pikpikmerchant -->
+    <author uuid="459fd919-0d58-401a-9601-6cab1eb721ab"/> <!-- Reshif -->
+</authors>
+<rules>
+    <rule>All team griefing rules are voided.</rule>
+</rules>
+<players min="2" max="150" colors="true"/>
+<kits>
+    <kit id="spleefers" parents="obs">
+        <item slot="0" name="`c`lTNT" amount="64" material="TNT"/>
+        <item slot="1" name="`c`lTNT" amount="64" material="TNT"/>
+        <chestplate unbreakable="true" enchantment="protection explosions:10" material="chainmail chestplate"/>
+        <effect amplifier="5">slow digging</effect>
+        <effect amplifier="50">weakness</effect>
+        <double-jump enabled="true" recharge-before-landing="true" power="2"/>
+    </kit>
+    <kit id="obs">
+        <effect>night vision</effect>
+    </kit>
+</kits>
+<spawns safe="true">
+    <spawn kit="spleefers" spread="true">
+        <region>
+            <cylinder base="0.5,3,0.5" radius="30" height="3"/>
+        </region>
+    </spawn>
+    <default kit="obs" yaw="90">
+        <region>
+            <cylinder base="0.5,60,0.5" radius="1" height="0"/>
+        </region>
+    </default>
+</spawns>
+<filters>
+    <any id="only-some">
+        <material>snow block</material>
+        <material>clay</material>
+        <material>gravel</material>
+        <material>stone plate</material>
+        <material>sponge</material>
+        <material>tnt</material>
+    </any>
+    <time id="at-30s">30s</time>
+    <time id="at-1m">1m</time>
+    <time id="at-1m30s">1m30s</time>
+    <time id="at-2m">2m</time>
+    <time id="at-2m30s">2m30s</time>
+    <time id="at-3m">3m</time>
+    <time id="at-3m30s">3m30s</time>
+    <time id="at-4m">4m</time>
+    <time id="at-4m30s">4m30s</time>
+    <time id="at-5m">5m</time>
+    <time id="at-5m30s">5m30s</time>
+    <time id="at-6m">6m</time>
+</filters>
+<regions>
+    <cylinder id="player-detection" base="0.5,3,0.5" radius="34" height="6"/>
+    <cylinder id="grenades-spawn-area" base="0.5,4,0.5" radius="34" height="3"/>
+    <apply block-break="only-some"/>
+</regions>
+<time>3m</time>
+<blitz>
+    <lives>1</lives>
+</blitz>
+<renewables>
+    <renewable interval="40s" particles="false" sound="false">
+        <region>
+            <cylinder base="0.5,0,0.5" radius="40" height="5"/>
+        </region>
+        <renew-filter>
+            <any>
+                <material>snow block</material>
+                <material>gravel</material>
+                <material>clay</material>
+                <material>tnt</material>
+                <material>stone plate</material>
+            </any>
+        </renew-filter>
+        <replace-filter>
+            <material>air</material>
+        </replace-filter>
+    </renewable>
+</renewables>
+<spawners>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-30s">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-1m">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-1m30s">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+        <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-2m">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-2m30s">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-3m">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-3m30s">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+        <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-4m">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-4m30s">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-5m">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-5m30s">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-6m">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-6m">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+    <spawner spawn-region="grenades-spawn-area" player-region="player-detection" delay="10s" filter="at-6m">
+        <item material="egg" name="`4Grenade!" grenade="true" grenade-power="3"/>
+    </spawner>
+</spawners>
+<itemremove>
+    <item>snow ball</item>
+    <item>clay ball</item>
+    <item>leather helmet</item>
+    <item>leather chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>stone plate</item>
+    <item>gravel</item>
+    <item>tnt</item>
+    <item>sponge</item>
+</itemremove>
+<toolrepair>
+    <tool>diamond spade</tool>
+</toolrepair>
+<tnt>
+    <instantignite>on</instantignite>
+    <power>2.5</power>
+    <fuse>2s</fuse>
+</tnt>
+<disabledamage>
+    <damage>fall</damage>
+    <damage>entity attack</damage>
+    <damage>entity explosion</damage>
+</disabledamage>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+</map>

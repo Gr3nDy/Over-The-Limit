@@ -1,0 +1,108 @@
+<map proto="1.5.0">
+<name>Chemical Reaction</name>
+<version>1.0.6</version>
+<created>2013-07-10</created>
+<objective>Kill the enemy players as much as you can before time runs out.</objective>
+<gamemode>tdm</gamemode>
+<phase>staging</phase>
+<authors>
+    <author uuid="5e1c0b5d-cfdd-4e10-95cd-c53f8ee92150" contribution="Map design"/> <!-- Pandaboy999 -->
+</authors>
+<contributors>
+    <contributor uuid="d8ba993b-77dc-443d-ab5f-690f30ec8dfb" contribution="Moral Support"/> <!-- vPixel -->
+    <contributor uuid="dc930d16-9145-4ae0-9ee6-71bd4786512f" contribution="Feedback"/> <!-- Ranil -->
+    <contributor uuid="c95e0a45-8208-430a-a1a2-1e27333445a4" contribution="Terraforming"/> <!-- Skippy369 -->
+</contributors>
+<teams>
+    <team id="red" color="dark red" max="25">Red</team>
+    <team id="blue" color="blue" max="25">Blue</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <item slot="0" enchantment="damage all" material="diamond sword"/>
+        <item slot="1" enchantment="arrow damage" material="bow"/>
+        <item slot="2" damage="16453" material="potion"/>
+        <item slot="3" damage="16453" material="potion"/>
+        <item slot="4" damage="16453" material="potion"/>
+        <item slot="5" damage="8226" material="potion"/>
+        <item slot="6" damage="8201" material="potion"/>
+        <item slot="7" amount="2" material="ender pearl"/>
+        <item slot="8" amount="32" material="cooked beef"/>
+        <item slot="28" amount="32" material="arrow"/>
+        <item slot="30" damage="8193" material="potion"/>
+        <item slot="31" damage="8193" material="potion"/>
+        <item slot="32" damage="8226" material="potion"/>
+        <item slot="33" damage="8201" material="potion"/>
+        <item slot="13" damage="16394" material="potion"/>
+        <item slot="22" damage="16394" material="potion"/>
+        <item slot="14" damage="16392" material="potion"/>
+        <item slot="23" damage="16392" material="potion"/>
+        <helmet material="diamond helmet"/>
+        <chestplate material="diamond chestplate"/>
+        <leggings material="diamond leggings"/>
+        <boots enchantment="protection fall" material="diamond boots"/>
+        <effect amplifier="4" duration="5">heal</effect>
+        <effect duration="15">increase damage</effect>
+    </kit>
+</kits>
+<spawns>
+    <spawn team="red" kit="spawn-kit" yaw="180">
+        <region>
+            <cylinder base="-37,23,67.5" radius="3" height="1"/>
+        </region>
+    </spawn>
+    <spawn team="blue" kit="spawn-kit">
+        <region>
+            <cylinder base="38,23,-66.5" radius="3" height="1"/>
+        </region>
+    </spawn>
+    <default yaw="270">
+        <region>
+            <cuboid min="58,64,2" max="62,64,-1"/>
+        </region>
+    </default>
+</spawns>
+<filters>
+    <deny id="deny-some">
+        <any>
+            <material>furnace</material>
+            <material>dispenser</material>
+        </any>
+    </deny>
+</filters>
+<regions>
+    <apply block="never" use="deny-some"/>
+</regions>
+<time>10m</time>
+<score>
+    <kills>1</kills>
+</score>
+<toolrepair>
+    <tool>diamond sword</tool>
+    <tool>bow</tool>
+</toolrepair>
+<itemremove>
+    <item>diamond helmet</item>
+    <item>diamond chestplate</item>
+    <item>diamond leggings</item>
+    <item>diamond boots</item>
+    <item>cooked beef</item>
+    <item>glass bottle</item>
+    <item>cooked beef</item>
+    <item>potion</item>
+    <item>ender pearl</item>
+    <item>arrow</item>
+</itemremove>
+<kill-rewards>
+    <kill-reward>
+        <item damage="16453" material="potion"/>
+        <item damage="16453" material="potion"/>
+        <item damage="8226" material="potion"/>
+        <item damage="8201" material="potion"/>
+        <item damage="16394" material="potion"/>
+        <item material="ender pearl"/>
+        <item amount="16" material="arrow"/>
+    </kill-reward>
+</kill-rewards>
+<timelock>on</timelock>
+</map>

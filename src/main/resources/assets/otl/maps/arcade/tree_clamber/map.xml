@@ -1,0 +1,124 @@
+<map proto="1.4.2" game="Tree Clamber">
+<name>Tree Clamber</name>
+<objective>Get to the top!</objective>
+<gamemode>arcade</gamemode>
+<version>1.0.5</version>
+<authors>
+    <author uuid="e79fbdc9-627e-4dac-97a6-81a3046220d7"/> <!-- AtlasGames -->
+</authors>
+<broadcasts>
+    <tip after="7s" every="30s">Plant trees on the dirt and use the bonemeal to grow them.</tip>
+    <tip after="4s" every="30s">You can only place dirt on leaves.</tip>
+    <tip after="1s" every="30s">Use your double-jump to climb the trees!</tip>
+</broadcasts>
+<players min="2" max="8" colors="true"/>
+<kits>
+    <kit id="spawn-kit">
+        <item slot="4" amount="64" material="dirt"/>
+        <item slot="3" amount="64" material="sapling"/>
+        <item slot="5" amount="64" material="sapling"/>
+        <item slot="2" amount="64" damage="15" material="351"/>
+        <item slot="1" amount="64" damage="15" material="351"/>
+        <item slot="0" unbreakable="true" material="shears"/>
+        <item slot="6" amount="64" damage="15" material="351"/>
+        <item slot="7" amount="64" damage="15" material="351"/>
+        <item slot="8" amount="64" damage="15" material="351"/>
+        <leggings color="667F33" material="leather leggings"/>
+        <boots color="667F33" material="leather boots"/>
+        <game-mode>adventure</game-mode>
+        <double-jump power="4"/>
+    </kit>
+</kits>
+<spawns>
+    <spawn kit="spawn-kit" spread="true" angle="0,33,0">
+        <regions>
+            <point>-32,29,1</point>
+            <point>-26,29,-26</point>
+            <point>2,29,-35</point>
+            <point>24,29,-23</point>
+            <point>41,29,0</point>
+            <point>27,29,24</point>
+            <point>0,29,36</point>
+            <point>-22,29,24</point>
+        </regions>
+    </spawn>
+    <default>
+        <regions yaw="180">
+            <point>0.5,6,0.5</point>
+        </regions>
+    </default>
+</spawns>
+<score>
+    <limit>10</limit>
+    <box points="10">
+        <region>
+            <cuboid min="-1,89,-2" max="2,90,1"/>
+        </region>
+    </box>
+</score>
+<blitz>
+    <lives>1</lives>
+</blitz>
+<time>3m</time>
+<item-mods>
+    <rule>
+        <match>
+            <material>dirt</material>
+        </match>
+        <modify>
+            <can-place-on>
+                <material>leaves</material>
+            </can-place-on>
+        </modify>
+    </rule>
+    <rule>
+        <match>
+            <material>sapling</material>
+        </match>
+        <modify>
+            <can-place-on>
+                <material>dirt</material>
+            </can-place-on>
+        </modify>
+    </rule>
+    <rule>
+        <match>
+            <material>351:15</material>
+        </match>
+        <modify>
+            <can-place-on>
+                <material>sapling</material>
+            </can-place-on>
+        </modify>
+    </rule>
+    <rule>
+        <match>
+            <material>351:15</material>
+            <material>dirt</material>
+            <material>sapling</material>
+            <material>shears</material>
+        </match>
+        <modify>
+            <can-destroy>
+                <material>leaves</material>
+            </can-destroy>
+        </modify>
+    </rule>
+</item-mods>
+<itemremove>
+    <item>bow</item>
+    <item>arrow</item>
+    <item>dirt</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>sapling</item>
+    <item>351</item>
+    <item>leaves</item>
+</itemremove>
+<disabledamage>
+    <damage>fall</damage>
+</disabledamage>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+</map>

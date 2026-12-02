@@ -1,0 +1,131 @@
+<map proto="1.5.0">
+<name>Hallow Side</name>
+<version>1.0.5</version>
+<created>2013-10-26</created>
+<phase>staging</phase>
+<objective>Defeat all of the opposing teams within 8 minutes!</objective>
+<gamemode>rage</gamemode>
+<gamemode>br</gamemode>
+<authors>
+    <author uuid="8053ed38-89d9-4096-b265-a0fcce3a1c33" contribution="Main Design, Building"/> <!-- JETUB1 -->
+    <author uuid="1e3b1b79-307a-4093-aaeb-21b2fd419336" contribution="XML Writing, Suggestions"/> <!-- BlockDrop74 -->
+</authors>
+<contributors>
+    <contributor contribution="Feedback">Everyone who gave feedback!</contributor>
+</contributors>
+<rules>
+    <rule>Don't camp in your teams spawn</rule>
+    <rule>Fall damage is disabled</rule>
+</rules>
+<teams>
+    <team id="green" max="10" color="dark green">Green</team>
+    <team id="silver" max="10" color="gray">Silver</team>
+    <team id="gray" max="10" color="dark gray">Gray</team>
+    <team id="red" max="10" color="dark red">Red</team>
+</teams>
+<kits>
+    <kit id="default">
+        <effect amplifier="2">speed</effect>
+        <effect amplifier="2">jump</effect>
+    </kit>
+    <kit id="spawn-kit" parents="default">
+        <item slot="0" name="`7Quartz `rSword" enchantment="damage all:10" material="iron sword"/>
+        <item slot="1" name="`cFire-String `rBow" enchantment="arrow damage:10;arrow fire:10" material="bow"/>
+        <item slot="2" material="baked potato"/>
+        <item slot="28" material="arrow"/>
+        <helmet locked="true" team-color="true" material="leather helmet"/>
+        <leggings locked="true" team-color="true" material="leather leggings"/>
+        <boots locked="true" team-color="true" material="leather boots"/>
+        <game-mode>adventure</game-mode>
+    </kit>
+</kits>
+<spawns>
+    <spawn yaw="90" kit="spawn-kit" team="green">
+        <region>
+            <cylinder base="766, 51, 513" radius="3" height="0"/>
+        </region>
+    </spawn>
+    <spawn kit="spawn-kit" team="silver">
+        <region>
+            <cylinder base="688, 51, 435" radius="3" height="0"/>
+        </region>
+    </spawn>
+    <spawn yaw="180" kit="spawn-kit" team="gray">
+        <region>
+            <cylinder base="688, 51, 591" radius="3" height="0"/>
+        </region>
+    </spawn>
+    <spawn yaw="-90" kit="spawn-kit" team="red">
+        <region>
+            <cylinder base="610, 51, 513" radius="3" height="0"/>
+        </region>
+    </spawn>
+    <default yaw="135" kit="default">
+        <region>
+            <cylinder base="742, 61, 567" radius="3" height="0"/>
+        </region>
+    </default>
+</spawns>
+<regions>
+    <apply velocity="@0,1.8,0">
+        <region>
+            <cylinder base="688.5,36,513.5" radius="1.5" height="1"/>
+        </region>
+    </apply>
+    <apply velocity="@0,1.8,0">
+        <region>
+            <cylinder base="705.5,34,530.5" radius="1.5" height="1"/>
+        </region>
+    </apply>
+    <apply velocity="@0,1.8,0">
+        <region>
+            <cylinder base="705.5,34,496.5" radius="1.5" height="1"/>
+        </region>
+    </apply>
+    <apply velocity="@0,1.8,0">
+        <region>
+            <cylinder base="671.5,34,496.5" radius="1.5" height="1"/>
+        </region>
+    </apply>
+    <apply velocity="@0,1.8,0">
+        <region>
+            <cylinder base="671.5,34,530.5" radius="1.5" height="1"/>
+        </region>
+    </apply>
+    <apply block="never"/>
+</regions>
+<time>8m</time>
+<blitz>
+    <lives>2</lives>
+</blitz>
+<rage/>
+<toolrepair>
+    <tool>iron sword</tool>
+    <tool>bow</tool>
+</toolrepair>
+<itemremove>
+    <item>leather helmet</item>
+    <item>chainmail chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>iron sword</item>
+    <item>bow</item>
+    <item>baked potato</item>
+</itemremove>
+<kill-rewards>
+    <kill-reward>
+        <item material="arrow"/>
+    </kill-reward>
+</kill-rewards>
+<hunger>
+    <depletion>on</depletion>
+</hunger>
+<mobs>
+    <filter>
+        <spawn>spawner</spawn>
+    </filter>
+</mobs>
+<disabledamage>
+    <damage>fall</damage>
+</disabledamage>
+</map>

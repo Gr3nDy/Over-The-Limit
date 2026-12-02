@@ -1,0 +1,313 @@
+<map proto="1.5.0">
+<name>Artholis</name>
+<version>1.1.1</version>
+<created>2015-09-28</created>
+<objective>Capture the opposing team's flags!</objective>
+<include id="gapple-kill-reward"/>
+<authors>
+    <author uuid="e3fdaea1-8a19-4378-8ad7-41cf63f5d141" contribution="Original map"/> <!-- Avaleer -->
+    <author uuid="10c1b730-49b9-4f75-9212-91facc371477" contribution="XML coding and packaging, CTF gamemode transition, various map changes"/> <!-- Qixit -->
+</authors>
+<teams>
+    <team id="blue-team" color="blue" max="24">Blue</team>
+    <team id="red-team" color="dark red" max="24">Red</team>
+</teams>
+<kits>
+    <kit id="spawn-kit">
+        <clear/>
+        <item slot="0" material="stone sword" unbreakable="true"/>
+        <item slot="1" material="bow" unbreakable="true"/>
+        <item slot="2" material="iron pickaxe" unbreakable="true">
+            <enchantment level="2">efficiency</enchantment>
+        </item>
+        <item slot="3" material="iron axe" unbreakable="true"/>
+        <item slot="4" material="wood" damage="2" amount="64"/>
+        <item slot="5" material="sandstone" amount="32"/>
+        <item slot="7" material="arrow" amount="36"/>
+        <item slot="8" material="golden apple"/>
+        <helmet material="leather helmet" unbreakable="true" team-color="true"/>
+        <chestplate material="gold chestplate" unbreakable="true"/>
+        <leggings material="leather leggings" unbreakable="true" team-color="true"/>
+        <boots material="leather boots" unbreakable="true" team-color="true">
+            <enchantment>depth strider</enchantment>
+        </boots>
+        <effect duration="0.5s">night vision</effect>
+        <effect duration="7s" amplifier="5">damage resistance</effect>
+        <effect duration="10s" amplifier="2">speed</effect>
+    </kit>
+    <kit id="pickup-flag">
+        <action>
+            <set var="has_flag" value="1"/>
+            <replace-item>
+                <find unbreakable="true" material="gold chestplate"/>
+                <replace unbreakable="true" material="diamond chestplate"/>
+            </replace-item>
+            <replace-item ignore-metadata="true">
+                <find material="leather boots"/>
+                <replace unbreakable="true" material="leather boots" team-color="true"/>
+            </replace-item>
+        </action>
+        <effect duration="3s" amplifier="10">regeneration</effect>
+    </kit>
+    <kit id="drop-flag">
+        <action>
+            <set var="has_flag" value="0"/>
+            <replace-item>
+                <find unbreakable="true" material="diamond chestplate"/>
+                <replace unbreakable="true" material="gold chestplate"/>
+            </replace-item>
+            <replace-item ignore-metadata="true">
+                <find material="leather boots"/>
+                <replace unbreakable="true" enchantment="depth strider" material="leather boots" team-color="true"/>
+            </replace-item>
+        </action>
+        <effect duration="5s" amplifier="2">regeneration</effect>
+    </kit>
+    <lend filter="has_flag=1">
+        <kit>
+            <effect>slowness</effect>
+            <max-health>8</max-health>
+        </kit>
+    </lend>
+</kits>
+<spawns>
+    <default>
+        <region yaw="180">
+            <cylinder base="-244.5,40,157.5" radius="2" height="0"/>
+        </region>
+    </default>
+    <spawn team="blue-team" kit="spawn-kit">
+        <region>
+            <point>-244.5,4.5,67.5</point>
+        </region>
+    </spawn>
+    <spawn team="red-team" kit="spawn-kit">
+        <region yaw="-180">
+            <point>-244.5,4.5,247.5</point>
+        </region>
+    </spawn>
+</spawns>
+<filters>
+    <material id="water">water</material>
+    <material id="iron-block">iron block</material>
+</filters>
+<regions>
+    <union id="spawns">
+        <rectangle id="blue-spawn" min="-242,65" max="-247,70"/>
+        <rectangle id="red-spawn" min="-242,245" max="-247,250"/>
+    </union>
+    <union id="flag-posts">
+        <cylinder base="-196.5,0,72.5" radius="2" height="oo"/>
+        <cylinder base="-292.5,0,72.5" radius="2" height="oo"/>
+        <cylinder base="-292.5,0,242.5" radius="2" height="oo"/>
+        <cylinder base="-196.5,0,242.5" radius="2" height="oo"/>
+    </union>
+    <union id="flag-area">
+        <rectangle id="left-blue-flag-area" min="-207,83" max="-186,62"/>
+        <rectangle id="right-blue-flag-area" min="-282,62" max="-303,83"/>
+        <rectangle id="left-red-flag-area" min="-282,253" max="-303,232"/>
+        <rectangle id="right-red-flag-area" min="-207,232" max="-186,253"/>
+    </union>
+    <union id="nets">
+        <cuboid id="blue-net" min="-242,4,65" max="-247,8,70"/>
+        <cuboid id="red-net" min="-242,4,245" max="-247,8,250"/>
+    </union>
+    <union id="iron-renewables">
+        <rectangle id="iron-deposit-1" min="-247,210" max="-242,205"/>
+        <rectangle id="iron-deposit-2" min="-248,111" max="-241,104"/>
+    </union>
+    <union id="flag-proximity">
+        <cylinder id="blue-left-flag-proximity" base="-196.5,3,72.5" radius="15" height="15"/>
+        <cylinder id="blue-right-flag-proximity" base="-292.5,3,72.5" radius="15" height="15"/>
+        <cylinder id="red-left-flag-proximity" base="-292.5,3,242.5" radius="15" height="15"/>
+        <cylinder id="red-right-flag-proximity" base="-196.5,3,242.5" radius="15" height="15"/>
+    </union>
+    <negative id="void-region">
+        <rectangle min="-309,259" max="-180,56"/>
+    </negative>
+    <apply block-physics="never" region="flag-area"/>
+    <apply enter="blue-team" region="blue-spawn" message="You may not enter the enemy team's spawn!"/>
+    <apply enter="red-team" region="red-spawn" message="You may not enter the enemy team's spawn!"/>
+    <apply block="deny(water)" region="flag-area" message="You may not place water here!"/>
+    <apply block="never" region="spawns" message="You may not modify the spawn areas!"/>
+    <apply block="never" region="flag-posts" message="You may not modify the flag posts!"/>
+    <apply block="never" region="void-region" message="You may not place blocks outside the playing field!"/>
+</regions>
+<variables>
+    <variable id="has_flag" scope="player" default="0"/>
+</variables>
+<structures>
+    <structure id="red-left-flag-structure" air="true">
+        <region>
+            <cuboid min="-292,8,242" max="-293,7,243"/>
+        </region>
+    </structure>
+    <structure id="red-right-flag-structure" air="true">
+        <region>
+            <cuboid min="-197,8,243" max="-196,7,242"/>
+        </region>
+    </structure>
+    <structure id="blue-left-flag-structure" air="true">
+        <region>
+            <cuboid min="-196,8,72" max="-197,7,73"/>
+        </region>
+    </structure>
+    <structure id="blue-right-flag-structure" air="true">
+        <region>
+            <cuboid min="-292,8,72" max="-293,7,73"/>
+        </region>
+    </structure>
+    <structures offset="0,-6,0">
+        <dynamic structure="red-left-flag-structure">
+            <trigger>
+                <completed>left-red-flag</completed>
+            </trigger>
+        </dynamic>
+        <dynamic structure="red-right-flag-structure">
+            <trigger>
+                <completed>right-red-flag</completed>
+            </trigger>
+        </dynamic>
+        <dynamic structure="blue-left-flag-structure">
+            <trigger>
+                <completed>left-blue-flag</completed>
+            </trigger>
+        </dynamic>
+        <dynamic structure="blue-right-flag-structure">
+            <trigger>
+                <completed>right-blue-flag</completed>
+            </trigger>
+        </dynamic>
+    </structures>
+</structures>
+<renewables>
+    <renewable region="iron-renewables" renew-filter="iron-block" interval="400" grow="false" particles="true" sound="true" avoid-entities="true"/>
+</renewables>
+<flags>
+    <flags owner="blue-team" color="blue" pickup-filter="red-team" pickup-kit="pickup-flag" drop-kit="drop-flag" carry-message="`bReturn the flag to your spawn!" drop-on-water="false">
+        <flag id="left-blue-flag" name="Right Flag">
+            <post yaw="0" recover-time="15s">-196.5,3,72.5</post>
+        </flag>
+    </flags>
+    <net region="red-net" flags="left-blue-flag" post="left-red-net"/>
+    <flags permanent="true">
+        <post id="left-red-net" owner="red-team" yaw="180">
+            <block>-246.5,5,249.5</block>
+            <block>-246.5,6,249.5</block>
+        </post>
+    </flags>
+    <flags owner="blue-team" color="blue" pickup-filter="red-team" pickup-kit="pickup-flag" drop-kit="drop-flag" carry-message="`bReturn the flag to your spawn!" drop-on-water="false">
+        <flag id="right-blue-flag" name="Left Flag">
+            <post yaw="0" recover-time="15s">-292.5,3,72.5</post>
+        </flag>
+    </flags>
+    <net region="red-net" flags="right-blue-flag" post="right-red-net"/>
+    <flags permanent="true">
+        <post id="right-red-net" owner="red-team" yaw="180">
+            <block>-242.5,5,249.5</block>
+            <block>-242.5,6,249.5</block>
+        </post>
+    </flags>
+    <flags owner="red-team" color="red" pickup-filter="blue-team" pickup-kit="pickup-flag" drop-kit="drop-flag" carry-message="`bReturn the flag to your spawn!" drop-on-water="false">
+        <flag id="left-red-flag" name="Right Flag">
+            <post yaw="180" recover-time="15s">-292.5,3,242.5</post>
+        </flag>
+    </flags>
+    <net region="blue-net" flags="left-red-flag" post="left-blue-net"/>
+    <flags permanent="true">
+        <post id="left-blue-net" owner="blue-team" yaw="0">
+            <block>-242.5,5,65.5</block>
+            <block>-242.5,6,65.5</block>
+        </post>
+    </flags>
+    <flags owner="red-team" color="red" pickup-filter="blue-team" pickup-kit="pickup-flag" drop-kit="drop-flag" carry-message="`bReturn the flag to your spawn!" drop-on-water="false">
+        <flag id="right-red-flag" name="Left Flag">
+            <post yaw="180" recover-time="15s">-196.5,3,242.5</post>
+        </flag>
+    </flags>
+    <net region="blue-net" flags="right-red-flag" post="right-blue-net"/>
+    <flags permanent="true">
+        <post id="right-blue-net" owner="blue-team" yaw="0">
+            <block>-246.5,5,65.5</block>
+            <block>-246.5,6,65.5</block>
+        </post>
+    </flags>
+</flags>
+<proximity-alarms message="Enemy detected at one of your flags!" flare-radius="4">
+    <proximity-alarm region="blue-left-flag-proximity" detect="red-team"/>
+    <proximity-alarm region="blue-right-flag-proximity" detect="red-team"/>
+    <proximity-alarm region="red-left-flag-proximity" detect="blue-team"/>
+    <proximity-alarm region="red-right-flag-proximity" detect="blue-team"/>
+</proximity-alarms>
+<kill-rewards>
+    <kill-reward>
+        <item material="arrow" amount="16"/>
+        <item material="wood" damage="2" amount="16"/>
+        <item material="sandstone" amount="8"/>
+        <kit>
+            <effect duration="3s">speed</effect>
+            <effect duration="0.5s">night vision</effect>
+        </kit>
+    </kill-reward>
+    <kill-reward>
+        <filter>
+            <kill-streak count="2"/>
+        </filter>
+        <item material="tnt"/>
+    </kill-reward>
+</kill-rewards>
+<toolrepair>
+    <tool>stone sword</tool>
+    <tool>bow</tool>
+    <tool>iron pickaxe</tool>
+    <tool>iron axe</tool>
+</toolrepair>
+<itemkeep>
+    <item>wood</item>
+    <item>sandstone</item>
+    <item>arrow</item>
+    <item>golden apple</item>
+</itemkeep>
+<itemremove>
+    <item>diamond chestplate</item>
+    <item>iron chestplate</item>
+    <item>wood button</item>
+    <item>cauldron item</item>
+    <item>note block</item>
+    <item>seeds</item>
+    <item>flower pot</item>
+    <item>leather helmet</item>
+    <item>gold chestplate</item>
+    <item>leather leggings</item>
+    <item>leather boots</item>
+    <item>stone sword</item>
+    <item>dirt</item>
+    <item>sand</item>
+    <item>wood button</item>
+    <item>chest</item>
+    <item>cobble wall</item>
+    <item>nether fence</item>
+    <item>flower pot</item>
+    <item>sapling</item>
+    <item>string</item>
+    <item>piston base</item>
+    <item>glowstone dust</item>
+    <item>flower pot</item>
+</itemremove>
+<respawn delay="0.1s" auto="true"/>
+<maxbuildheight>22</maxbuildheight>
+<hunger>
+    <depletion>off</depletion>
+</hunger>
+<tnt>
+    <instantignite>on</instantignite>
+    <fuse>4s</fuse>
+    <power>3</power>
+</tnt>
+<disabledamage>
+    <damage ally="false" self="false" enemy="true" other="true">block explosion</damage>
+</disabledamage>
+<crafting>
+    <disable>boat</disable>
+</crafting>
+</map>
