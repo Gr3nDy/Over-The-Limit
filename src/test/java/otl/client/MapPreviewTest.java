@@ -65,7 +65,9 @@ public class MapPreviewTest {
         assertNull(UtilitySettings.favoriteKey("PublicMaps/main/ctw\\secret"));
         assertTrue(MapPreview.bundled("ctw/allure/map.png"));
         assertTrue(MapPreview.bundled("CommunityMaps/master/ctw/allure"));
-        assertFalse(MapPreview.bundled("PublicMaps/main/ctw/allure/map.png"));
+        // The jar is the PublicMaps dataset, so a PublicMaps row for it is bundled too.
+        assertTrue(MapPreview.bundled("PublicMaps/main/ctw/allure/map.png"));
+        assertFalse(MapPreview.bundled("CommunityMaps/master/ctw/not_a_bundled_map"));
     }
     @Test public void onlyGoldNamedMapLinksGetChatPreviews(){
         net.minecraft.util.ChatComponentText map=new net.minecraft.util.ChatComponentText("100\u2508Rooms");
@@ -104,14 +106,30 @@ public class MapPreviewTest {
         assertNull(MapPreview.nameRange("Allured","Allure"));
         assertNull(MapPreview.nameRange("Vote","100 Rooms"));
     }
+    /** Waits for the bundled name index; failing loudly beats asserting against a half-loaded list. */
+    private static void awaitNames() throws InterruptedException {
+        for(int i=0;i<1200&&!MapPreview.namesReady;i++)Thread.sleep(25);
+        assertTrue("bundled map names did not finish loading",MapPreview.namesReady);
+    }
+
     @Test public void variantNamesResolveToTheirOwnMapInsteadOfAMatchingVariant() throws Exception {
-        for(int i=0;i<200&&!MapPreview.namesReady;i++)Thread.sleep(25);
+        awaitNames();
         MapPreview.Entry full=MapPreview.resolveEntry("Dark Nebula: Snowball RAGE");
         assertNotNull(full);assertEquals("arcade/standard/bn_dark_nebula",full.path);
         MapPreview.Entry shortVariant=MapPreview.resolveEntry("Snowball RAGE");
         assertNotNull(shortVariant);assertEquals("ctf/happy_rainbow",shortVariant.path);
         MapInfo info=MapInfo.findLocal("Dark Nebula: Snowball RAGE");
         assertNotNull(info);assertEquals("arcade/standard/bn_dark_nebula",info.dir);
+    }
+    @Test public void voteBookVariantLineUsesTheVariantPreview() throws Exception {
+        awaitNames();
+        MapPreview.Entry variant=MapPreview.resolveEntry("Turf Warz Christmas");
+        assertNotNull(variant);assertEquals("arcade/standard/turf_warz/christmas",variant.path);
+        assertEquals("Turf Warz Christmas",variant.displayName);
+        MapPreview.Entry base=MapPreview.resolveEntry("Turf Warz");
+        assertNotNull(base);assertEquals("arcade/standard/turf_warz",base.path);
+        MapPreview.Entry renamed=MapPreview.resolveEntry("Acapumpkin");
+        assertNotNull(renamed);assertEquals("ctw/acapulco/halloween",renamed.path);
     }
     @Test public void serverResponsesKeepTheExactRepository(){
         assertEquals("PublicMaps/main/fun/blitz/100_rooms",MapPreview.serverQuery("XML: OvercastCommunity/PublicMaps /fun/blitz/100_rooms [View]"));

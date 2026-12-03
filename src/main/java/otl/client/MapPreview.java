@@ -83,7 +83,7 @@ final class MapPreview {
             String folder=dir.substring(dir.lastIndexOf('/')+1);
             Entry e=new Entry(folder,dir);
             all.add(e);
-            entries.put(dir,e);
+            entries.put(dir.toLowerCase(Locale.ROOT),e);
         }
         worker.execute(this::loadNames);
     }
@@ -91,27 +91,50 @@ final class MapPreview {
     /** Reads every bundled map name and variant in the background so hovering stays instant. */
     private void loadNames(){
         for(Entry e:all){
-            List<String> names=readMapNames(e.path);
+            String xml=readXml(e.path);
+            List<String> names=namesOf(xml);
+            String name=names.isEmpty()?"":names.get(0);
             String variant=MapInfo.folderVariant(e.path);
-            e.displayName=names.isEmpty()?null:MapInfo.stripVariant(names.get(0),variant);
+            // A variant folder has no XML of its own; the base map names it.
+            if(name.isEmpty()&&!variant.isEmpty()){
+                name=MapInfo.variantName(readXml(MapInfo.parent(e.path)),variant);
+                // Match the book's "Map Variant" line to this variant's own picture, not the base map's.
+                if(!name.isEmpty())names=Collections.singletonList(name);
+            }
+            e.displayName=name.isEmpty()?null:name;
             e.lowerNames=normNames(names);
+            // A variant has no XML of its own; its teams are the base map's.
+            e.teamCount=teamCount(xml!=null?xml:variant.isEmpty()?null:readXml(MapInfo.parent(e.path)));
         }
         namesReady=true;
     }
 
-    private static List<String> readMapNames(String dir){
+    /** 0 for free-for-all maps, the number of declared teams, or -1 when the XML says neither. */
+    private static int teamCount(String xml){
+        if(xml==null)return -1;
+        int teams=0;
+        for(int at=xml.indexOf("<team ");at>=0;at=xml.indexOf("<team ",at+6))teams++;
+        if(teams>0)return teams;
+        return xml.contains("<players")?0:-1;
+    }
+
+    private static List<String> namesOf(String xml){
         List<String> names=new ArrayList<>();
+        if(xml==null)return names;
+        for(Matcher m=NAME_TAG.matcher(xml);m.find();)names.add(m.group(1).trim());
+        for(Matcher m=VARIANT_TAG.matcher(xml);m.find();)names.add(m.group(1).trim());
+        return names;
+    }
+
+    private static String readXml(String dir){
         try(InputStream in=MapPreview.class.getResourceAsStream("/assets/otl/maps/"+dir+"/map.xml")){
-            if(in==null)return names;
+            if(in==null)return null;
             java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
             byte[] buf=new byte[4096];
             int read;
             while((read=in.read(buf))>0)out.write(buf,0,read);
-            String xml=new String(out.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);
-            for(Matcher m=NAME_TAG.matcher(xml);m.find();)names.add(m.group(1).trim());
-            for(Matcher m=VARIANT_TAG.matcher(xml);m.find();)names.add(m.group(1).trim());
-        }catch(Exception ignored){}
-        return names;
+            return new String(out.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);
+        }catch(Exception ignored){return null;}
     }
 
     private static List<String> normNames(List<String> names){
@@ -121,18 +144,21 @@ final class MapPreview {
     }
 
     private static String readMapName(String dir){
-        List<String> names=readMapNames(dir);
-        return names.isEmpty()?null:MapInfo.stripVariant(names.get(0),MapInfo.folderVariant(dir));
+        List<String> names=namesOf(readXml(dir));
+        if(!names.isEmpty())return names.get(0);
+        String variant=MapInfo.folderVariant(dir);
+        return variant.isEmpty()?"":MapInfo.variantName(readXml(MapInfo.parent(dir)),variant);
     }
 
     /** Display name of a map folder, read from its map.xml (cached, backgrounded when not bundled). */
     static String displayName(String path){
-        if(path.startsWith("CommunityMaps/master/"))path=path.substring("CommunityMaps/master/".length());
-        Entry e=entries.get(path);
+        String dir=relative(path);
+        if(dir==null)return "";
+        Entry e=entries.get(dir.toLowerCase(Locale.ROOT));
         if(e!=null)return e.displayName==null?"":e.displayName;
-        String cached=nameCache.get(path);
+        String cached=nameCache.get(dir);
         if(cached!=null)return cached;
-        INSTANCE.requestDisplayName(path);
+        INSTANCE.requestDisplayName(dir);
         return "";
     }
 
@@ -193,6 +219,12 @@ final class MapPreview {
         int key=Keyboard.getEventKey();
         if(key!=Keyboard.KEY_RETURN&&key!=Keyboard.KEY_NUMPADENTER)return;
         String text=chatText(e.gui);
+        // Lunar's chat bypasses the client command handler, so /maps is caught here too.
+        if(text!=null&&text.trim().equalsIgnoreCase("/maps")){
+            MinecraftAccess.get().displayGuiScreen(new MapGalleryScreen(null));
+            e.setCanceled(true);
+            return;
+        }
         // Auto GG must ignore /map's "Playing X by Y" even when previews are off.
         if(commandQuery(text)!=null)noteMapCommand();
         if(!commandPreview())return;
@@ -307,18 +339,34 @@ final class MapPreview {
     }
 
     static ResourceLocation galleryTexture(String path){
-        if(path.startsWith("CommunityMaps/master/"))path=path.substring("CommunityMaps/master/".length());
-        String cacheKey="g:"+path;
-        String dir=path.substring(0,path.length()-8);
-        final String resource=path;
-        if(entries.containsKey(dir))return asyncTexture(cacheKey,"map_gallery_"+path.replace('/','_'),()->{
-            try(InputStream in=MapPreview.class.getResourceAsStream("/assets/otl/maps/"+resource)){
+        String full=path.endsWith("/map.png")?path.substring(0,path.length()-8):path;
+        String dir=bundledDir(full);
+        if(dir!=null)return asyncTexture("g:"+dir,"map_gallery_"+dir.replace('/','_'),()->{
+            try(InputStream in=MapPreview.class.getResourceAsStream("/assets/otl/maps/"+dir+"/map.png")){
                 return in==null?null:readSquare(in);
             }
         });
-        String remote=dir.startsWith("PublicMaps/main/")?dir:"CommunityMaps/master/"+dir;
+        String rel=relative(full);
+        if(rel==null)return null;
+        String remote=full.startsWith("PublicMaps/")?full:"CommunityMaps/master/"+rel;
         File file=MapRemote.preview(remote);
         return file==null?null:fileTexture(remote,file);
+    }
+
+    /** Bundled directory for a gallery path, with either repository prefix removed; null when not bundled. */
+    static String relative(String path){
+        if(path==null)return null;
+        if(path.endsWith("/map.png"))path=path.substring(0,path.length()-8);
+        for(String prefix:MapRemote.SOURCES)if(path.startsWith(prefix+"/")){path=path.substring(prefix.length()+1);break;}
+        return path;
+    }
+
+    /** The bundled directory for a path, matched without case; null when the map is not in the jar. */
+    static String bundledDir(String path){
+        String dir=relative(path);
+        if(dir==null)return null;
+        Entry e=entries.get(dir.toLowerCase(Locale.ROOT));
+        return e==null?null:e.path;
     }
 
     /** Decoded images waiting for their upload; a gallery scroll can outrun the render thread. */
@@ -382,9 +430,15 @@ final class MapPreview {
 
     /** True when a gallery path is served from the jar, including catalog rows for bundled maps. */
     static boolean bundled(String path){
-        if(path.startsWith("CommunityMaps/master/"))path=path.substring("CommunityMaps/master/".length());
-        if(path.endsWith("/map.png"))path=path.substring(0,path.length()-8);
-        return entries.containsKey(path);
+        return bundledDir(path)!=null;
+    }
+
+    /** Team count from map.xml: 0 for free-for-all, -1 when the XML defines neither. */
+    static int teams(String path){
+        String dir=relative(path);
+        if(dir==null)return -1;
+        Entry e=entries.get(dir.toLowerCase(Locale.ROOT));
+        return e==null?-1:e.teamCount;
     }
 
     /** Bundled-only match for /map: variant names resolve to their parent map.xml. */
@@ -541,8 +595,9 @@ final class MapPreview {
     }
     private String readMode(String path){
         String dir=path.startsWith("CommunityMaps/master/")?path.substring("CommunityMaps/master/".length()):path;
+        String bundled=bundledDir(dir);
         MapInfo info;
-        if(entries.containsKey(dir))info=MapInfo.read(dir,true,null);
+        if(bundled!=null)info=MapInfo.read(bundled,true,null);
         else{
             java.io.File xml=new java.io.File(MapRemote.cacheDir(),path+"/map.xml");
             info=xml.isFile()?MapInfo.read(path,false,xml.getParentFile()):MapInfo.parse(null,path,false,null,id->null);
@@ -616,6 +671,7 @@ final class MapPreview {
         final String folder,path;
         volatile String displayName;
         volatile List<String> lowerNames=Collections.emptyList();
+        volatile int teamCount=-1;
         final String lowerFolder;
         Entry(String f,String p){folder=f;path=p;lowerFolder=MapInfo.norm(f);}
     }

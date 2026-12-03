@@ -21,6 +21,8 @@ public final class UtilitySettings {
     /** Gallery filters: source 0 all, 1 Community, 2 Public; mode is the folder name. */
     static int gallerySource=0;
     static String galleryMode="",galleryVariant="";
+    /** -1 any, 0 free-for-all, otherwise an exact team count. */
+    static int galleryTeams=-1;
     static boolean galleryFavoritesOnly=false,galleryBundledOnly=false;
     public static boolean leftHand=true;
     public static boolean bowOptimizer=true;
@@ -246,6 +248,7 @@ public final class UtilitySettings {
         read(j,"gallery_source",e->gallerySource=Math.max(0,Math.min(2,e.getAsInt())));
         read(j,"gallery_mode",e->galleryMode=e.getAsString().toLowerCase(java.util.Locale.ROOT).trim());
         read(j,"gallery_variant",e->galleryVariant=e.getAsString().toLowerCase(java.util.Locale.ROOT).trim());
+        read(j,"gallery_teams",e->galleryTeams=e.getAsInt());
         read(j,"gallery_favorites_only",e->galleryFavoritesOnly=e.getAsBoolean());
         read(j,"gallery_bundled_only",e->galleryBundledOnly=e.getAsBoolean());
         read(j,"left_hand",e->leftHand=e.getAsBoolean());
@@ -384,6 +387,7 @@ public final class UtilitySettings {
             j.addProperty("gallery_source",gallerySource);
             j.addProperty("gallery_mode",galleryMode);
             j.addProperty("gallery_variant",galleryVariant);
+            j.addProperty("gallery_teams",galleryTeams);
             j.addProperty("gallery_favorites_only",galleryFavoritesOnly);
             j.addProperty("gallery_bundled_only",galleryBundledOnly);
             j.addProperty("left_hand",leftHand);

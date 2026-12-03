@@ -9,6 +9,8 @@ import java.util.Locale;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 import net.minecraft.util.ResourceLocation;
@@ -82,8 +84,13 @@ final class MapInfo {
 
     /** Bundled maps first; the caller falls back to the public repo. */
     static MapInfo findLocal(String query) {
+        if(query==null)return null;
+        if(query.startsWith("PublicMaps/main/"))query=query.substring("PublicMaps/main/".length());
+        else if(query.startsWith("PublicMaps/"))return null;
         if(query.startsWith("CommunityMaps/master/"))query=query.substring("CommunityMaps/master/".length());
-        if(query.startsWith("PublicMaps/"))return null;
+        // An exact folder wins over name matching, so a variant opens its own card and preview.
+        String bundled=MapPreview.bundledDir(query);
+        if(bundled!=null)return read(bundled,true,null);
         String q = norm(query);
         if (q.length() < 2) return null;
         String hit = null;
@@ -114,22 +121,38 @@ final class MapInfo {
     }
 
     static MapInfo read(String dir, boolean bundled, File cache,Function<String,String> includes) {
-        String xml = null;
+        String xml=loadXml(dir, bundled, cache);
+        // A variant folder ships only its picture; the base map's XML holds its metadata and name.
+        String nameOverride=null;
+        if(xml==null&&bundled&&!folderVariant(dir).isEmpty()){
+            xml=loadXml(parent(dir),true,cache);
+            if(xml!=null){
+                String declared=variantName(xml,folderVariant(dir));
+                if(!declared.isEmpty())nameOverride=declared;
+            }
+        }
+        return parse(xml, dir, bundled, cache,includes,nameOverride);
+    }
+
+    /** map.xml text for a bundled asset or a downloaded copy, or null when there is none. */
+    static String loadXml(String dir, boolean bundled, File cache) {
         try (InputStream in = bundled
                 ? MapInfo.class.getResourceAsStream("/assets/otl/maps/" + dir + "/map.xml")
                 : new FileInputStream(new File(cache, "map.xml"))) {
-            if (in != null) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                xml = new String(out.toByteArray(), StandardCharsets.UTF_8);
-            }
-        } catch (Exception ignored) {}
-        return parse(xml, dir, bundled, cache,includes);
+            if (in == null) return null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception ignored) { return null; }
     }
 
     static MapInfo parse(String xml, String dir, boolean bundled, File cache,Function<String,String> includes) {
+        return parse(xml,dir,bundled,cache,includes,null);
+    }
+
+    private static MapInfo parse(String xml, String dir, boolean bundled, File cache,Function<String,String> includes,String nameOverride) {
         String parent = parent(dir);
         String gamemode = pretty(parent.isEmpty() ? "Other" : last(parent));
         if(xml!=null)try{
@@ -162,14 +185,17 @@ final class MapInfo {
             List<Region> regions=new ArrayList<>();
             Element regionsEl=metadata.first("regions");
             if(regionsEl!=null)collectRegions(regionsEl,metadata,regions,maxBuildHeight);
-            MapInfo result=new MapInfo(stripVariant(nvl(metadata.value("name"),pretty(last(dir))),folderVariant),metadata.value("version"),objective,metadata.value("created"),
+            MapInfo result=new MapInfo(nameOverride!=null?nameOverride:nvl(metadata.value("name"),pretty(last(dir))),metadata.value("version"),objective,metadata.value("created"),
                     nvl(metadata.value("gamemode"),gamemode),metadata.people("authors","author"),metadata.people("contributors","contributor"),
                     String.join(", ",labels),dir,players,bundled,cache,String.join(", ",variants),incomplete,maxBuildHeight,kitBlocks,regions,teamOrder);
             result.buildable=buildableRegion(metadata,maxBuildHeight);
             result.freeForAll=ffa!=null&&teams==null&&!metadata.incomplete;
             return result;
         }catch(Exception e){System.err.println("OTL: could not read map metadata "+dir+": "+e.getMessage());}
-        return new MapInfo(pretty(last(folderVariant(dir).isEmpty()?dir:parent(dir))),"","","",gamemode,"","","",dir,0,bundled,cache,"default",true,-1,java.util.Collections.emptySet(),java.util.Collections.emptyList(),java.util.Collections.emptyList());
+        String variant=folderVariant(dir);
+        String declared=variant.isEmpty()?"":variantName(loadXml(parent(dir),bundled,cache),variant);
+        String name=declared.isEmpty()?pretty(variant.isEmpty()?dir:parent(dir)):declared;
+        return new MapInfo(name,"","","",gamemode,"","","",dir,0,bundled,cache,"default",true,-1,java.util.Collections.emptySet(),java.util.Collections.emptyList(),java.util.Collections.emptyList());
     }
 
     /** Only accept a complete, unconditional cuboid allow followed by a global deny. */
@@ -275,8 +301,11 @@ final class MapInfo {
         }catch(NumberFormatException e){return null;}
     }
 
-    /** Folder names that mark a seasonal re-skin of the map above them, never a map of their own. */
+    /** Folder names that mark a variant world of the map folder above them. */
     static final String[] VARIANTS={"christmas","halloween","pride","april_fools","easter","summer","winter","new_year","valentines","birthday","anniversary","spooky","festive"};
+
+    private static final Pattern VARIANT_TAG=Pattern.compile("<variant\\b([^>]*)>(.*?)</variant>",Pattern.DOTALL);
+    private static final Pattern NAME_TAG=Pattern.compile("<name>(.*?)</name>",Pattern.DOTALL);
 
     /** The variant a directory is nested under, or "" for a normal map. */
     static String folderVariant(String dir){
@@ -287,24 +316,27 @@ final class MapInfo {
         return "";
     }
 
-    /** "Turf Warz Christmas" reads as "Turf Warz"; the variant is a tag, not part of the name. */
-    static String stripVariant(String name,String variant){
-        if(name==null||variant.isEmpty())return name;
-        String base=name.trim(),lower=base.toLowerCase(Locale.ROOT);
-        for(String suffix:new String[]{pretty(variant)+" edition",pretty(variant)}){
-            String tail=suffix.toLowerCase(Locale.ROOT);
-            if(!lower.endsWith(" "+tail))continue;
-            String trimmed=base.substring(0,base.length()-suffix.length()).trim();
-            if(!trimmed.isEmpty())return trimmed;
+    /** The name a variant world declares in the base map.xml, e.g. "Christmas Country"; "" when it declares none. */
+    static String variantName(String baseXml,String variant){
+        if(baseXml==null||variant==null||variant.isEmpty())return "";
+        Matcher tag=VARIANT_TAG.matcher(baseXml);
+        while(tag.find()){
+            if(!tag.group(1).matches("(?s).*\\bid=\""+Pattern.quote(variant)+"\"(?s).*"))continue;
+            String label=tag.group(2).replaceAll("<[^>]*>","").trim();
+            if(label.isEmpty())return "";
+            // An overriding variant replaces the map name outright; otherwise it is read as "<map> <variant>".
+            if(tag.group(1).matches("(?s).*\\boverride=\"true\".*"))return label;
+            Matcher name=NAME_TAG.matcher(baseXml);
+            return name.find()?name.group(1).trim()+" "+label:label;
         }
-        return name;
+        return "";
     }
 
     private static String nvl(String value, String fallback) {
         return value == null || value.isEmpty() ? fallback : value;
     }
 
-    private static String parent(String dir) {
+    static String parent(String dir) {
         int slash = dir.lastIndexOf('/');
         return slash < 0 ? "" : dir.substring(0, slash);
     }

@@ -73,6 +73,9 @@ final class MapRemote {
     }
 
     static MapInfo resolve(String query, File root) throws Exception {
+        // A bundled folder is authoritative and needs no repository call at all.
+        String bundled=MapPreview.bundledDir(query);
+        if(bundled!=null)return MapInfo.read(bundled,true,null,id->include(id,root));
         MapInfo local=MapInfo.findLocal(query);
         if(local!=null&&local.exact(query))return MapInfo.read(local.dir,true,null,id->include(id,root));
         List<String> candidates = new ArrayList<>();

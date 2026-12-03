@@ -55,19 +55,75 @@ public class MapGalleryScreenTest {
         }
     }
 
-    @Test public void variantFolderIsATagNotPartOfTheMapName(){
+    @Test public void variantKeepsTheNameItsMapDeclares(){
         assertEquals("christmas",MapInfo.folderVariant("arcade/standard/turf_warz/christmas"));
         assertEquals("",MapInfo.folderVariant("arcade/standard/turf_warz"));
         // A map whose own name is Christmas keeps it.
         assertEquals("",MapInfo.folderVariant("ctw/christmas"));
 
-        assertEquals("Turf Warz",MapInfo.stripVariant("Turf Warz Christmas","christmas"));
-        assertEquals("Infection: Amusement Park",MapInfo.stripVariant("Infection: Amusement Park Halloween Edition","halloween"));
-        assertEquals("Christmas Village",MapInfo.stripVariant("Christmas Village","christmas"));
-        assertEquals("Acear II",MapInfo.stripVariant("Acear II",""));
+        String turf="<map><name>Turf Warz</name><variant id=\"christmas\" world=\"christmas\">Christmas</variant></map>";
+        assertEquals("Turf Warz Christmas",MapInfo.variantName(turf,"christmas"));
+        assertEquals("",MapInfo.variantName(turf,"halloween"));
+
+        String acapulco="<map><name>Acapulco</name><variant id=\"halloween\" world=\"halloween\" override=\"true\">Acapumpkin</variant></map>";
+        assertEquals("Acapumpkin",MapInfo.variantName(acapulco,"halloween"));
+
+        String unnamed="<map><name>Thing</name><variant id=\"pride\" world=\"pride\"></variant></map>";
+        assertEquals("",MapInfo.variantName(unnamed,"pride"));
+        assertEquals("",MapInfo.variantName(null,"pride"));
     }
 
-    @Test public void variantFilterSeparatesSeasonalReskinsFromBaseMaps(){        String base="CommunityMaps/master/ctw/desert_country/map.png";
+    @Test public void teamsFilterUsesTheMapXml() throws Exception{
+        awaitNames();
+        assertEquals(6,MapPreview.teams("CommunityMaps/master/ctf/odin"));
+        assertEquals(4,MapPreview.teams("CommunityMaps/master/ctw/outlyne"));
+        assertEquals(-1,MapPreview.teams("CommunityMaps/master/ctw/does_not_exist"));
+        assertTrue(MapGalleryScreen.teamFilterMatches(4,4));
+        assertFalse(MapGalleryScreen.teamFilterMatches(4,6));
+        assertTrue(MapGalleryScreen.teamFilterMatches(6,-1));
+        assertFalse(MapGalleryScreen.teamFilterMatches(-1,6));
+
+        List<Integer> values=MapGalleryScreen.teamValues();
+        assertEquals(Integer.valueOf(-1),values.get(0));
+        assertEquals(Integer.valueOf(0),values.get(1));
+        assertTrue(values.contains(4));
+        assertTrue(values.contains(6));
+
+        List<String> six=MapGalleryScreen.filterPaths("Odin",null,0,"","",6,false,false);
+        assertTrue(six.contains("CommunityMaps/master/ctf/odin/map.png"));
+        List<String> four=MapGalleryScreen.filterPaths("Odin",null,0,"","",4,false,false);
+        assertFalse(four.contains("CommunityMaps/master/ctf/odin/map.png"));
+    }
+
+    @Test public void aVariantOpensItsOwnFolderAndName() throws Exception{
+        awaitNames();
+        String query="CommunityMaps/master/ctw/constellation/christmas";
+        MapInfo variant=MapInfo.findLocal(query);
+        assertNotNull(variant);
+        assertEquals("ctw/constellation/christmas",variant.dir);
+        assertEquals("Coldstellation",variant.name);
+        MapInfo base=MapInfo.findLocal("CommunityMaps/master/ctw/constellation");
+        assertEquals("ctw/constellation",base.dir);
+        assertEquals("Constellation",base.name);
+    }
+
+    @Test public void catalogRowsDoNotDuplicateBundledMaps(){
+        // The public repository stores CTW/Outlyne; the jar stores ctw/outlyne.
+        List<String> catalog=Collections.singletonList("PublicMaps/main/CTW/Outlyne");
+        List<String> all=MapGalleryScreen.filterPaths("Outlyne",catalog,0,"","",-1,false,false);
+        int matches=0;
+        for(String path:all)if(path.toLowerCase(Locale.ROOT).endsWith("/outlyne/map.png"))matches++;
+        assertEquals(1,matches);
+    }
+
+    /** Waits for the bundled name/team index; failing loudly beats asserting against a half-loaded list. */
+    private static void awaitNames() throws InterruptedException {
+        for(int i=0;i<1200&&!MapPreview.namesReady;i++)Thread.sleep(25);
+        assertTrue("bundled map names did not finish loading",MapPreview.namesReady);
+    }
+
+    @Test public void variantFilterSeparatesSeasonalReskinsFromBaseMaps(){
+        String base="CommunityMaps/master/ctw/desert_country/map.png";
         String christmas="CommunityMaps/master/ctw/desert_country/christmas/map.png";
         String halloween="CommunityMaps/master/ctw/desert_country/halloween/map.png";
         List<String> catalog=Arrays.asList(

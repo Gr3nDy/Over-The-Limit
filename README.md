@@ -52,7 +52,7 @@ Add `-PotlSmokeRemote` to require live lookups from **both** map repositories. W
 
 ### Sync the bundled map gallery
 
-`python tools/sync_public_maps.py` copies new maps from `Warzone/PublicMaps` (the dataset the mcresourcepile site renders) into `src/main/resources/assets/otl/maps`, with a 256px preview and the map XML, so the gallery ships every map in the jar and needs no request. Re-runs only fetch blobs whose SHA changed; `--dry-run` lists what would be added and `--limit N` stops early. Trailing `christmas`/`halloween`/... folders are stored as variant tags on the base map, never as separate map names.
+`python tools/sync_public_maps.py` copies new maps from `Warzone/PublicMaps` (the dataset the mcresourcepile site renders) into `src/main/resources/assets/otl/maps`, with a 256px preview and the map XML, so the gallery ships every map in the jar and needs no request. Re-runs only fetch blobs whose SHA changed; `--dry-run` lists what would be added and `--limit N` stops early. A trailing `christmas`/`halloween`/... folder is a variant of the map above it and keeps the name its map declares for that variant (e.g. "Christmas Country"), never the folder name. The gallery filters by repository, gamemode, seasonal variant and team count; the team count comes from each map's `map.xml` (`<teams>` count, or free-for-all when it declares `<players>`), and jar paths are matched without case so a repository row for a bundled map shows the bundled picture.
 
 ### Generate minimap models
 

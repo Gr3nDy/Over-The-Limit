@@ -12,14 +12,16 @@ final class MapGalleryScreen extends GuiScreen {
     private static final int GRID_TOP=48,SIDEBAR_ROW_H=16,SIDEBAR_STEP=18,SIDEBAR_SECTION=20;
     private final GuiScreen parent;
     private GuiTextField search;
-    private int page,source,mode,variantFilter;
+    private int page,source,mode,variantFilter,teamsFilter;
     private Grid grid;
     private List<String> filtered=Collections.emptyList();
     private String filterKey;
     private boolean favoritesOnly,bundledOnly;
     private List<String> catalogModes,catalogVariants;
     private Object modesVersion,variantsVersion;
-    private int sidebarX,sidebarWidth,sidebarTop,sidebarBottom,gameScroll,variantScroll,variantTop;
+    private List<Integer> teamCache;
+    private boolean teamCacheReady;
+    private int sidebarX,sidebarWidth,sidebarTop,sidebarBottom,gameScroll,variantScroll,variantTop,teamScroll,teamTop;
     private final List<int[]> chipBoxes=new ArrayList<>();
     private final List<Object[]> sectionLabels=new ArrayList<>();
 
@@ -81,16 +83,26 @@ final class MapGalleryScreen extends GuiScreen {
         return Math.max(0,Math.min(scroll,values-visible));
     }
 
+    private int[] sectionRows(){
+        int fixed=SIDEBAR_SECTION*5+SIDEBAR_STEP*5+24;
+        int rows=Math.max(6,(sidebarBottom-sidebarTop-fixed)/SIDEBAR_STEP);
+        int games=Math.max(2,rows*4/9),variants=Math.max(2,rows*3/9);
+        int teams=rows-games-variants;
+        while(teams<2&&variants>2){variants--;teams++;}
+        while(teams<2&&games>2){games--;teams++;}
+        return new int[]{games,variants,teams};
+    }
+
     private int visibleGames(){
-        int fixed=SIDEBAR_SECTION*4+SIDEBAR_STEP*4+12;
-        int rows=Math.max(2,(sidebarBottom-sidebarTop-fixed)/SIDEBAR_STEP);
-        return Math.max(1,Math.min(modeValues().size(),rows*2/3));
+        return Math.max(1,Math.min(modeValues().size(),sectionRows()[0]));
     }
 
     private int visibleVariants(){
-        int fixed=SIDEBAR_SECTION*4+SIDEBAR_STEP*4+12;
-        int rows=Math.max(2,(sidebarBottom-sidebarTop-fixed)/SIDEBAR_STEP);
-        return Math.max(1,Math.min(variantValues().size(),rows-visibleGames()));
+        return Math.max(1,Math.min(variantValues().size(),sectionRows()[1]));
+    }
+
+    private int visibleTeams(){
+        return Math.max(1,Math.min(teamValuesCached().size(),sectionRows()[2]));
     }
 
     private void layoutSidebar(){
@@ -121,6 +133,15 @@ final class MapGalleryScreen extends GuiScreen {
         variantTop=y;
         for(int i=variantScroll;i<Math.min(variants.size(),variantScroll+shownVariants);i++){row(y,200+i,i);y+=SIDEBAR_STEP;}
         y+=6;
+        section("Teams",y);
+        y+=SIDEBAR_SECTION;
+        List<Integer> teams=teamValuesCached();
+        if(teamsFilter>=teams.size())teamsFilter=0;
+        int shownTeams=visibleTeams();
+        teamScroll=gameScroll(teamScroll,teams.size(),shownTeams);
+        teamTop=y;
+        for(int i=teamScroll;i<Math.min(teams.size(),teamScroll+shownTeams);i++){row(y,300+i,i);y+=SIDEBAR_STEP;}
+        y+=6;
         section("Saved",y);
         y+=SIDEBAR_SECTION;
         row(y,10,0);y+=SIDEBAR_STEP;
@@ -141,38 +162,53 @@ final class MapGalleryScreen extends GuiScreen {
         List<String> catalog=MapRemote.catalog;
         List<String> values=modeValues();
         if(mode>=values.size())mode=0;
+        List<Integer> teams=teamValuesCached();
+        if(teamsFilter>=teams.size())teamsFilter=0;
         String key=query+'\u0000'+(catalog==null?0:System.identityHashCode(catalog))+'\u0000'+MapPreview.namesReady+'\u0000'
-            +source+'\u0000'+values.get(mode)+'\u0000'+variantValues().get(Math.min(variantFilter,variantValues().size()-1))+'\u0000'+favoritesOnly+'\u0000'+bundledOnly;
+            +source+'\u0000'+values.get(mode)+'\u0000'+variantValues().get(Math.min(variantFilter,variantValues().size()-1))+'\u0000'
+            +teams.get(teamsFilter)+'\u0000'+favoritesOnly+'\u0000'+bundledOnly;
         if(key.equals(filterKey))return filtered;
         filterKey=key;
-        filtered=filterPaths(query,catalog,source,values.get(mode),variantValues().get(Math.min(variantFilter,variantValues().size()-1)),favoritesOnly,bundledOnly);
+        filtered=filterPaths(query,catalog,source,values.get(mode),variantValues().get(Math.min(variantFilter,variantValues().size()-1)),
+            teams.get(teamsFilter),favoritesOnly,bundledOnly);
         return filtered;
     }
 
     static List<String> filterPaths(String query,List<String> catalog,int source,String mode,boolean favoritesOnly,boolean bundledOnly){
-        return filterPaths(query,catalog,source,mode,"",favoritesOnly,bundledOnly);
+        return filterPaths(query,catalog,source,mode,"",-1,favoritesOnly,bundledOnly);
     }
 
-    /** variant is "" for every map, "default" for base maps only, or a seasonal variant name. */
     static List<String> filterPaths(String query,List<String> catalog,int source,String mode,String variant,boolean favoritesOnly,boolean bundledOnly){
+        return filterPaths(query,catalog,source,mode,variant,-1,favoritesOnly,bundledOnly);
+    }
+
+    /** variant is "" for every map, "default" for base maps only, or a seasonal variant name; teams -1 means any. */
+    static List<String> filterPaths(String query,List<String> catalog,int source,String mode,String variant,int teams,boolean favoritesOnly,boolean bundledOnly){
         String q=query==null?"":query.toLowerCase(Locale.ROOT).trim();
         String normalized=MapInfo.norm(q);
         String selected=mode==null?"":mode.toLowerCase(Locale.ROOT);
         List<String> out=new ArrayList<>();
         Set<String> paths=new LinkedHashSet<>();
+        // Jar rows first: their CommunityMaps identity keeps saved favorites valid.
         for(String p:MapPreviewIndex.PATHS){
             if(p.endsWith("/map.png"))paths.add("CommunityMaps/master/"+p);
+            // A map without a preview still belongs in the index; its card just has no picture.
             else if(p.endsWith("/map.xml"))paths.add("CommunityMaps/master/"+p.substring(0,p.length()-8)+"/map.png");
         }
         if(catalog!=null)for(String dir:catalog)paths.add(dir+"/map.png");
+        // The same map can arrive from both the jar and a catalog with different casing.
+        Set<String> emitted=new HashSet<>();
         for(String p:paths){
             String dir=p.substring(0,p.length()-8);
             if(source==1&&!dir.startsWith("CommunityMaps/master/"))continue;
             if(source==2&&!dir.startsWith("PublicMaps/main/"))continue;
             if(!selected.isEmpty()&&!modeOf(dir).equals(selected))continue;
             if(!variantFilterMatches(variantOf(dir),variant))continue;
+            if(!teamFilterMatches(MapPreview.teams(dir),teams))continue;
             if(bundledOnly&&!MapPreview.bundled(dir))continue;
             if(favoritesOnly&&!UtilitySettings.mapFavorites.contains(UtilitySettings.favoriteKey(p)))continue;
+            String bundled=MapPreview.bundledDir(dir);
+            if(bundled!=null&&!emitted.add(bundled))continue;
             if(q.isEmpty()){
                 out.add(p);
             } else {
@@ -254,8 +290,49 @@ final class MapGalleryScreen extends GuiScreen {
         return value.replace('_',' ').toUpperCase(Locale.ROOT);
     }
 
+    /** -1 any, 0 free-for-all, otherwise the exact team count. Unknown maps never match a team filter. */
+    static boolean teamFilterMatches(int teams,int filter){
+        return filter<0||teams==filter;
+    }
+
+    /** Any, free-for-all, then every team count present in the bundle, most common first. */
+    static List<Integer> teamValues(){
+        Map<Integer,Integer> counts=new HashMap<>();
+        for(String p:MapPreviewIndex.PATHS){
+            if(!p.endsWith("/map.png"))continue;
+            int n=MapPreview.teams(p);
+            if(n>=0)counts.put(n,counts.getOrDefault(n,0)+1);
+        }
+        List<Integer> sizes=new ArrayList<>(counts.keySet());
+        sizes.remove(Integer.valueOf(0));
+        Collections.sort(sizes,(a,b)->counts.get(b).equals(counts.get(a))?a-b:counts.get(b)-counts.get(a));
+        List<Integer> out=new ArrayList<>();
+        out.add(-1);
+        out.add(0);
+        out.addAll(sizes);
+        return out;
+    }
+
+    private List<Integer> teamValuesCached(){
+        if(teamCache==null||(MapPreview.namesReady&&!teamCacheReady)){
+            teamCache=teamValues();
+            teamCacheReady=MapPreview.namesReady;
+        }
+        return teamCache;
+    }
+
+    static String teamLabel(int teams){
+        if(teams<0)return "All";
+        if(teams==0)return "Free for all";
+        return teams+" teams";
+    }
+
     void applyChip(int id){
         if(id>=6&&id<=8)source=id-6;
+        else if(id>=300){
+            List<Integer> values=teamValuesCached();
+            teamsFilter=Math.max(0,Math.min(id-300,values.size()-1));
+        }
         else if(id>=200){
             List<String> values=variantValues();
             variantFilter=Math.max(0,Math.min(id-200,values.size()-1));
@@ -278,6 +355,8 @@ final class MapGalleryScreen extends GuiScreen {
         mode=saved<0?0:saved;
         int savedVariant=variantValues().indexOf(UtilitySettings.galleryVariant.toLowerCase(Locale.ROOT));
         variantFilter=savedVariant<0?0:savedVariant;
+        int savedTeams=teamValuesCached().indexOf(UtilitySettings.galleryTeams);
+        teamsFilter=savedTeams<0?0:savedTeams;
     }
 
     private void saveFilters(){
@@ -286,6 +365,8 @@ final class MapGalleryScreen extends GuiScreen {
         UtilitySettings.galleryMode=mode>0&&mode<values.size()?values.get(mode):"";
         List<String> variants=variantValues();
         UtilitySettings.galleryVariant=variantFilter>0&&variantFilter<variants.size()?variants.get(variantFilter):"";
+        List<Integer> teams=teamValuesCached();
+        UtilitySettings.galleryTeams=teamsFilter>=0&&teamsFilter<teams.size()?teams.get(teamsFilter):-1;
         UtilitySettings.galleryFavoritesOnly=favoritesOnly;
         UtilitySettings.galleryBundledOnly=bundledOnly;
         UtilitySettings.save();
@@ -322,7 +403,9 @@ final class MapGalleryScreen extends GuiScreen {
         if(mx>=sidebarX-6){
             int my=Mouse.getEventY()*height/mc.displayHeight;
             int wheelStep=(wheel>0?-1:1);
-            if(variantTop>0&&my>=variantTop){
+            if(teamTop>0&&my>=teamTop){
+                teamScroll=gameScroll(teamScroll+wheelStep,teamValuesCached().size(),visibleTeams());
+            }else if(variantTop>0&&my>=variantTop){
                 variantScroll=gameScroll(variantScroll+wheelStep,variantValues().size(),visibleVariants());
             }else{
                 gameScroll=gameScroll(gameScroll+wheelStep,modeValues().size(),visibleGames());
@@ -439,6 +522,10 @@ final class MapGalleryScreen extends GuiScreen {
     }
 
     private String chipLabel(int id,int meta){
+        if(id>=300){
+            List<Integer> values=teamValuesCached();
+            return meta<values.size()?teamLabel(values.get(meta)):"All";
+        }
         if(id>=200){
             List<String> values=variantValues();
             return meta<values.size()?filterLabel(values.get(meta)):"All";
@@ -455,6 +542,7 @@ final class MapGalleryScreen extends GuiScreen {
     }
 
     private boolean chipActive(int id,int meta){
+        if(id>=300)return teamsFilter==meta;
         if(id>=200)return variantFilter==meta;
         if(id>=100)return mode==meta;
         if(id==6)return source==0;

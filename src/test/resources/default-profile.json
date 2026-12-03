@@ -94,6 +94,7 @@
   "gallery_source": 0,
   "gallery_mode": "",
   "gallery_variant": "",
+  "gallery_teams": -1,
   "gallery_favorites_only": false,
   "gallery_bundled_only": false,
   "left_hand": true,
