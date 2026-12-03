@@ -216,7 +216,41 @@ final class MapGalleryScreen extends GuiScreen {
                 if(name.contains(q)||dir.toLowerCase(Locale.ROOT).contains(q)||(!normalized.isEmpty()&&MapInfo.norm(name).contains(normalized)))out.add(p);
             }
         }
+        // Names load in the background, so this re-sorts whenever the index becomes ready.
+        out.sort((a,b)->{
+            int cmp=compareNames(mapName(a.substring(0,a.length()-8)),mapName(b.substring(0,b.length()-8)));
+            return cmp!=0?cmp:a.compareTo(b);
+        });
         return out;
+    }
+
+    /** Numbers before letters, digit runs by value, then letters case-insensitively. */
+    static int compareNames(String a,String b){
+        int i=0,j=0;
+        while(i<a.length()&&j<b.length()){
+            char ca=a.charAt(i),cb=b.charAt(j);
+            boolean da=Character.isDigit(ca),db=Character.isDigit(cb);
+            if(da&&db){
+                int si=i,sj=j;
+                while(i<a.length()&&Character.isDigit(a.charAt(i)))i++;
+                while(j<b.length()&&Character.isDigit(b.charAt(j)))j++;
+                String na=trimZeros(a.substring(si,i)),nb=trimZeros(b.substring(sj,j));
+                int cmp=na.length()!=nb.length()?na.length()-nb.length():na.compareTo(nb);
+                if(cmp!=0)return cmp;
+                continue;
+            }
+            if(da!=db)return da?-1:1;
+            char la=Character.toLowerCase(ca),lb=Character.toLowerCase(cb);
+            if(la!=lb)return la-lb;
+            i++;j++;
+        }
+        return (a.length()-i)-(b.length()-j);
+    }
+
+    private static String trimZeros(String digits){
+        int start=0;
+        while(start<digits.length()-1&&digits.charAt(start)=='0')start++;
+        return digits.substring(start);
     }
 
     private List<String> modeValues(){

@@ -116,6 +116,33 @@ public class MapGalleryScreenTest {
         assertEquals(1,matches);
     }
 
+    @Test public void gallerySortsNumbersFirstThenAlphabetically() throws Exception{
+        // Digit runs compare by value, so "2 Rooms" precedes "10 Rooms".
+        assertTrue(MapGalleryScreen.compareNames("2 Rooms","10 Rooms")<0);
+        assertTrue(MapGalleryScreen.compareNames("10 Rooms","9 Lives")>0);
+        // Numbers sort before letters.
+        assertTrue(MapGalleryScreen.compareNames("100 Rooms","Acapulco")<0);
+        assertTrue(MapGalleryScreen.compareNames("Acapulco","100 Rooms")>0);
+        // Case does not affect order; leading zeros do not either.
+        assertEquals(0,MapGalleryScreen.compareNames("allure","Allure"));
+        assertEquals(0,MapGalleryScreen.compareNames("007","7"));
+        assertTrue(MapGalleryScreen.compareNames("Allure","Allure 2")<0);
+
+        awaitNames();
+        List<String> names=MapGalleryScreen.filterPaths("",null,0,"","",-1,false,false);
+        for(int i=1;i<names.size();i++){
+            String prev=names.get(i-1),next=names.get(i);
+            assertTrue("out of order: "+prev+" then "+next,
+                MapGalleryScreen.compareNames(displayNameOf(prev),displayNameOf(next))<=0);
+        }
+    }
+
+    private static String displayNameOf(String path){
+        String dir=path.substring(0,path.length()-8);
+        String name=MapPreview.displayName(dir);
+        return name.isEmpty()?dir.substring(dir.lastIndexOf('/')+1).replace('_',' '):name;
+    }
+
     /** Waits for the bundled name/team index; failing loudly beats asserting against a half-loaded list. */
     private static void awaitNames() throws InterruptedException {
         for(int i=0;i<1200&&!MapPreview.namesReady;i++)Thread.sleep(25);

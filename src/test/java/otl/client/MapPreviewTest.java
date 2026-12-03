@@ -1,8 +1,11 @@
 package otl.client;
 
 import java.awt.image.BufferedImage;
+import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -131,6 +134,47 @@ public class MapPreviewTest {
         MapPreview.Entry renamed=MapPreview.resolveEntry("Acapumpkin");
         assertNotNull(renamed);assertEquals("ctw/acapulco/halloween",renamed.path);
     }
+    /**
+     * A name wider than the book page is wrapped by splitText, so the hover has to match it
+     * across the two rows or the preview never appears for long map names.
+     */
+    @Test public void aNameWrappedOntoTheNextBookRowStillFindsItsMap() throws Exception {
+        awaitNames();
+        List<String> rows=Arrays.asList("\u2715 Kalahari","Sanctuary","\u2715 Limbo");
+        MapPreview.Hover firstRow=MapPreview.INSTANCE.matchWrapped(rows,0,1,0);
+        assertNotNull(firstRow);
+        assertEquals("ctf/kalahari_sanctuary",firstRow.entry.path);
+        assertEquals("Kalahari",rows.get(0).substring(firstRow.start,firstRow.start+firstRow.len));
+        MapPreview.Hover secondRow=MapPreview.INSTANCE.matchWrapped(rows,0,1,1);
+        assertNotNull(secondRow);
+        assertEquals("ctf/kalahari_sanctuary",secondRow.entry.path);
+        assertEquals("Sanctuary",rows.get(1).substring(secondRow.start,secondRow.start+secondRow.len));
+        // A name that lives entirely on the neighbouring row is not the row under the cursor.
+        List<String> separate=Arrays.asList("\u2715 Limbo","Kalahari Sanctuary");
+        assertNull(MapPreview.INSTANCE.matchWrapped(separate,0,1,0));
+        // The row on its own still matches, with the same hit coordinates as before.
+        MapPreview.Hover single=MapPreview.INSTANCE.matchWrapped(Arrays.asList("\u2715 Kalahari Sanctuary"),0,0,0);
+        assertNotNull(single);
+        assertEquals("Kalahari Sanctuary","\u2715 Kalahari Sanctuary".substring(single.start,single.start+single.len));
+    }
+
+    /**
+     * The gallery card and the book hover share this decode path. A blank card for one map
+     * means this returned null, so read it through the same resource lookup the game uses.
+     */
+    @Test public void everyBundledPreviewDecodesThroughTheRuntimePath() throws Exception {
+        awaitNames();
+        for(String dir:new String[]{"ctf/kalahari_sanctuary","ctw/allure"}){
+            assertNotNull(dir,MapPreview.bundledDir("CommunityMaps/master/"+dir));
+            try(InputStream in=MapPreview.class.getResourceAsStream("/assets/otl/maps/"+dir+"/map.png")){
+                assertNotNull("missing resource for "+dir,in);
+                BufferedImage image=MapPreview.readSquare(in);
+                assertNotNull("decode failed for "+dir,image);
+                assertEquals(image.getWidth(),image.getHeight());
+            }
+        }
+    }
+
     @Test public void serverResponsesKeepTheExactRepository(){
         assertEquals("PublicMaps/main/fun/blitz/100_rooms",MapPreview.serverQuery("XML: OvercastCommunity/PublicMaps /fun/blitz/100_rooms [View]"));
         assertEquals("CommunityMaps/master/dtcm/haven_tide",MapPreview.serverQuery("XML: OvercastCommunity/CommunityMaps /dtcm/haven_tide [View]"));

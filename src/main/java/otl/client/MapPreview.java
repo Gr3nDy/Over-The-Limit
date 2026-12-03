@@ -375,8 +375,9 @@ final class MapPreview {
         @Override protected boolean removeEldestEntry(Map.Entry<String,BufferedImage> eldest){return size()>DECODE_LIMIT;}
     };
     private static final Set<String> decoding=ConcurrentHashMap.newKeySet();
-    /** Decode failures are permanent for the session: retrying a broken PNG every frame is worse. */
-    private static final Set<String> decodeFailed=ConcurrentHashMap.newKeySet();
+    /** A preview that fails a few times is dropped; a single transient miss must not blank it for the session. */
+    private static final int DECODE_ATTEMPTS=3;
+    private static final Map<String,Integer> decodeAttempts=new ConcurrentHashMap<>();
 
     /** Decodes on the map worker and uploads the texture on the next render frame. */
     private static ResourceLocation asyncTexture(String cacheKey,String name,java.util.concurrent.Callable<BufferedImage> source){
@@ -384,7 +385,8 @@ final class MapPreview {
             ResourceLocation ready=textures.get(cacheKey);
             if(ready!=null)return ready;
         }
-        if(decodeFailed.contains(cacheKey))return null;
+        int attempts=decodeAttempts.containsKey(cacheKey)?decodeAttempts.get(cacheKey):0;
+        if(attempts>=DECODE_ATTEMPTS)return null;
         BufferedImage image;
         synchronized(decoded){image=decoded.remove(cacheKey);}
         if(image!=null){
@@ -395,15 +397,16 @@ final class MapPreview {
         if(decoding.add(cacheKey))INSTANCE.worker.execute(()->{
             try{
                 BufferedImage read=source.call();
-                if(read==null)decodeFailed.add(cacheKey);else synchronized(decoded){decoded.put(cacheKey,read);}
-            }catch(Exception e){decodeFailed.add(cacheKey);}
+                if(read==null){decodeAttempts.put(cacheKey,attempts+1);System.err.println("OTL: map preview unreadable for "+cacheKey);}
+                else synchronized(decoded){decoded.put(cacheKey,read);}
+            }catch(Exception e){decodeAttempts.put(cacheKey,attempts+1);System.err.println("OTL: map preview decode failed for "+cacheKey+": "+e);}
             finally{decoding.remove(cacheKey);}
         });
         return null;
     }
 
     // Keep these shared textures across reconnects; TextureManager still owns them.
-    private static BufferedImage readSquare(InputStream in) throws java.io.IOException {
+    static BufferedImage readSquare(InputStream in) throws java.io.IOException {
         try(javax.imageio.stream.ImageInputStream stream=ImageIO.createImageInputStream(in)){
             if(stream==null)return null;
             Iterator<javax.imageio.ImageReader> readers=ImageIO.getImageReaders(stream);
@@ -476,21 +479,59 @@ final class MapPreview {
         if(offset<0||offset>=rowHeight*rows+rows)return null;
         int row=offset/rowHeight;
         if(row<0||row>=lines.size())return null;
-        Object raw=lines.get(row);
-        if(!(raw instanceof IChatComponent))return null;
-        String text=((IChatComponent)raw).getUnformattedText();
+        // Rows past the drawn page cannot be hovered.
+        if(row>=rows)return null;
+        if(!(lines.get(row) instanceof IChatComponent))return null;
+        String text=((IChatComponent)lines.get(row)).getUnformattedText();
         if(text==null||text.isEmpty())return null;
         List<String> catalog=MapRemote.catalog;
         if(hoverCatalog!=catalog){
             hoverCatalog=catalog;remoteEntries.clear();
             for(String dir:catalog)remoteEntries.add(new Entry(dir.substring(dir.lastIndexOf('/')+1),dir));
         }
-        Hover best=match(new Normalized(text),all,remoteEntries);
+        int visible=Math.min(lines.size(),rows);
+        List<String> texts=new ArrayList<>(visible);
+        for(int i=0;i<visible;i++){
+            Object line=lines.get(i);
+            texts.add(line instanceof IChatComponent?((IChatComponent)line).getUnformattedText():"");
+        }
+        // The book wraps a name wider than 116px onto the next row, so a long name is only
+        // complete across two rows. Prefer the row alone, then the pair that spans the wrap.
+        Hover best=matchWrapped(texts,row,row,row);
+        if(best==null&&row>0)best=matchWrapped(texts,row-1,row,row);
+        if(best==null&&row+1<visible)best=matchWrapped(texts,row,row+1,row);
         if(best==null)return null;
         int x0=left+font.getStringWidth(text.substring(0,best.start));
         int x1=x0+font.getStringWidth(text.substring(best.start,best.start+best.len));
         if(mx<x0||mx>x1)return null;
         return best;
+    }
+
+    /**
+     * Matches a map across the given rows and keeps only the part of the name that sits on
+     * hoverRow, so the caller can hit-test it with the hovered row's own text.
+     */
+    Hover matchWrapped(List<String> texts,int first,int last,int hoverRow){
+        StringBuilder joined=new StringBuilder();
+        List<int[]> where=new ArrayList<>();
+        for(int r=first;r<=last;r++){
+            if(r>first){joined.append(' ');where.add(null);}
+            String text=texts.get(r);
+            if(text==null)text="";
+            for(int i=0;i<text.length();i++){joined.append(text.charAt(i));where.add(new int[]{r,i});}
+        }
+        Hover best=match(new Normalized(joined.toString()),all,remoteEntries);
+        if(best==null)return null;
+        int from=-1,to=-1;
+        for(int i=best.start;i<best.start+best.len&&i<where.size();i++){
+            int[] at=where.get(i);
+            if(at==null||at[0]!=hoverRow)continue;
+            if(from<0)from=at[1];
+            to=at[1];
+        }
+        if(from<0)return null;
+        String rowText=texts.get(hoverRow);
+        return new Hover(best.entry,rowText.substring(from,to+1),from,to+1-from);
     }
 
     /** Catalog lookup by map or variant name for the vote screen (mouse-independent). Null when nothing matches. */

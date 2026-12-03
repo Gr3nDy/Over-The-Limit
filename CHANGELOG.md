@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.10.15
+
+- Fixed map previews that went permanently blank after one failed image decode; they now retry, and a real failure is logged with the map's folder.
+- Fixed the book hover preview for map names long enough to wrap onto a second row.
+- Gallery sorts numbers before letters, then alphabetically.
+
 ## v0.10.10
 
 - Made the bow charge indicator an unobtrusive 8-pixel line below the crosshair.
