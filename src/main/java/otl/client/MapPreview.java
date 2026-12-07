@@ -103,8 +103,10 @@ final class MapPreview {
             }
             e.displayName=name.isEmpty()?null:name;
             e.lowerNames=normNames(names);
-            // A variant has no XML of its own; its teams are the base map's.
-            e.teamCount=teamCount(xml!=null?xml:variant.isEmpty()?null:readXml(MapInfo.parent(e.path)));
+            // A variant has no XML of its own; its teams and variants are the base map's.
+            String source=xml!=null?xml:variant.isEmpty()?null:readXml(MapInfo.parent(e.path));
+            e.teamCount=teamCount(source);
+            e.hasVariants=source!=null&&source.contains("<variant");
         }
         namesReady=true;
     }
@@ -444,6 +446,14 @@ final class MapPreview {
         return e==null?-1:e.teamCount;
     }
 
+    /** True when the bundled map's XML declares variant worlds (the site's "variants" edition). */
+    static boolean hasVariants(String path){
+        String dir=relative(path);
+        if(dir==null)return false;
+        Entry e=entries.get(dir.toLowerCase(Locale.ROOT));
+        return e!=null&&e.hasVariants;
+    }
+
     /** Bundled-only match for /map: variant names resolve to their parent map.xml. */
     static String findBundled(String text){
         if(text==null||text.isEmpty())return null;
@@ -713,6 +723,8 @@ final class MapPreview {
         volatile String displayName;
         volatile List<String> lowerNames=Collections.emptyList();
         volatile int teamCount=-1;
+        /** True when the map's XML declares variant worlds (the site's "variants" edition). */
+        volatile boolean hasVariants;
         final String lowerFolder;
         Entry(String f,String p){folder=f;path=p;lowerFolder=MapInfo.norm(f);}
     }

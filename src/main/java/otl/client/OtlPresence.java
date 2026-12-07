@@ -2,13 +2,19 @@ package otl.client;
 
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.entity.player.EntityPlayer;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Who else has OTL running in this world.
@@ -54,19 +60,51 @@ final class OtlPresence {
         announce();
     }
 
-    /** Other OTL users standing in this world right now, sorted so the list never reorders. */
+    /** Other OTL users on this server right now, sorted so the list never reorders. */
     static List<String> here(){
         Minecraft mc=MinecraftAccess.get();
         if(mc==null||mc.theWorld==null)return Collections.emptyList();
-        List<String> names=new ArrayList<>();
         String self=mc.thePlayer==null?"":mc.thePlayer.getName();
-        for(EntityPlayer player:mc.theWorld.playerEntities){
-            String name=player.getName();
-            if(!name.equals(self)&&SEEN.containsKey(name))names.add(name);
+        return here(roster(mc),self);
+    }
+
+    /** Pure: the announced names the server's roster confirms, minus yourself. */
+    static List<String> here(Set<String> roster,String self){
+        List<String> names=new ArrayList<>();
+        for(String name:SEEN.keySet()){
+            if(name.equalsIgnoreCase(self))continue;
+            if(roster.contains(name.toLowerCase(Locale.ROOT)))names.add(name);
         }
         Collections.sort(names,String.CASE_INSENSITIVE_ORDER);
         return names;
     }
+
+    /**
+     * Who the client counts as on this server: the tab list, which also holds players in other
+     * matches, falling back to the world while the list is still empty.
+     */
+    private static Set<String> roster(Minecraft mc){
+        Set<String> names=new HashSet<>();
+        try{
+            if(mc.getNetHandler()!=null)for(NetworkPlayerInfo info:mc.getNetHandler().getPlayerInfoMap()){
+                String profile=info.getGameProfile().getName();
+                // PGM's tab-sorting rows are "|xx-uuid" keys; the real name is in the display text.
+                if(TeamBar.realPlayer(profile))names.add(profile.toLowerCase(Locale.ROOT));
+                else if(info.getDisplayName()!=null){
+                    Matcher tokens=TAB_TOKEN.matcher(ChatRules.plain(info.getDisplayName().getFormattedText()));
+                    while(tokens.find())names.add(tokens.group().toLowerCase(Locale.ROOT));
+                }
+            }
+        }catch(RuntimeException racing){
+            // Netty rewrites the tab list on its own thread; the next frame reads it whole.
+            names.clear();
+        }
+        if(names.isEmpty())for(EntityPlayer player:mc.theWorld.playerEntities)
+            names.add(player.getName().toLowerCase(Locale.ROOT));
+        return names;
+    }
+
+    private static final Pattern TAB_TOKEN=Pattern.compile("[A-Za-z0-9_]+");
 
     static void reset(){
         SEEN.clear();

@@ -48,6 +48,18 @@ public class OtlPresenceTest {
         OtlPresence.reset();
     }
 
+    /** The server roster decides: someone in another match still counts, a stranger does not. */
+    @Test public void onlyRosterNamesAreHere(){
+        OtlPresence.reset();
+        OtlPresence.receive("here",payload("{\"n\":\"Alex\"}"));
+        OtlPresence.receive("here",payload("{\"n\":\"Steve\"}"));
+        assertEquals(java.util.Collections.singletonList("Alex"),
+            OtlPresence.here(new java.util.HashSet<>(java.util.Arrays.asList("alex","other")),"Notch"));
+        assertTrue("your own name is not someone else here",
+            OtlPresence.here(new java.util.HashSet<>(java.util.Arrays.asList("alex")),"alex").isEmpty());
+        OtlPresence.reset();
+    }
+
     /** Without a world there is nobody to match against, so the list must be empty, not stale. */
     @Test public void noWorldMeansNobodyIsHere(){
         OtlPresence.reset();

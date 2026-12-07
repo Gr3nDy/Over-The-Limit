@@ -6,6 +6,7 @@ import net.minecraft.client.gui.*;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
 
 /** Bundled community previews plus the cached catalogs of both repositories. */
 final class MapGalleryScreen extends GuiScreen {
@@ -19,9 +20,10 @@ final class MapGalleryScreen extends GuiScreen {
     private boolean favoritesOnly,bundledOnly;
     private List<String> catalogModes,catalogVariants;
     private Object modesVersion,variantsVersion;
+    private boolean variantsNamesReady;
     private List<Integer> teamCache;
     private boolean teamCacheReady;
-    private int sidebarX,sidebarWidth,sidebarTop,sidebarBottom,gameScroll,variantScroll,variantTop,teamScroll,teamTop;
+    private int sidebarX,sidebarWidth,sidebarTop,sidebarBottom,sidebarScroll;
     private final List<int[]> chipBoxes=new ArrayList<>();
     private final List<Object[]> sectionLabels=new ArrayList<>();
 
@@ -78,32 +80,19 @@ final class MapGalleryScreen extends GuiScreen {
 
     private int sidebarWidth(){return Math.max(112,Math.min(168,width/4));}
 
-    static int gameScroll(int scroll,int values,int visible){
-        if(values<=visible)return 0;
-        return Math.max(0,Math.min(scroll,values-visible));
+    /** Clamp a scroll offset so the last row never scrolls past the bottom of the viewport. */
+    static int clampScroll(int scroll,int content,int visible){
+        if(content<=visible)return 0;
+        return Math.max(0,Math.min(scroll,content-visible));
     }
 
-    private int[] sectionRows(){
-        int fixed=SIDEBAR_SECTION*5+SIDEBAR_STEP*5+24;
-        int rows=Math.max(6,(sidebarBottom-sidebarTop-fixed)/SIDEBAR_STEP);
-        int games=Math.max(2,rows*4/9),variants=Math.max(2,rows*3/9);
-        int teams=rows-games-variants;
-        while(teams<2&&variants>2){variants--;teams++;}
-        while(teams<2&&games>2){games--;teams++;}
-        return new int[]{games,variants,teams};
+    /** Every sidebar row worth of height; the whole column shares one scroll offset. */
+    private int sidebarHeight(){
+        int rows=3+modeValues().size()+variantValues().size()+teamValuesCached().size()+2;
+        return SIDEBAR_SECTION*5+SIDEBAR_STEP*rows+24;
     }
 
-    private int visibleGames(){
-        return Math.max(1,Math.min(modeValues().size(),sectionRows()[0]));
-    }
-
-    private int visibleVariants(){
-        return Math.max(1,Math.min(variantValues().size(),sectionRows()[1]));
-    }
-
-    private int visibleTeams(){
-        return Math.max(1,Math.min(teamValuesCached().size(),sectionRows()[2]));
-    }
+    private int sidebarViewport(){return Math.max(1,sidebarBottom-(GRID_TOP+2));}
 
     private void layoutSidebar(){
         chipBoxes.clear();sectionLabels.clear();
@@ -111,36 +100,30 @@ final class MapGalleryScreen extends GuiScreen {
         sidebarX=width-sidebarWidth-12;
         sidebarTop=GRID_TOP+6;
         sidebarBottom=height-48;
-        List<String> values=modeValues();
-        if(mode>=values.size())mode=0;
-        int visible=visibleGames();
-        gameScroll=gameScroll(gameScroll,values.size(),visible);
-        int y=sidebarTop;
+        List<String> games=modeValues();
+        if(mode>=games.size())mode=0;
+        List<String> variants=variantValues();
+        if(variantFilter>=variants.size())variantFilter=0;
+        List<Integer> teams=teamValuesCached();
+        if(teamsFilter>=teams.size())teamsFilter=0;
+
+        sidebarScroll=clampScroll(sidebarScroll,sidebarHeight(),sidebarViewport());
+        int y=sidebarTop-sidebarScroll;
         section("Repository",y);
         y+=SIDEBAR_SECTION;
         for(int id=6;id<=8;id++){row(y,id,0);y+=SIDEBAR_STEP;}
         y+=6;
         section("Games",y);
         y+=SIDEBAR_SECTION;
-        for(int i=gameScroll;i<Math.min(values.size(),gameScroll+visible);i++){row(y,i+100,i);y+=SIDEBAR_STEP;}
+        for(int i=0;i<games.size();i++){row(y,100+i,i);y+=SIDEBAR_STEP;}
         y+=6;
-        section("Variants",y);
+        section("Editions",y);
         y+=SIDEBAR_SECTION;
-        List<String> variants=variantValues();
-        if(variantFilter>=variants.size())variantFilter=0;
-        int shownVariants=visibleVariants();
-        variantScroll=gameScroll(variantScroll,variants.size(),shownVariants);
-        variantTop=y;
-        for(int i=variantScroll;i<Math.min(variants.size(),variantScroll+shownVariants);i++){row(y,200+i,i);y+=SIDEBAR_STEP;}
+        for(int i=0;i<variants.size();i++){row(y,200+i,i);y+=SIDEBAR_STEP;}
         y+=6;
         section("Teams",y);
         y+=SIDEBAR_SECTION;
-        List<Integer> teams=teamValuesCached();
-        if(teamsFilter>=teams.size())teamsFilter=0;
-        int shownTeams=visibleTeams();
-        teamScroll=gameScroll(teamScroll,teams.size(),shownTeams);
-        teamTop=y;
-        for(int i=teamScroll;i<Math.min(teams.size(),teamScroll+shownTeams);i++){row(y,300+i,i);y+=SIDEBAR_STEP;}
+        for(int i=0;i<teams.size();i++){row(y,300+i,i);y+=SIDEBAR_STEP;}
         y+=6;
         section("Saved",y);
         y+=SIDEBAR_SECTION;
@@ -202,8 +185,8 @@ final class MapGalleryScreen extends GuiScreen {
             String dir=p.substring(0,p.length()-8);
             if(source==1&&!dir.startsWith("CommunityMaps/master/"))continue;
             if(source==2&&!dir.startsWith("PublicMaps/main/"))continue;
-            if(!selected.isEmpty()&&!modeOf(dir).equals(selected))continue;
-            if(!variantFilterMatches(variantOf(dir),variant))continue;
+            if(!selected.isEmpty()&&!hasTag(dir,selected))continue;
+            if("variants".equals(variant)?!MapPreview.hasVariants(dir):!variantFilterMatches(variantOf(dir),variant))continue;
             if(!teamFilterMatches(MapPreview.teams(dir),teams))continue;
             if(bundledOnly&&!MapPreview.bundled(dir))continue;
             if(favoritesOnly&&!UtilitySettings.mapFavorites.contains(UtilitySettings.favoriteKey(p)))continue;
@@ -262,27 +245,15 @@ final class MapGalleryScreen extends GuiScreen {
         return catalogModes;
     }
 
-    /** All gamemode folders, with "All" first, from bundled maps and the loaded catalog. */
+    /** The site's game tags that at least one bundled or catalog map carries, "All" first. */
     static List<String> modeValues(List<String> catalog){
-        Set<String> values=new TreeSet<>();
-        values.add("");
-        for(String p:MapPreviewIndex.PATHS){
-            String mode=modeOf(p);
-            if(!mode.isEmpty())values.add(mode);
-        }
-        if(catalog!=null)for(String dir:catalog){
-            String mode=modeOf(dir);
-            if(!mode.isEmpty())values.add(mode);
-        }
-        return new ArrayList<>(values);
-    }
-
-    private static String modeOf(String path){
-        String dir=path;
-        if(dir.endsWith("/map.png")||dir.endsWith("/map.xml"))dir=dir.substring(0,dir.length()-8);
-        for(String prefix:MapRemote.SOURCES)if(dir.startsWith(prefix+"/")){dir=dir.substring(prefix.length()+1);break;}
-        int slash=dir.indexOf('/');
-        return (slash<0?dir:dir.substring(0,slash)).toLowerCase(Locale.ROOT);
+        Set<String> present=new HashSet<>();
+        for(String p:MapPreviewIndex.PATHS)for(String tag:MapTags.games(p))present.add(tag);
+        if(catalog!=null)for(String dir:catalog)for(String tag:MapTags.games(dir))present.add(tag);
+        List<String> out=new ArrayList<>();
+        out.add("");
+        for(String game:MapTags.GAMES)if(present.contains(game))out.add(game);
+        return out;
     }
 
     /** "christmas" and friends tag a seasonal re-skin; "" means a normal map. */
@@ -299,20 +270,29 @@ final class MapGalleryScreen extends GuiScreen {
         return filter.equals(variant);
     }
 
-    /** All, then base maps, then every seasonal variant present in the bundle or the catalog. */
+    /** All, then base maps, then maps that declare variants, then every seasonal variant present. */
     static List<String> variantValues(List<String> catalog){
         Set<String> values=new TreeSet<>();
         for(String p:MapPreviewIndex.PATHS){String v=variantOf(p);if(!v.isEmpty())values.add(v);}
         if(catalog!=null)for(String dir:catalog){String v=variantOf(dir);if(!v.isEmpty())values.add(v);}
         List<String> out=new ArrayList<>();
-        out.add("");out.add("default");out.addAll(values);
+        out.add("");out.add("default");
+        if(anyBundledVariants())out.add("variants");
+        out.addAll(values);
         return out;
     }
 
+    private static boolean anyBundledVariants(){
+        if(!MapPreview.namesReady)return false;
+        for(String p:MapPreviewIndex.PATHS)if(MapPreview.hasVariants(p))return true;
+        return false;
+    }
+
     private List<String> variantValues(){
-        if(variantsVersion!=MapRemote.catalog||catalogVariants==null){
+        if(variantsVersion!=MapRemote.catalog||variantsNamesReady!=MapPreview.namesReady||catalogVariants==null){
             catalogVariants=variantValues(MapRemote.catalog);
             variantsVersion=MapRemote.catalog;
+            variantsNamesReady=MapPreview.namesReady;
             if(variantFilter>=catalogVariants.size())variantFilter=0;
         }
         return catalogVariants;
@@ -324,26 +304,30 @@ final class MapGalleryScreen extends GuiScreen {
         return value.replace('_',' ').toUpperCase(Locale.ROOT);
     }
 
-    /** -1 any, 0 free-for-all, otherwise the exact team count. Unknown maps never match a team filter. */
-    static boolean teamFilterMatches(int teams,int filter){
-        return filter<0||teams==filter;
+    private static boolean hasTag(String dir,String tag){
+        for(String t:MapTags.games(dir))if(t.equals(tag))return true;
+        return false;
     }
 
-    /** Any, free-for-all, then every team count present in the bundle, most common first. */
+    /** -1 any, otherwise the site's bucket: 0 free-for-all, 2/3/4 exact, 5 for 5-7, 8 for 8+. */
+    static boolean teamFilterMatches(int teams,int filter){
+        if(filter<0)return true;
+        if(teams<0)return false;
+        return MapTags.teamBucket(teams)==filter;
+    }
+
+    /** Any, free-for-all, then the site's team buckets that the bundle actually contains. */
     static List<Integer> teamValues(){
-        Map<Integer,Integer> counts=new HashMap<>();
+        Set<Integer> present=new HashSet<>();
         for(String p:MapPreviewIndex.PATHS){
             if(!p.endsWith("/map.png"))continue;
             int n=MapPreview.teams(p);
-            if(n>=0)counts.put(n,counts.getOrDefault(n,0)+1);
+            if(n>=0)present.add(MapTags.teamBucket(n));
         }
-        List<Integer> sizes=new ArrayList<>(counts.keySet());
-        sizes.remove(Integer.valueOf(0));
-        Collections.sort(sizes,(a,b)->counts.get(b).equals(counts.get(a))?a-b:counts.get(b)-counts.get(a));
         List<Integer> out=new ArrayList<>();
         out.add(-1);
         out.add(0);
-        out.addAll(sizes);
+        for(int bucket:new int[]{2,3,4,5,8})if(present.contains(bucket))out.add(bucket);
         return out;
     }
 
@@ -358,6 +342,8 @@ final class MapGalleryScreen extends GuiScreen {
     static String teamLabel(int teams){
         if(teams<0)return "All";
         if(teams==0)return "Free for all";
+        if(teams==5)return "5-7 teams";
+        if(teams==8)return "8+ teams";
         return teams+" teams";
     }
 
@@ -436,15 +422,10 @@ final class MapGalleryScreen extends GuiScreen {
         int mx=Mouse.getEventX()*width/mc.displayWidth;
         if(mx>=sidebarX-6){
             int my=Mouse.getEventY()*height/mc.displayHeight;
-            int wheelStep=(wheel>0?-1:1);
-            if(teamTop>0&&my>=teamTop){
-                teamScroll=gameScroll(teamScroll+wheelStep,teamValuesCached().size(),visibleTeams());
-            }else if(variantTop>0&&my>=variantTop){
-                variantScroll=gameScroll(variantScroll+wheelStep,variantValues().size(),visibleVariants());
-            }else{
-                gameScroll=gameScroll(gameScroll+wheelStep,modeValues().size(),visibleGames());
+            if(my>=GRID_TOP&&my<sidebarBottom){
+                sidebarScroll=clampScroll(sidebarScroll+(wheel>0?-2:2),sidebarHeight(),sidebarViewport());
+                return;
             }
-            return;
         }
         List<String> list=paths();
         int maxPage=pages(list.size());
@@ -458,7 +439,11 @@ final class MapGalleryScreen extends GuiScreen {
         search.mouseClicked(mx,my,button);
         if(mc.currentScreen!=this)return;
         if(button!=0) return;
-        for(int[] box:chipBoxes)if(BedrockUi.hit(mx,my,box[0],box[1],box[2],box[3])){applyChip(box[4]);return;}
+        for(int[] box:chipBoxes){
+            // A chip scrolled outside the panel must not answer clicks meant for the grid.
+            if(box[1]+box[3]<=GRID_TOP+2||box[1]>=sidebarBottom)continue;
+            if(BedrockUi.hit(mx,my,box[0],box[1],box[2],box[3])){applyChip(box[4]);return;}
+        }
         List<String> list=paths();
         int i=grid.indexAt(mx,my),idx=page*grid.perPage()+i;
         if(i>=0&&idx<list.size()){
@@ -499,6 +484,7 @@ final class MapGalleryScreen extends GuiScreen {
 
         BedrockUi.rounded(sidebarX-6,GRID_TOP,sidebarWidth,sidebarBottom-GRID_TOP,4,BedrockUi.PANEL);
         BedrockUi.outline(sidebarX-6,GRID_TOP,sidebarWidth,sidebarBottom-GRID_TOP,BedrockUi.EDGE);
+        scissor(sidebarX-6,GRID_TOP+2,sidebarWidth,sidebarViewport());
         for(Object[] section:sectionLabels){
             String label=(String)section[0];
             int sx=(Integer)section[1],sy=(Integer)section[2];
@@ -507,6 +493,8 @@ final class MapGalleryScreen extends GuiScreen {
         }
         for(int[] box:chipBoxes)BedrockUi.chip(fontRendererObj,box[0],box[1],box[2],box[3],
             chipLabel(box[4],box[5]),chipActive(box[4],box[5]),BedrockUi.hit(mx,my,box[0],box[1],box[2],box[3]));
+        endScissor();
+        drawSidebarScrollbar();
 
         List<String> list=paths();
         int maxPage=pages(list.size());
@@ -553,6 +541,25 @@ final class MapGalleryScreen extends GuiScreen {
         drawCenteredString(fontRendererObj,"Page "+(page+1)+" / "+maxPage+"  ("+list.size()+" maps)",(width-sidebarWidth)/2,height-41,BedrockUi.MUTED);
         for(GuiButton b:buttonList){if(b.id==1)b.enabled=page>0;else if(b.id==3)b.enabled=page<maxPage-1;}
         super.drawScreen(mx,my,partial);
+    }
+
+    private void scissor(int x,int y,int w,int h){
+        int sf=new ScaledResolution(mc).getScaleFactor();
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor(x*sf,mc.displayHeight-(y+h)*sf,w*sf,h*sf);
+    }
+
+    private void endScissor(){GL11.glDisable(GL11.GL_SCISSOR_TEST);}
+
+    /** A thin track on the panel edge, so "there is more below" is visible without hunting. */
+    private void drawSidebarScrollbar(){
+        int content=sidebarHeight(),view=sidebarViewport();
+        if(content<=view)return;
+        int x=sidebarX+sidebarWidth-8,y=GRID_TOP+2;
+        int thumb=Math.max(14,view*view/content);
+        int thumbY=y+(view-thumb)*sidebarScroll/(content-view);
+        drawRect(x,y,x+2,y+view,BedrockUi.INSET);
+        drawRect(x,thumbY,x+2,thumbY+thumb,BedrockUi.MUTED);
     }
 
     private String chipLabel(int id,int meta){

@@ -46,6 +46,13 @@ final class PlayerAnim {
     private static final float BOARD_SCALE=1.7f;
     // The nose and tail rise above the grip tape where the rider actually stands.
     static final float DECK_TOP=0.09116f*BOARD_SCALE;
+
+    /**
+     * How far the deck drops, in blocks, so it stays under feet that are no longer planted on it.
+     * Airborne feet return to the entity's origin while the deck was drawn a ride height above it;
+     * without this the board ends up a deck thickness inside the boots for the whole jump.
+     */
+    static float boardSink(float mount,float planted){return DECK_TOP*(mount-planted);}
     private static final class State {
         float board,prevBoard,stow,prevStow;
         boolean wantsBoard;
@@ -123,8 +130,11 @@ final class PlayerAnim {
             AnimClips.skateFall(deck,fall(s,partial)*AnimClips.mount(board));
             AnimClips.skateGrind(deck,grind(s,partial)*AnimClips.mount(board));
         }
-        Vec3 hand=carry>0f&&model instanceof AnimatedModelPlayer
-            ?((AnimatedModelPlayer)model).skateHand():new Vec3(0.23,0.92,0.38);
+        AnimatedModelPlayer rider=model instanceof AnimatedModelPlayer?(AnimatedModelPlayer)model:null;
+        Vec3 hand=carry>0f&&rider!=null
+            ?rider.skateHand():new Vec3(0.23,0.92,0.38);
+        // The deck follows the feet down when air unplants them; see boardSink.
+        float sink=rider==null?0f:rider.boardSink();
         net.minecraft.client.renderer.GlStateManager.pushMatrix();
         try{
             float size=BOARD_SCALE*visible;
@@ -135,7 +145,7 @@ final class PlayerAnim {
             // pointing the same way no matter which direction the player rides.
             net.minecraft.client.renderer.GlStateManager.rotate(180f-bodyYaw(p,partial),0f,1f,0f);
             net.minecraft.client.renderer.GlStateManager.translate(hand.xCoord*carry,
-                hand.yCoord*carry+deck.boardDrop,hand.zCoord*carry+AnimClips.setDownZ(board));
+                hand.yCoord*carry+deck.boardDrop-sink,hand.zCoord*carry+AnimClips.setDownZ(board));
             // Rotate tricks around the deck, not around a point underneath its wheels.
             net.minecraft.client.renderer.GlStateManager.translate(0f,0.13f,0f);
             net.minecraft.client.renderer.GlStateManager.rotate((boardX+deck.boardX)*57.29578f,1f,0f,0f);

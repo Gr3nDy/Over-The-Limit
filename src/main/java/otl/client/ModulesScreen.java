@@ -244,7 +244,7 @@ final class ModulesScreen extends GuiScreen {
         }
         drawString(fontRendererObj,list().size()+"/"+OtlModule.ALL.size(),bodyX()+bodyW()-27,y+43,0xFFBFC6BE);
     }
-    /** "Online" plus how many other OTL users are in this world, e.g. "Online \u00b7 3". */
+    /** "Online" plus how many other OTL users are on this server, e.g. "Online \u00b7 3". */
     private String serviceLabel(){
         int status=OtlService.status();
         String label=OtlService.statusLabel(status);
@@ -258,8 +258,8 @@ final class ModulesScreen extends GuiScreen {
         List<String> here=OtlPresence.here();
         tip.add("OTL service: "+OtlService.statusLabel(status));
         if(status!=OtlService.ONLINE){tip.add("Board sharing and other online features are idle");return tip;}
-        if(here.isEmpty()){tip.add("No other OTL users in this world");return tip;}
-        tip.add(here.size()==1?"1 other OTL user here:":here.size()+" other OTL users here:");
+        if(here.isEmpty()){tip.add("No other OTL users on this server");return tip;}
+        tip.add(here.size()==1?"1 other OTL user on this server:":here.size()+" other OTL users on this server:");
         int shown=Math.min(here.size(),8);
         for(int i=0;i<shown;i++)tip.add("  "+here.get(i));
         if(here.size()>shown)tip.add("  and "+(here.size()-shown)+" more");

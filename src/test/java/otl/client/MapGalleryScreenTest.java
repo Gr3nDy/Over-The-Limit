@@ -5,11 +5,22 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class MapGalleryScreenTest {
-    @Test public void gameListScrollClampsToAvailableGames(){
-        assertEquals(0,MapGalleryScreen.gameScroll(5,4,10));
-        assertEquals(0,MapGalleryScreen.gameScroll(-3,20,6));
-        assertEquals(14,MapGalleryScreen.gameScroll(30,20,6));
-        assertEquals(2,MapGalleryScreen.gameScroll(2,20,6));
+    @Test public void sidebarScrollClampsToAvailableHeight(){
+        assertEquals(0,MapGalleryScreen.clampScroll(5,4,10));
+        assertEquals(0,MapGalleryScreen.clampScroll(-3,20,6));
+        assertEquals(14,MapGalleryScreen.clampScroll(30,20,6));
+        assertEquals(2,MapGalleryScreen.clampScroll(2,20,6));
+    }
+
+    @Test public void gameTagsFollowTheResourcePileTaxonomy(){
+        // Folder -> the site's own tags; ctw/dt* maps carry several.
+        assertTrue(Arrays.asList(MapTags.games("ctw/outlyne")).contains("wool"));
+        assertTrue(Arrays.asList(MapTags.games("PublicMaps/main/DTM/ximorta")).contains("monument"));
+        assertTrue(Arrays.asList(MapTags.games("koth/longshot")).contains("hill"));
+        assertTrue(Arrays.asList(MapTags.games("koth/longshot")).contains("king"));
+        assertFalse(Arrays.asList(MapTags.games("koth/longshot")).contains("wool"));
+        assertEquals(0,MapTags.games("mixed/whatever").length);
+        for(String tag:MapTags.games("ctw/outlyne"))assertTrue(tag,Arrays.asList(MapTags.GAMES).contains(tag));
     }
 
     @Test public void sourceModeFavoritesAndBundledFiltersCombine(){
@@ -33,10 +44,14 @@ public class MapGalleryScreenTest {
             assertTrue(community.contains("CommunityMaps/master/ctw/allure/map.png"));
             assertFalse(community.contains("PublicMaps/main/ctw/public_only/map.png"));
 
-            List<String> ctw=MapGalleryScreen.filterPaths("",catalog,0,"ctw",false,false);
-            assertTrue(ctw.contains("CommunityMaps/master/ctw/allure/map.png"));
-            assertTrue(ctw.contains("PublicMaps/main/ctw/public_only/map.png"));
-            assertFalse(ctw.contains("CommunityMaps/master/arcade/remote_arcade/map.png"));
+            List<String> wool=MapGalleryScreen.filterPaths("",catalog,0,"wool",false,false);
+            assertTrue(wool.contains("CommunityMaps/master/ctw/allure/map.png"));
+            assertTrue(wool.contains("PublicMaps/main/ctw/public_only/map.png"));
+            assertFalse(wool.contains("CommunityMaps/master/arcade/remote_arcade/map.png"));
+
+            List<String> arcade=MapGalleryScreen.filterPaths("",catalog,0,"arcade",false,false);
+            assertTrue(arcade.contains("CommunityMaps/master/arcade/remote_arcade/map.png"));
+            assertFalse(arcade.contains("CommunityMaps/master/ctw/allure/map.png"));
 
             UtilitySettings.mapFavorites.add("CommunityMaps/master/ctw/allure");
             List<String> favorites=MapGalleryScreen.filterPaths("",catalog,0,"",true,false);
@@ -49,7 +64,8 @@ public class MapGalleryScreenTest {
 
             List<String> modes=MapGalleryScreen.modeValues(catalog);
             assertEquals("",modes.get(0));
-            assertTrue(modes.contains("ctw"));assertTrue(modes.contains("arcade"));
+            assertTrue(modes.contains("wool"));assertTrue(modes.contains("arcade"));
+            assertFalse(modes.contains("ctw"));
         }finally{
             UtilitySettings.mapFavorites.clear();UtilitySettings.mapFavorites.addAll(oldFavorites);
         }
@@ -82,14 +98,21 @@ public class MapGalleryScreenTest {
         assertFalse(MapGalleryScreen.teamFilterMatches(4,6));
         assertTrue(MapGalleryScreen.teamFilterMatches(6,-1));
         assertFalse(MapGalleryScreen.teamFilterMatches(-1,6));
+        // Site buckets: 6 teams falls in 5-7, 12 teams in 8+.
+        assertTrue(MapGalleryScreen.teamFilterMatches(6,5));
+        assertTrue(MapGalleryScreen.teamFilterMatches(7,5));
+        assertFalse(MapGalleryScreen.teamFilterMatches(8,5));
+        assertTrue(MapGalleryScreen.teamFilterMatches(12,8));
+        assertTrue(MapGalleryScreen.teamFilterMatches(0,0));
 
         List<Integer> values=MapGalleryScreen.teamValues();
         assertEquals(Integer.valueOf(-1),values.get(0));
         assertEquals(Integer.valueOf(0),values.get(1));
         assertTrue(values.contains(4));
-        assertTrue(values.contains(6));
+        assertTrue(values.contains(8));
+        assertFalse(values.contains(6));
 
-        List<String> six=MapGalleryScreen.filterPaths("Odin",null,0,"","",6,false,false);
+        List<String> six=MapGalleryScreen.filterPaths("Odin",null,0,"","",5,false,false);
         assertTrue(six.contains("CommunityMaps/master/ctf/odin/map.png"));
         List<String> four=MapGalleryScreen.filterPaths("Odin",null,0,"","",4,false,false);
         assertFalse(four.contains("CommunityMaps/master/ctf/odin/map.png"));
@@ -147,6 +170,18 @@ public class MapGalleryScreenTest {
     private static void awaitNames() throws InterruptedException {
         for(int i=0;i<1200&&!MapPreview.namesReady;i++)Thread.sleep(25);
         assertTrue("bundled map names did not finish loading",MapPreview.namesReady);
+    }
+
+    @Test public void editionsIncludeMapsThatDeclareVariants() throws Exception{
+        awaitNames();
+        assertTrue(MapPreview.hasVariants("CommunityMaps/master/5cp/backstreets/map.png"));
+        assertFalse(MapPreview.hasVariants("CommunityMaps/master/does/not/exist/map.png"));
+        assertTrue(MapGalleryScreen.variantValues(null).contains("variants"));
+
+        List<String> only=MapGalleryScreen.filterPaths("",null,0,"","variants",false,false);
+        assertTrue(only.contains("CommunityMaps/master/5cp/backstreets/map.png"));
+        assertFalse(only.isEmpty());
+        for(String path:only)assertTrue(path,MapPreview.hasVariants(path));
     }
 
     @Test public void variantFilterSeparatesSeasonalReskinsFromBaseMaps(){

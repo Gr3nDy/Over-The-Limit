@@ -5,6 +5,9 @@
 - Fixed map previews that went permanently blank after one failed image decode; they now retry, and a real failure is logged with the map's folder.
 - Fixed the book hover preview for map names long enough to wrap onto a second row.
 - Gallery sorts numbers before letters, then alphabetically.
+- Gallery filters now use MCResourcePile's own taxonomy: its 14 game tags instead of the 27 folder names, its team buckets (free for all, 2, 3, 4, 5-7, 8+), and an Editions group whose "Variants" entry matches maps that declare variant worlds. The sidebar is one scrolling column with a visible scrollbar, so no filter is hidden below the fold.
+- The online count now counts OTL users anywhere on the server (the tab list), not only players standing in your current match.
+- Fixed the skateboard deck sitting inside the boots for the whole jump: the deck now drops with feet that leave it and pops back up under them during an ollie.
 
 ## v0.10.10
 
