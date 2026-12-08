@@ -46,13 +46,6 @@ final class PlayerAnim {
     private static final float BOARD_SCALE=1.7f;
     // The nose and tail rise above the grip tape where the rider actually stands.
     static final float DECK_TOP=0.09116f*BOARD_SCALE;
-
-    /**
-     * How far the deck drops, in blocks, so it stays under feet that are no longer planted on it.
-     * Airborne feet return to the entity's origin while the deck was drawn a ride height above it;
-     * without this the board ends up a deck thickness inside the boots for the whole jump.
-     */
-    static float boardSink(float mount,float planted){return DECK_TOP*(mount-planted);}
     private static final class State {
         float board,prevBoard,stow,prevStow;
         boolean wantsBoard;
@@ -64,6 +57,8 @@ final class PlayerAnim {
         float air,prevAir,crouch,prevCrouch,fall,prevFall,grind,prevGrind;
         int netPose,netTrick=-1,netLanding;
         boolean netPush;
+        /** Deck design of this rider, from {@link BoardSync}; local riders read the setting. */
+        int skin;
         int landAt=-1;
         float landing;
         double airTop=Double.NaN;
@@ -130,11 +125,8 @@ final class PlayerAnim {
             AnimClips.skateFall(deck,fall(s,partial)*AnimClips.mount(board));
             AnimClips.skateGrind(deck,grind(s,partial)*AnimClips.mount(board));
         }
-        AnimatedModelPlayer rider=model instanceof AnimatedModelPlayer?(AnimatedModelPlayer)model:null;
-        Vec3 hand=carry>0f&&rider!=null
-            ?rider.skateHand():new Vec3(0.23,0.92,0.38);
-        // The deck follows the feet down when air unplants them; see boardSink.
-        float sink=rider==null?0f:rider.boardSink();
+        Vec3 hand=carry>0f&&model instanceof AnimatedModelPlayer
+            ?((AnimatedModelPlayer)model).skateHand():new Vec3(0.23,0.92,0.38);
         net.minecraft.client.renderer.GlStateManager.pushMatrix();
         try{
             float size=BOARD_SCALE*visible;
@@ -145,7 +137,7 @@ final class PlayerAnim {
             // pointing the same way no matter which direction the player rides.
             net.minecraft.client.renderer.GlStateManager.rotate(180f-bodyYaw(p,partial),0f,1f,0f);
             net.minecraft.client.renderer.GlStateManager.translate(hand.xCoord*carry,
-                hand.yCoord*carry+deck.boardDrop-sink,hand.zCoord*carry+AnimClips.setDownZ(board));
+                hand.yCoord*carry+deck.boardDrop,hand.zCoord*carry+AnimClips.setDownZ(board));
             // Rotate tricks around the deck, not around a point underneath its wheels.
             net.minecraft.client.renderer.GlStateManager.translate(0f,0.13f,0f);
             net.minecraft.client.renderer.GlStateManager.rotate((boardX+deck.boardX)*57.29578f,1f,0f,0f);
@@ -154,7 +146,7 @@ final class PlayerAnim {
             net.minecraft.client.renderer.GlStateManager.translate(0f,-0.13f,0f);
             // Scaled about the wheels, which sit at Y=0, so the board grows upward and stays grounded.
             net.minecraft.client.renderer.GlStateManager.scale(size,size,size);
-            ObjSkateboard.render();
+            ObjSkateboard.render(s.skin);
         }finally{
             net.minecraft.client.renderer.GlStateManager.popMatrix();
         }
@@ -310,7 +302,7 @@ final class PlayerAnim {
         EntityPlayer rider=mc.thePlayer;
         State local=state(rider);
         BoardSync.tick(rider.getName(),local.wantsBoard,local.netPose,
-            local.netTrick,local.netPush,local.netLanding);
+            local.netTrick,local.netPush,local.netLanding,local.skin);
         local.netTrick=-1;local.netPush=false;local.netLanding=0;
     }
 
@@ -344,6 +336,7 @@ final class PlayerAnim {
     private static void step(EntityPlayer p){
         State s=state(p);
         boolean local=p==MinecraftAccess.get().thePlayer;
+        if(local)s.skin=SkateboardSkins.skin();
         BoardSync.Ride peer=local?null:BoardSync.take(p.getName());
         if(!local){
             s.wantsBoard=peer!=null&&peer.board;
@@ -351,12 +344,14 @@ final class PlayerAnim {
                 if(peer.trick>=0){s.ollieAt=p.ticksExisted;s.trick=peer.trick;}
                 if(peer.push)s.pushAt=p.ticksExisted;
                 if(peer.landing>0){s.landAt=p.ticksExisted;s.landing=BoardSync.amount(peer.landing);}
+                s.skin=peer.skin;
             }
         }
         // Combat interrupts skating immediately. Do not leave a board/pose fade running after
         // damage: the player must return to the exact vanilla render on this tick.
         if(local&&(s.wantsBoard||s.board>0f)&&(p.hurtTime>0||p.isDead||p.isRiding())){
             exitBoard(s);
+            SkateScore.bail();
             endCamera(MinecraftAccess.get(),true);
         }
         s.prevBoard=s.board;
@@ -380,6 +375,7 @@ final class PlayerAnim {
                 s.landing=s.fall;
                 if(local)s.netLanding=BoardSync.level(s.fall);
             }
+            if(local)SkateScore.land(p.ticksExisted);
             s.fall=0f;
         }else if(s.wantsBoard){
             s.fall+=(targetFall-s.fall)*0.5f;
@@ -396,6 +392,10 @@ final class PlayerAnim {
             s.pushAt=-1;
             if(s.grind>=0.5f&&(p.ticksExisted&1)==0)grindSparks(p);
         }
+        if(local){
+            SkateScore.riding(s.board>=0.999f);
+            SkateScore.rail(rail,p.ticksExisted);
+        }
         // Crouch then jump pops the ollie; a plain jump is left alone as a normal jump.
         // Do not rely only on the server's onGround transition: in 1.8 that flag can remain true
         // for the first client tick of a jump. The jump key is the reliable local edge, while
@@ -405,8 +405,9 @@ final class PlayerAnim {
         if(local&&(jumped||jumpPressed&&!p.onGround&&s.lastGround)&&p.isSneaking()
             &&s.wantsBoard&&s.board>=0.999f&&s.ollieAt<0){
             s.ollieAt=p.ticksExisted;
-            s.trick=(int)(Math.random()*3);
+            s.trick=(int)(Math.random()*4);
             s.netTrick=s.trick;
+            SkateScore.takeOff(s.trick,p.ticksExisted);
         }
         s.lastGround=grounded;
         if(local&&s.wantsBoard&&s.board>=0.999f){
@@ -433,7 +434,11 @@ final class PlayerAnim {
     private static void grindSparks(EntityPlayer p){
         Minecraft mc=MinecraftAccess.get();
         if(mc.thePlayer==null||p.getDistanceSqToEntity(mc.thePlayer)>32*32)return;
+        if(!UtilitySettings.skateSparks)return;
         double dx=p.posX-p.prevPosX,dz=p.posZ-p.prevPosZ;
+        if(dx*dx+dz*dz<=0.0004)return;
+        // Behind the deck, not under the feet: at the rider's own position the sparks are drawn
+        // inside the boots and the board, which is why they were invisible.
         double x=p.posX-dx*0.55,z=p.posZ-dz*0.55;
         p.worldObj.spawnParticle(EnumParticleTypes.CRIT,x,p.posY+0.035,z,-dx*1.4,0.085,-dz*1.4);
         p.worldObj.spawnParticle(EnumParticleTypes.FLAME,x,p.posY+0.035,z,-dx*0.8,0.025,-dz*0.8);

@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.10.16
+
+- Skateboard tricks now pop a Takeover-style combo: baked art for ollie, kickflip, shove-it and tre flip with a teal `Combo xN` beside it. The chain is uncapped and each trick pops in.
+- The popup is a HUD element in the editor, so it can be moved, turned off with Combo popup, and scaled with the new Combo size slider.
+- Grinds no longer extend the chain: they keep it alive and count up beside the GRIND art instead.
+- Eight combo sounds cut from the reference clip replace the old single chime: a rising ladder, then two runs, with the long flourish held as the max-combo sound.
+- Fixed the trick art being cut off at the left and right edges: the ink is centred in its canvas, and the pop animation is pulled back inside the screen instead of pushing a right-anchored popup off it.
+- The deck is textured now: grip top, ply rim and flat truck and wheel patches sampled from a 256x256 skin, with an inverted-hull silhouette.
+- Four decks: Grip, Black, White and Red. `/skateboard` opens the picker, `/skateboard red` picks one by name, and other OTL players see the deck you ride.
+- New Skateboard screen (Player Animation, then Skateboard deck) with a live 3D preview of the deck; hovering the card turns it.
+- Tre flip is the fourth trick: the rider flicks and the deck spins on both axes at once.
+- Grind sparks can be turned off from Player Animation settings, which now holds only the module toggle and the skateboard options.
+
 ## v0.10.15
 
 - Fixed map previews that went permanently blank after one failed image decode; they now retry, and a real failure is logged with the map's folder.

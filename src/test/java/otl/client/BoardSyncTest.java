@@ -65,8 +65,8 @@ public class BoardSyncTest {
     @Test public void fullPoseAndOneShotCuesSurviveAHeartbeat(){
         BoardSync.reset();
         int pose=BoardSync.pose(false,true,false,0.8f);
-        BoardSync.receive("board",BoardSync.packet("Alex",true,pose,1,true,5));
-        BoardSync.receive("board",BoardSync.packet("Alex",true,pose,-1,false,0));
+        BoardSync.receive("board",BoardSync.packet("Alex",true,pose,1,true,5,2));
+        BoardSync.receive("board",BoardSync.packet("Alex",true,pose,-1,false,0,2));
         BoardSync.Ride remote=BoardSync.take("Alex");
         assertTrue(remote.board&&remote.push);
         assertFalse(BoardSync.grounded(remote.pose));
@@ -74,14 +74,15 @@ public class BoardSyncTest {
         assertEquals(6f/7,BoardSync.falling(remote.pose),1e-6f);
         assertEquals(1,remote.trick);
         assertEquals(5,remote.landing);
+        assertEquals(2,remote.skin);
         remote=BoardSync.take("Alex");
         assertFalse(remote.push);
         assertEquals(-1,remote.trick);
         assertEquals(0,remote.landing);
         int grind=BoardSync.pose(true,false,true,0f);
-        BoardSync.receive("board",BoardSync.packet("Alex",true,grind,-1,false,0));
+        BoardSync.receive("board",BoardSync.packet("Alex",true,grind,-1,false,0,0));
         assertTrue(BoardSync.grinding(BoardSync.take("Alex").pose));
-        BoardSync.receive("board",BoardSync.packet("Alex",false,0,-1,false,0));
+        BoardSync.receive("board",BoardSync.packet("Alex",false,0,-1,false,0,0));
         assertNull(BoardSync.take("Alex"));
         BoardSync.reset();
     }
@@ -98,6 +99,9 @@ public class BoardSyncTest {
         assertFalse(invalid.push);
         assertEquals(-1,invalid.trick);
         assertEquals(0,invalid.landing);
+        assertEquals(0,invalid.skin);          // no "s" means the default deck
+        BoardSync.receive(payload("{\"n\":\"Alex\",\"b\":true,\"s\":9}"));
+        assertEquals(0,BoardSync.take("Alex").skin);   // out of range is ignored too
         BoardSync.reset();
     }
 

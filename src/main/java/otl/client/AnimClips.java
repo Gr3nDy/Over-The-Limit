@@ -84,18 +84,20 @@ final class AnimClips {
         float land=pulse(phase,0.72f,0.87f,1f);
         float flick=pulse(phase,0.12f,0.32f,0.64f);
         float spin=smooth((phase-0.16f)/0.62f);
+        // A tre flip is a kickflip and a 360 shove-it at once: both flick and both board axes.
+        boolean flip=trick==1||trick==3,shove=trick==2||trick==3;
         p.add(AnimPose.RIGHT_LEG,-0.48f*tuck-0.22f*land,0f,0f);
-        p.add(AnimPose.LEFT_LEG,-0.60f*tuck-0.24f*land,0f,trick==1?-0.38f*flick:0f);
+        p.add(AnimPose.LEFT_LEG,-0.60f*tuck-0.24f*land,0f,flip?-0.38f*flick:0f);
         p.kneeRight+=0.73f*tuck+0.42f*land;
         p.kneeLeft+=0.73f*tuck+0.44f*land;
-        p.add(AnimPose.BODY,0.19f*tuck+0.17f*land,trick==2?-0.34f*flick:0f,0f);
+        p.add(AnimPose.BODY,0.19f*tuck+0.17f*land,shove?-0.34f*flick:0f,0f);
         p.add(AnimPose.RIGHT_ARM,-0.42f*tuck,0f,0.26f*tuck);
         p.add(AnimPose.LEFT_ARM,-0.36f*tuck,0f,-0.26f*tuck);
         p.elbowRight+=0.3f*tuck;p.elbowLeft+=0.3f*tuck;
         p.boardDrop=0.16f*tuck;
         if(trick==0)p.boardX=-0.90f*pulse(phase,0f,0.28f,0.8f);
-        else if(trick==1)p.boardZ=2f*PI*spin;
-        else p.boardY=PI*spin;
+        else if(flip)p.boardZ=2f*PI*spin;
+        if(shove)p.boardY=(trick==3?2f:1f)*PI*spin;
     }
 
     static float pulse(float t,float start,float peak,float end){

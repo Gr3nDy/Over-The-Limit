@@ -1,0 +1,34 @@
+{
+  "skate_trick_1": {
+    "category": "player",
+    "sounds": [{ "name": "skate_trick_1", "stream": false, "volume": 0.7 }]
+  },
+  "skate_trick_2": {
+    "category": "player",
+    "sounds": [{ "name": "skate_trick_2", "stream": false, "volume": 0.7 }]
+  },
+  "skate_trick_3": {
+    "category": "player",
+    "sounds": [{ "name": "skate_trick_3", "stream": false, "volume": 0.7 }]
+  },
+  "skate_trick_4": {
+    "category": "player",
+    "sounds": [{ "name": "skate_trick_4", "stream": false, "volume": 0.7 }]
+  },
+  "skate_trick_5": {
+    "category": "player",
+    "sounds": [{ "name": "skate_trick_5", "stream": false, "volume": 0.7 }]
+  },
+  "skate_trick_6": {
+    "category": "player",
+    "sounds": [{ "name": "skate_trick_6", "stream": false, "volume": 0.7 }]
+  },
+  "skate_trick_7": {
+    "category": "player",
+    "sounds": [{ "name": "skate_trick_7", "stream": false, "volume": 0.7 }]
+  },
+  "skate_trick_8": {
+    "category": "player",
+    "sounds": [{ "name": "skate_trick_8", "stream": false, "volume": 0.7 }]
+  }
+}

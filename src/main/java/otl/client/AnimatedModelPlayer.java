@@ -20,8 +20,6 @@ final class AnimatedModelPlayer extends ModelPlayer {
     private final Vec3[] defaultPivots;
     boolean skatePose;
     private float planted,push;
-    /** Blocks the board is lowered this frame, set by skateOffsets for the board renderer. */
-    private float sink;
     float elbowRight,elbowLeft,kneeRight,kneeLeft;
     float elbowRightZ,elbowLeftZ,kneeRightZ,kneeLeftZ;
 
@@ -79,7 +77,7 @@ final class AnimatedModelPlayer extends ModelPlayer {
         // Animator restores its defaults the same way, then assigns absolute values.
         resetAngles();
         skatePose=false;
-        planted=0f;push=-1f;sink=0f;
+        planted=0f;push=-1f;
         super.setRotationAngles(swing,amount,age,yaw,pitch,scale,entity);
         // ModelPlayer resets showModel; isHidden remains the render-safe hard hide for old shells.
         bipedHeadwear.isHidden=bipedBodyWear.isHidden=bipedRightArmwear.isHidden=bipedLeftArmwear.isHidden=true;
@@ -101,9 +99,6 @@ final class AnimatedModelPlayer extends ModelPlayer {
         if(planted>0f&&entity instanceof EntityPlayer)plantFeet((EntityPlayer)entity,lowerLegR.insideBoot?1f:0f);
     }
 
-    /** Blocks the deck must drop this frame to stay under feet that are not planted on it. */
-    float boardSink(){return sink;}
-
     private static void bend(ModelRenderer lower,float x,float z){
         lower.rotateAngleX=x;
         lower.rotateAngleZ=z;
@@ -113,7 +108,6 @@ final class AnimatedModelPlayer extends ModelPlayer {
         skatePose=true;
         this.planted=planted;
         this.push=push;
-        sink=PlayerAnim.boardSink(mount,planted);
         float lift=-0.17f*mount-hop;
         // Turn the chest around the waist so leaning never pulls it off the legs.
         Vec3 waist=new Vec3(0,12,0);

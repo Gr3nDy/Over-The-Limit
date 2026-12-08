@@ -59,6 +59,14 @@ public final class UtilitySettings {
     public static boolean emoteCamera=true;
     /** Show other OTL players' boards, and share your own, over the OTL Supabase project. */
     public static boolean boardShare=true;
+    /** Grind sparks shown behind the board while riding a rail. */
+    public static boolean skateSparks=true;
+    /** Arcade points for tricks and grinds, with the bundled chime. */
+    public static boolean skateScore=true;
+    /** Trick popup size, as a percentage of the baked art's natural width. */
+    public static int skateComboScale=100;
+    /** Which deck design the board renders with; see {@link SkateboardSkins}. */
+    public static int skateSkin=0;
     /** Top-centre team bar: heads per team with the match timer in the middle. */
     public static boolean teamBar=false;
     /** Heads per side (1-75) and the bar's scale; below 10 heads they stay full size. */
@@ -185,6 +193,10 @@ public final class UtilitySettings {
         read(j,"player_animation",e->playerAnimation=e.getAsBoolean());
         read(j,"emote_camera",e->emoteCamera=e.getAsBoolean());
         read(j,"board_share",e->boardShare=e.getAsBoolean());
+        read(j,"skate_sparks",e->skateSparks=e.getAsBoolean());
+        read(j,"skate_score",e->skateScore=e.getAsBoolean());
+        read(j,"skate_combo_scale",e->skateComboScale=e.getAsInt());
+        read(j,"skate_skin",e->skateSkin=e.getAsInt());
         read(j,"team_bar",e->teamBar=e.getAsBoolean());
         read(j,"team_bar_players",e->{
             int n=e.getAsInt();
@@ -349,6 +361,10 @@ public final class UtilitySettings {
             j.addProperty("player_animation",playerAnimation);
             j.addProperty("emote_camera",emoteCamera);
     j.addProperty("board_share",boardShare);
+  j.addProperty("skate_sparks",skateSparks);
+  j.addProperty("skate_score",skateScore);
+  j.addProperty("skate_combo_scale",skateComboScale);
+  j.addProperty("skate_skin",skateSkin);
             j.addProperty("team_bar",teamBar);
             j.addProperty("team_bar_players",teamBarPlayers);j.addProperty("team_bar_size",teamBarSize);
         j.addProperty("team_bar_dead_opacity",teamBarDeadOpacity);

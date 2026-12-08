@@ -19,9 +19,9 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraft.client.resources.*;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid="otl",name="Over The Limit",version="0.10.15",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
+@Mod(modid="otl",name="Over The Limit",version="0.10.16",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
 public final class Otl {
-    static final String VERSION="0.10.15";
+    static final String VERSION="0.10.16";
     /** Registered in preinit so the version is readable even if a later mod hook fails. */
     static final CommandBase VERSION_COMMAND=new CommandBase(){
         public String getCommandName(){return "otl";}
@@ -48,6 +48,7 @@ public final class Otl {
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(VERSION_COMMAND);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(GALLERY_COMMAND);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(RainDrops.COMMAND);
+        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(SkateboardSkins.COMMAND);
         UpdateNotice.request();
     }
     private final KeyBinding modules=new KeyBinding("key.otl.modules",Keyboard.KEY_P,"key.categories.otl");
@@ -100,6 +101,7 @@ public final class Otl {
         FMLCommonHandler.instance().bus().register(BallParticles.INSTANCE);
         MinecraftForge.EVENT_BUS.register(ArrowParticles.INSTANCE);
         FMLCommonHandler.instance().bus().register(ArrowParticles.INSTANCE);
+        MinecraftForge.EVENT_BUS.register(SkateScore.INSTANCE);
         MinecraftForge.EVENT_BUS.register(TabListMenu.INSTANCE);
         FMLCommonHandler.instance().bus().register(TabListMenu.INSTANCE);
         MinecraftForge.EVENT_BUS.register(UpdateNotice.INSTANCE);

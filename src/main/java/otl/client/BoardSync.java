@@ -21,21 +21,22 @@ final class BoardSync {
     private static final Map<String,Remote> REMOTE=new ConcurrentHashMap<>();
     private static boolean subscribed,lastBoard;
     private static long lastSent;
-    private static int lastPose=-1;
+    private static int lastPose=-1,lastSkin=-1;
 
     private static final class Remote {
         boolean board,push;
-        int pose=-1,trick=-1,landing;
+        int pose=-1,trick=-1,landing,skin;
         volatile long seen;
     }
 
     /** A single coherent network snapshot; short cues are consumed only once. */
     static final class Ride {
         final boolean board,push;
-        final int pose,trick,landing;
+        final int pose,trick,landing,skin;
 
         Ride(Remote remote){
             board=remote.board;pose=remote.pose;trick=remote.trick;push=remote.push;landing=remote.landing;
+            skin=remote.skin;
         }
     }
 
@@ -47,7 +48,7 @@ final class BoardSync {
     }
 
     /** Once per client tick, while a world is loaded. */
-    static void tick(String name,boolean board,int pose,int trick,boolean push,int landing){
+    static void tick(String name,boolean board,int pose,int trick,boolean push,int landing,int skin){
         if(!enabled()){
             reset();
             return;
@@ -57,10 +58,10 @@ final class BoardSync {
         long now=System.currentTimeMillis();
         for(Map.Entry<String,Remote> entry:REMOTE.entrySet())
             if(now-entry.getValue().seen>EXPIRE_MS)REMOTE.remove(entry.getKey());
-        if(OtlService.status()!=OtlService.ONLINE){lastBoard=false;lastPose=-1;lastSent=0;return;}
-        if(board==lastBoard&&(!board||pose==lastPose&&trick<0&&!push&&landing==0&&now-lastSent<REPEAT_MS))return;
-        lastBoard=board;lastPose=pose;lastSent=now;
-        OtlService.send(EVENT,packet(name,board,pose,trick,push,landing));
+        if(OtlService.status()!=OtlService.ONLINE){lastBoard=false;lastPose=-1;lastSkin=-1;lastSent=0;return;}
+        if(board==lastBoard&&(!board||pose==lastPose&&skin==lastSkin&&trick<0&&!push&&landing==0&&now-lastSent<REPEAT_MS))return;
+        lastBoard=board;lastPose=pose;lastSkin=skin;lastSent=now;
+        OtlService.send(EVENT,packet(name,board,pose,trick,push,landing,skin));
     }
 
     static boolean riding(String name){
@@ -79,12 +80,13 @@ final class BoardSync {
         }
     }
 
-    static JsonObject packet(String name,boolean board,int pose,int trick,boolean push,int landing){
+    static JsonObject packet(String name,boolean board,int pose,int trick,boolean push,int landing,int skin){
         JsonObject payload=new JsonObject();
         payload.addProperty("n",name);
         payload.addProperty("b",board);
         if(board){
             payload.addProperty("m",pose);
+            payload.addProperty("s",Math.max(0,Math.min(3,skin)));
             if(trick>=0)payload.addProperty("k",trick);
             if(push)payload.addProperty("p",true);
             if(landing>0)payload.addProperty("l",landing);
@@ -108,6 +110,7 @@ final class BoardSync {
         REMOTE.clear();
         lastBoard=false;
         lastPose=-1;
+        lastSkin=-1;
         lastSent=0;
     }
 
@@ -137,8 +140,10 @@ final class BoardSync {
             remote.board=true;
             int pose=integer(payload,"m");
             remote.pose=pose>=0&&pose<=((MAX_LEVEL<<FALL_SHIFT)|7)?pose:-1;
+            int skin=integer(payload,"s");
+            if(skin>=0&&skin<=3)remote.skin=skin;
             int trick=integer(payload,"k");
-            if(trick>=0&&trick<=2)remote.trick=trick;
+            if(trick>=0&&trick<=3)remote.trick=trick;
             if(bool(payload,"p"))remote.push=true;
             int landing=integer(payload,"l");
             if(landing>0&&landing<=MAX_LEVEL)remote.landing=landing;
