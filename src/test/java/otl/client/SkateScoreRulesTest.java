@@ -186,6 +186,26 @@ public class SkateScoreRulesTest {
         assertEquals(SkateScore.CHIME[0],SkateScore.chimeFor(-3));
     }
 
+    @Test public void aFenceFlickerChimesOncePerRail(){
+        SkateScore.reset();
+        for(int t=0;t<60;t++)SkateScore.rail(true,t);
+        assertEquals(1,SkateScore.popups());
+        // Walking over the gaps in a fence row drops contact for a tick or two. That is the
+        // same grind, so it must not fire the popup and the chime again.
+        SkateScore.rail(false,60);
+        SkateScore.rail(true,61);
+        SkateScore.rail(false,62);
+        SkateScore.rail(true,63);
+        assertEquals(1,SkateScore.popups());
+        // The count carried on from the same rail start (tick 0), it did not restart at 1.
+        assertEquals(4,SkateScore.grindCount());
+        // A rail that really ended does start a new one, with its own single chime.
+        for(int t=64;t<80;t++)SkateScore.rail(false,t);
+        for(int t=80;t<86;t++)SkateScore.rail(true,t);
+        assertEquals(2,SkateScore.popups());
+        SkateScore.reset();
+    }
+
     @Test public void popupFadesOutAndExpires(){
         assertEquals(1f,SkateScore.fade(0L),0f);
         assertEquals(1f,SkateScore.fade(SkateScore.SHOW_NANOS/2),0f);

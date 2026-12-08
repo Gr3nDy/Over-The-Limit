@@ -82,9 +82,12 @@ final class SkateScore {
     /** The live grind count shown beside GRIND; 0 when off the rail. */
     private static int grindCount;
     private static long shownAt;
+    /** Counts popups shown; the grind chime test needs to see that a flicker showed none. */
+    private static int popups;
 
     static boolean grindStarted(){return RULES.grindStarted();}
     static int grindCount(){return grindCount;}
+    static int popups(){return popups;}
 
     private SkateScore(){}
 
@@ -96,11 +99,11 @@ final class SkateScore {
     }
 
     static void rail(boolean onRail,int tick){
-        boolean wasGrinding=grindStarted();
         RULES.grind(onRail,tick);
         grindCount=RULES.grindCount();
-        // The grind keeps its own counter, so it only needs a chime when the rail is first hit.
-        if(onRail&&!wasGrinding)show("grind");
+        // Read after the call: the rules raise this flag only on the tick a real grind begins,
+        // and clear it every tick. Reading it before fired a fresh chime on every flicker.
+        if(RULES.grindStarted())show("grind");
     }
 
     static void riding(boolean on){
@@ -118,6 +121,7 @@ final class SkateScore {
         combo=0;
         grindCount=0;
         shownAt=0;
+        popups=0;
     }
 
     private static void show(String file){
@@ -125,6 +129,7 @@ final class SkateScore {
         combo=RULES.multiplier();
         grindCount=RULES.grindCount();
         shownAt=System.nanoTime();
+        popups++;
         chime();
     }
 
@@ -136,9 +141,14 @@ final class SkateScore {
     }
 
     private static void chime(){
-        Minecraft mc=MinecraftAccess.get();
-        if(!UtilitySettings.skateScore||mc==null||mc.getSoundHandler()==null)return;
-        mc.getSoundHandler().playSound(PositionedSoundRecord.create(chimeFor(combo),1f));
+        // A sound must never be able to break the HUD or the tick that asked for it.
+        try{
+            Minecraft mc=MinecraftAccess.get();
+            if(!UtilitySettings.skateScore||mc==null||mc.getSoundHandler()==null)return;
+            mc.getSoundHandler().playSound(PositionedSoundRecord.create(chimeFor(combo),1f));
+        }catch(RuntimeException noSound){
+            // Headless or half-initialised: drop the sound, keep the popup.
+        }
     }
 
     /** Trick id follows the animation clips: 0 ollie, 1 kickflip, 2 shove-it, 3 treflip. */
