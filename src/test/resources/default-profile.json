@@ -16,6 +16,7 @@
   "skate_score": true,
   "skate_combo_scale": 100,
   "skate_skin": 0,
+  "loadout": [-1, -1, -1, -1, -1, -1, -1, -1],
   "team_bar": false,
   "team_bar_players": 10,
   "team_bar_size": 90,

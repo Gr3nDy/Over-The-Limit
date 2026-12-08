@@ -100,8 +100,14 @@ public class BoardSyncTest {
         assertEquals(-1,invalid.trick);
         assertEquals(0,invalid.landing);
         assertEquals(0,invalid.skin);          // no "s" means the default deck
-        BoardSync.receive(payload("{\"n\":\"Alex\",\"b\":true,\"s\":9}"));
-        assertEquals(0,BoardSync.take("Alex").skin);   // out of range is ignored too
+        // A deck index past this build's count is ignored, whatever the count is.
+        BoardSync.receive(payload("{\"n\":\"Alex\",\"b\":true,\"s\":"
+            +(SkateboardSkins.COUNT+1)+"}"));
+        assertEquals(0,BoardSync.take("Alex").skin);
+        // The last real deck still travels, so the bound is inclusive at the top.
+        BoardSync.receive(payload("{\"n\":\"Alex\",\"b\":true,\"s\":"
+            +(SkateboardSkins.COUNT-1)+"}"));
+        assertEquals(SkateboardSkins.COUNT-1,BoardSync.take("Alex").skin);
         BoardSync.reset();
     }
 

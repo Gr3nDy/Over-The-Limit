@@ -178,6 +178,15 @@ final class BedrockUi {
         if(hover)Gui.drawRect(x,y,x+11,y+12,0xFF4A4A4A);
     }
     static boolean hit(int mx,int my,int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
+    /** A baked deck thumbnail scaled into a box; the Locker and the hold-N wheel both show decks. */
+    static void deckArt(int index,int x,int y,int w,int h){
+        if(w<1||h<1)return;
+        Minecraft.getMinecraft().getTextureManager().bindTexture(SkateboardSkins.thumbnail(index));
+        GlStateManager.color(1,1,1,1);
+        GlStateManager.enableBlend();
+        Gui.drawScaledCustomSizeModalRect(x,y,0,0,LockerLayout.DECK_W,LockerLayout.DECK_H,
+            w,h,LockerLayout.DECK_W,LockerLayout.DECK_H);
+    }
     static void item(Item item,int x,int y){
         if(item==null)return;
         GlStateManager.pushMatrix();

@@ -283,6 +283,26 @@ final class PlayerAnim {
         }
     }
 
+    /** Put the board out with the worn deck; the wheel's slot pick lands here. */
+    static void mount(Minecraft mc){
+        UtilitySettings.load();
+        if(!UtilitySettings.playerAnimation||mc==null||mc.thePlayer==null||mc.currentScreen!=null)return;
+        EntityPlayer p=mc.thePlayer;
+        if(p.isRiding())return;
+        State s=state(p);
+        if(s.emote>=0)stopEmote(mc,p,true);
+        if(s.wantsBoard)return;
+        s.wantsBoard=true;
+        beginSkateCamera(mc);
+    }
+
+    /** Stow the board without snapping the rider back; the step animation does the rest. */
+    static void stow(Minecraft mc){
+        if(mc==null||mc.thePlayer==null)return;
+        State s=STATES.get(mc.thePlayer.getEntityId());
+        if(s!=null)s.wantsBoard=false;
+    }
+
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent event){
         if(event.phase!=TickEvent.Phase.END)return;

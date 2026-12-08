@@ -90,9 +90,16 @@ def glyph(index, y, ink):
         d.rectangle((x + 2, y + 10, x + 13, y + 14), outline=ink)
         d.line((x + 8, y + 1, x + 8, y + 10), fill=ink, width=2)
         d.line((x + 4, y + 6, x + 8, y + 10, x + 12, y + 6), fill=ink, width=2)
+    elif index == 10:  # t-shirt, the cosmetics entry
+        d.polygon([(x + 5, y + 2), (x + 10, y + 2), (x + 13, y + 5), (x + 13, y + 8),
+                   (x + 10, y + 8), (x + 10, y + 14), (x + 5, y + 14), (x + 5, y + 8),
+                   (x + 2, y + 8), (x + 2, y + 5)], fill=ink)
+        # Collar: punched back out of the atlas so the neck reads at 16 px.
+        d.polygon([(x + 6, y + 2), (x + 9, y + 2), (x + 7, y + 5), (x + 8, y + 5)],
+                  fill=(0, 0, 0, 0))
 
 for row, color in ((0, muted), (1, white)):
-    for idx in range(10):
+    for idx in range(11):
         glyph(idx, 96 + 16 * row, accent if row and idx == 6 else color)
 
 for hover in (False, True):

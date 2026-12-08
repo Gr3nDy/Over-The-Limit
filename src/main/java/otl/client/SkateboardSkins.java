@@ -15,8 +15,9 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  */
 final class SkateboardSkins {
     static final SkateboardSkins INSTANCE=new SkateboardSkins();
-    static final int COUNT=4;
-    private static final String[] NAMES={"grip","black","white","red"};
+    static final int COUNT=10;
+    private static final String[] NAMES={"grip","black","white","red",
+        "ember","venom","orbit","noise","sunburst","tide"};
     /** Set by the command; the picker opens on the next tick, once the chat screen has closed. */
     private static boolean openPending;
 
@@ -33,14 +34,14 @@ final class SkateboardSkins {
 
     static final CommandBase COMMAND=new CommandBase(){
         public String getCommandName(){return "skateboard";}
-        public String getCommandUsage(ICommandSender sender){return "/skateboard [grip|black|white|red|next]";}
+        public String getCommandUsage(ICommandSender sender){return "/skateboard ["+String.join("|",NAMES)+"|next]";}
         public boolean canCommandSenderUseCommand(ICommandSender sender){return true;}
         public void processCommand(ICommandSender sender,String[] args){
             if(args.length==0){openPending=true;return;}
             if("next".equalsIgnoreCase(args[0]))UtilitySettings.skateSkin=(skin()+1)%COUNT;
             else{
                 int picked=index(args[0]);
-                if(picked<0){reply(sender,"No such deck. Try grip, black, white or red.");return;}
+                if(picked<0){reply(sender,"No such deck. Try "+String.join(", ",NAMES)+", or next.");return;}
                 UtilitySettings.skateSkin=picked;
             }
             UtilitySettings.save();
@@ -66,6 +67,16 @@ final class SkateboardSkins {
 
     static ResourceLocation texture(int index){
         return new ResourceLocation("otl","textures/boards/skin_"+Math.max(0,Math.min(COUNT-1,index))+".png");
+    }
+
+    /** The baked locker thumbnail for a deck; the Locker and the hold-N wheel both draw these. */
+    static ResourceLocation thumbnail(int index){
+        return new ResourceLocation("otl","textures/locker/deck_"+Math.max(0,Math.min(COUNT-1,index))+".png");
+    }
+
+    /** Whether this build ships that thumbnail, so a missing bake falls back to the default deck. */
+    static boolean hasThumbnail(net.minecraft.client.Minecraft mc,int index){
+        return exists(mc,thumbnail(index));
     }
 
     /**

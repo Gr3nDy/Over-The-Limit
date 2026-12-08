@@ -197,6 +197,16 @@ public final class UtilitySettings {
         read(j,"skate_score",e->skateScore=e.getAsBoolean());
         read(j,"skate_combo_scale",e->skateComboScale=e.getAsInt());
         read(j,"skate_skin",e->skateSkin=e.getAsInt());
+        Loadout.slots=Loadout.empty();
+        read(j,"loadout",e->{
+            int[] held=Loadout.empty();
+            JsonArray saved=e.getAsJsonArray();
+            for(int i=0;i<held.length&&i<saved.size();i++)
+                held[i]=Math.max(Loadout.EMPTY,Math.min(SkateboardSkins.COUNT-1,saved.get(i).getAsInt()));
+            Loadout.slots=held;
+        });
+        // Profiles written before the wheel have no loadout: the worn deck takes slot 1.
+        if(!j.has("loadout"))Loadout.wear(Loadout.slots,skateSkin);
         read(j,"team_bar",e->teamBar=e.getAsBoolean());
         read(j,"team_bar_players",e->{
             int n=e.getAsInt();
@@ -365,6 +375,9 @@ public final class UtilitySettings {
   j.addProperty("skate_score",skateScore);
   j.addProperty("skate_combo_scale",skateComboScale);
   j.addProperty("skate_skin",skateSkin);
+  JsonArray loadout=new JsonArray();
+  for(int deck:Loadout.slots)loadout.add(new JsonPrimitive(deck));
+  j.add("loadout",loadout);
             j.addProperty("team_bar",teamBar);
             j.addProperty("team_bar_players",teamBarPlayers);j.addProperty("team_bar_size",teamBarSize);
         j.addProperty("team_bar_dead_opacity",teamBarDeadOpacity);

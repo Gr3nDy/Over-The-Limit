@@ -13,8 +13,13 @@ final class HudEditor extends GuiScreen {
     public boolean doesGuiPauseGame(){return false;}
     public void initGui(){
         UtilitySettings.load();buttonList.clear();dragging=null;corner=-1;guideX=guideY=-1;
-        buttonList.add(new NeutralButton(0,width/2-45,height/2-11,90,22,"Mods",false,70));
+        buttonList.add(new NeutralButton(0,modsX(),modsY(),MODS_W,MODS_H,"Mods",false,70));
     }
+    /** The Mods and Cosmetic buttons sit as one pair, centred; the shirt is the icon-only half. */
+    private static final int MODS_W=90,MODS_H=22,SHIRT=MODS_H;
+    private int cosmeticX(){return width/2-(SHIRT+4+MODS_W)/2;}
+    private int modsX(){return cosmeticX()+SHIRT+4;}
+    private int modsY(){return height/2-MODS_H/2;}
     static HudLayout.Rect bounds(String id){
         if(HudLayout.KILLS.equals(id))return KillFeed.bounds();
         if(HudLayout.TABS.equals(id))return ReliableChat.tabBounds();
@@ -58,6 +63,9 @@ final class HudEditor extends GuiScreen {
         if(b.id==0)mc.displayGuiScreen(new ModulesScreen(this));
     }
     protected void mouseClicked(int mx,int my,int button)throws IOException{
+        if(button==0&&BedrockUi.hit(mx,my,cosmeticX(),modsY(),SHIRT,SHIRT)){
+            mc.displayGuiScreen(new LockerScreen(this));return;
+        }
         for(GuiButton b:buttonList)if(b.visible&&b.enabled&&mx>=b.xPosition&&mx<b.xPosition+b.width&&my>=b.yPosition&&my<b.yPosition+b.height){super.mouseClicked(mx,my,button);return;}
         List<String> ids=order();
         if(button==0)for(int i=ids.size()-1;i>=0;i--){String id=ids.get(i);HudLayout.Rect r=bounds(id),f=frame(r);int handle=handle(r,mx,my);if(!resizable(id))handle=-1;if(!f.contains(mx,my)&&handle<0)continue;
@@ -112,6 +120,11 @@ final class HudEditor extends GuiScreen {
         if(guideY>=0)drawRect(0,guideY,width,guideY+1,0xAA7DDFFF);
         drawCenteredString(fontRendererObj,"HUD editor",width/2,height/2-27,0xFFFFFFFF);
         drawCenteredString(fontRendererObj,"Drag / resize corners | Shift bypasses snap",width/2,height/2+17,0xFFCCCCCC);
+        int bx=cosmeticX(),by=modsY(),bs=SHIRT;
+        boolean shirtHot=BedrockUi.hit(mx,my,bx,by,bs,bs);
+        BedrockUi.button(fontRendererObj,bx,by,bs,bs,"",shirtHot,true,70);
+        BedrockUi.menuIcon(10,bx+(bs-16)/2,by+(bs-16)/2,shirtHot);
+        if(shirtHot)hover="Cosmetics";
         super.drawScreen(mx,my,partial);
         if(hover!=null)drawHoveringText(Collections.singletonList(hover),mx,my);
     }
