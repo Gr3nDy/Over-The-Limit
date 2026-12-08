@@ -22,18 +22,23 @@ public class SkateScoreRulesTest {
         assertEquals(1,rules.multiplier());
     }
 
-    @Test public void grindsCountUpWithoutRaisingTheChain(){
+    @Test public void grindsCountUpAndJoinTheChainWithoutPayingPoints(){
         SkateScoreRules rules=new SkateScoreRules();
-        // The count waits for the contact to hold, so brushing a fence never starts one.
-        assertEquals(0,rules.grind(true,0));
-        assertEquals(0,rules.grind(true,4));
-        assertEquals(1,rules.grind(true,SkateScoreRules.MIN_GRIND_TICKS-1));
-        assertEquals(1,rules.grind(true,19));
-        assertEquals(2,rules.grind(true,20));
-        assertEquals(3,rules.grind(true,40));
-        // A grind keeps the chain alive but never pays or raises it.
+        // One landed trick: the chain is x1.
+        rules.takeOff(0,0);
+        rules.land(10);
         assertEquals(1,rules.multiplier());
-        assertEquals(0,rules.total());
+        // The count waits for the contact to hold, so brushing a fence never starts one.
+        assertEquals(0,rules.grind(true,20));
+        assertEquals(0,rules.grind(true,24));
+        assertEquals(1,rules.grind(true,20+SkateScoreRules.MIN_GRIND_TICKS-1));
+        assertEquals(1,rules.grind(true,39));
+        assertEquals(2,rules.grind(true,40));
+        assertEquals(3,rules.grind(true,60));
+        // Starting a grind is one step on the chain, and it keeps the window open.
+        assertEquals(2,rules.multiplier());
+        // But it is not a trick, so it never pays.
+        assertEquals(SkateScoreRules.OLLIE_POINTS,rules.total());
     }
 
     @Test public void theGrindCountResetsWhenTheRailEnds(){
@@ -69,7 +74,8 @@ public class SkateScoreRulesTest {
         rules.takeOff(0,20);
         rules.land(30);                    // x2
         for(int tick=31;tick<90;tick++)rules.grind(true,tick);
-        assertEquals(2,rules.multiplier());
+        // x2 from the two tricks, plus the one step starting the grind adds.
+        assertEquals(3,rules.multiplier());
         // A long quiet gap still ends the chain, grind or not.
         rules.grind(true,90+SkateScoreRules.WINDOW_TICKS+1);
         assertEquals(1,rules.multiplier());

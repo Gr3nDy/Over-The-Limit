@@ -6,8 +6,9 @@ package otl.client;
  *
  * <p>Time is measured in client ticks. A combo dies after {@link #WINDOW_TICKS} quiet ticks.
  *
- * <p>A grind does not raise the chain. It keeps it alive and counts up its own timer instead,
- * which the HUD shows beside the trick name.
+ * <p>A grind does not pay points, but it does join the chain: starting one adds a step to the
+ * multiplier and keeps the window alive, so a grind can be chained into the next trick. The HUD
+ * shows the live grind count beside the name instead of the chain while the rail lasts.
  */
 final class SkateScoreRules {
     static final int OLLIE_POINTS=100,FLIP_POINTS=150,SHOVE_POINTS=150,TRE_POINTS=250;
@@ -81,8 +82,10 @@ final class SkateScoreRules {
             grinding=true;
             started=true;
         }
-        // Keep the chain alive while grinding, but leave the multiplier alone.
+        // Keep the chain alive while grinding. A grind also counts as a combo step, but it pays
+        // no points of its own: only the landing of a trick does.
         touch(tick);
+        if(started)combo++;
         grindCount=(tick-railSince)/TICKS_PER_GRIND_COUNT+1;
         return grindCount;
     }

@@ -6,6 +6,7 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -48,7 +49,23 @@ final class WsSocket implements Closeable {
         StringBuilder path=new StringBuilder(url.getPath()==null||url.getPath().isEmpty()?"/":url.getPath());
         if(url.getQuery()!=null)path.append('?').append(url.getQuery());
 
-        SSLSocket socket=(SSLSocket)SSLSocketFactory.getDefault().createSocket();
+        // Connect a plain socket first, then layer TLS over it with the hostname named explicitly.
+        // An SSLSocket created with no arguments loses the hostname once it is connected to a
+        // resolved address, so the certificate is checked against the bare IP and rejected:
+        // "No subject alternative names matching IP address ...". Passing the host to
+        // createSocket(raw, host, port, true) is what keeps the check on the real name.
+        Socket raw=new Socket();
+        SSLSocket socket;
+        try{
+            raw.setSoTimeout(90000);
+            raw.setTcpNoDelay(true);
+            raw.connect(new InetSocketAddress(host,port),10000);
+            socket=(SSLSocket)((SSLSocketFactory)SSLSocketFactory.getDefault())
+                .createSocket(raw,host,port,true);
+        }catch(IOException|RuntimeException failure){
+            try{raw.close();}catch(IOException ignored){}
+            throw failure;
+        }
         try{
             socket.setSoTimeout(90000);
             socket.setTcpNoDelay(true);
@@ -59,7 +76,6 @@ final class WsSocket implements Closeable {
                 parameters.setServerNames(Collections.singletonList(new SNIHostName(host)));
             }catch(IllegalArgumentException localName){/* an IP address needs no SNI */}
             socket.setSSLParameters(parameters);
-            socket.connect(new InetSocketAddress(host,port),10000);
             socket.startHandshake();
 
             BufferedInputStream input=new BufferedInputStream(socket.getInputStream());

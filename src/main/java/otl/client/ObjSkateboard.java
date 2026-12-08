@@ -218,10 +218,10 @@ final class ObjSkateboard {
         Minecraft.getMinecraft().getTextureManager().bindTexture(SkateboardSkins.texture(Minecraft.getMinecraft(),skin));
         GlStateManager.disableLighting();
         GlStateManager.enableTexture2D();
-        draw();
-        // Inverted hull: draw an enlarged copy with the front faces culled, so only the
-        // back-facing shell remains as the silhouette. A wireframe pass would outline every
-        // internal triangle of the decimated mesh instead.
+        // The silhouette goes first. It is an enlarged, back-face-only shell, so with the depth
+        // test off - which the picker preview is, so it cannot be clipped by the GUI - drawing it
+        // after the deck painted its black shell straight over every triangle. The deck now
+        // covers all of it except the thin rim it was scaled past.
         GlStateManager.enableCull();
         GlStateManager.cullFace(GL11.GL_FRONT);
         GlStateManager.pushMatrix();
@@ -232,6 +232,10 @@ final class ObjSkateboard {
             GlStateManager.color(0.02f,0.02f,0.02f,1f);
             drawHull();
         }finally{GlStateManager.popMatrix();}
+        GlStateManager.cullFace(GL11.GL_BACK);
+        GlStateManager.enableTexture2D();
+        GlStateManager.color(1f,1f,1f,1f);
+        draw();
     }
 
     private static void restore(){

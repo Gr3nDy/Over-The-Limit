@@ -110,6 +110,7 @@ final class Realtime implements AutoCloseable {
             Thread writer=null;
             boolean wasJoined=false;
             long upAt=System.currentTimeMillis();
+            String reason="disconnected";
             try{
                 socket=WsSocket.open(new URL(url));
                 current=socket;
@@ -121,6 +122,7 @@ final class Realtime implements AutoCloseable {
                 readLoop(socket);
             }catch(Exception failure){
                 if(!closed)System.err.println("OTL: realtime link: "+failure);
+                reason=describe(failure);
             }finally{
                 wasJoined=joined;
                 joined=false;
@@ -129,7 +131,7 @@ final class Realtime implements AutoCloseable {
                 if(writer!=null)writer.interrupt();
                 if(socket!=null)socket.close();
                 outgoing.clear();
-                if(!closed)listener.onStatus(false,"disconnected");
+                if(!closed)listener.onStatus(false,reason);
             }
             if(closed)break;
             // A connection that lived a while was healthy; start its backoff from the bottom again.
@@ -208,6 +210,26 @@ final class Realtime implements AutoCloseable {
     }
 
     private String nextRef(){return Integer.toString(refs.incrementAndGet());}
+
+    /**
+     * A short reason for the status tooltip: the full exception is in the log, but the player
+     * needs to know whether it was DNS, TLS or the network before they can do anything about it.
+     */
+    static String describe(Throwable failure){
+        for(Throwable cause=failure;cause!=null;cause=cause.getCause()){
+            if(cause instanceof java.net.UnknownHostException)return "server not found (DNS)";
+            if(cause instanceof javax.net.ssl.SSLException)return "TLS rejected";
+            if(cause instanceof java.net.ConnectException)return "connection refused";
+            if(cause instanceof java.net.SocketTimeoutException)return "timed out";
+            if(cause instanceof java.net.NoRouteToHostException)return "no route to host";
+        }
+        String message=failure.getMessage();
+        if(message!=null&&!message.trim().isEmpty()){
+            String trimmed=message.trim();
+            return trimmed.length()>60?trimmed.substring(0,60)+"\u2026":trimmed;
+        }
+        return failure.getClass().getSimpleName();
+    }
 
     private static void sleep(long millis){
         try{Thread.sleep(millis);}catch(InterruptedException stop){Thread.currentThread().interrupt();}

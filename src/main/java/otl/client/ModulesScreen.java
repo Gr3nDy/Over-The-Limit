@@ -257,7 +257,12 @@ final class ModulesScreen extends GuiScreen {
         int status=OtlService.status();
         List<String> here=OtlPresence.here();
         tip.add("OTL service: "+OtlService.statusLabel(status));
-        if(status!=OtlService.ONLINE){tip.add("Board sharing and other online features are idle");return tip;}
+        if(status!=OtlService.ONLINE){
+            String detail=OtlService.detail();
+            if(!detail.isEmpty())tip.add("Reason: "+detail);
+            tip.add("Board sharing and other online features are idle");
+            return tip;
+        }
         if(here.isEmpty()){tip.add("No other OTL users on this server");return tip;}
         tip.add(here.size()==1?"1 other OTL user on this server:":here.size()+" other OTL users on this server:");
         int shown=Math.min(here.size(),8);

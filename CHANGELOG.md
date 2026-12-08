@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.10.19
+
+- A grind now counts as a combo step again: starting one adds to the chain and keeps the window open, so it can be chained into the next trick. It still pays no points of its own, and the HUD keeps showing the live grind count beside the name while the rail lasts.
+- Fixed OTL service showing Offline on some installs while it worked for everyone else. The certificate was being checked against the raw IP instead of the hostname on older Java 8 runtimes, which failed with "No subject alternative names matching IP address ...". TLS is now layered over an already connected socket with the hostname named explicitly, so the check is on the real name on every JRE. Certificate validation stays on.
+- The Offline status now says why, under the light: `Reason: server not found (DNS)`, `TLS rejected`, `connection refused` or `timed out`, instead of a bare "disconnected".
+- Fixed the skateboard picker preview drawing black. The silhouette pass is an enlarged black shell; with the depth test off so the board cannot be clipped by the GUI, drawing it after the deck painted over every triangle. The shell is drawn first now, leaving only its rim as the outline.
+- Removed the separate Skate Combo module card. The combo popup still toggles from Player Animation settings or by clicking it in the HUD editor, and the card was the reason two textures showed the missing-texture checker in the Modules list.
+
 ## v0.10.18
 
 - Fixed the grind chime and popup re-firing every time rail contact flickered. It now sounds once per rail, so walking along a fence row or a line of iron bars no longer machine-guns the sound; the count keeps climbing across the gaps instead of starting over.

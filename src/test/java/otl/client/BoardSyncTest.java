@@ -128,5 +128,19 @@ public class BoardSyncTest {
     @Test public void nothingRunningIsOff(){
         OtlService.stop();
         assertEquals(OtlService.OFF,OtlService.status());
+        assertEquals("",OtlService.detail());
+    }
+
+    /** A dead link has to say why, in words a player can act on. */
+    @Test public void aFailedLinkKeepsAReadableReason(){
+        assertEquals("server not found (DNS)",
+            Realtime.describe(new java.net.UnknownHostException("chonoaqagvkxcrqvryhv.supabase.co")));
+        assertEquals("TLS rejected",Realtime.describe(new javax.net.ssl.SSLHandshakeException("handshake_failure")));
+        assertEquals("connection refused",Realtime.describe(new java.net.ConnectException("refused")));
+        assertEquals("timed out",Realtime.describe(new java.net.SocketTimeoutException("Read timed out")));
+        // A cause buried under a wrapper still gets named.
+        assertEquals("TLS rejected",Realtime.describe(new java.io.IOException("link",new javax.net.ssl.SSLException("cert"))));
+        // Anything unrecognised still says something rather than nothing.
+        assertFalse(Realtime.describe(new IllegalStateException("boom")).isEmpty());
     }
 }

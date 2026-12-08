@@ -30,6 +30,8 @@ final class OtlService {
     private static Realtime link;
     /** Written by the network threads, read by the game thread, so both are volatile. */
     private static volatile boolean online,failed;
+    /** Why the last attempt failed, shown in the module tooltip. Empty while online. */
+    private static volatile String detail="";
 
     private OtlService(){}
 
@@ -56,6 +58,7 @@ final class OtlService {
             @Override public void onStatus(boolean joined,String detail){
                 online=joined;
                 failed=!joined;
+                OtlService.detail=joined?"":detail==null?"":detail;
             }
         });
     }
@@ -65,6 +68,7 @@ final class OtlService {
         link=null;
         online=false;
         failed=false;
+        detail="";
         LOGGED.clear();
         if(open!=null)open.close();
     }
@@ -82,6 +86,9 @@ final class OtlService {
         if(online)return ONLINE;
         return failed?OFFLINE:CONNECTING;
     }
+
+    /** Why the link is not up: a short cause, or empty when it is or was never tried. */
+    static String detail(){return detail;}
 
     /** The word beside the light, kept next to the states so the two cannot drift apart. */
     static String statusLabel(int status){
