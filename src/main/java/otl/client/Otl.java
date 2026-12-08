@@ -49,6 +49,7 @@ public final class Otl {
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(GALLERY_COMMAND);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(RainDrops.COMMAND);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(SkateboardSkins.COMMAND);
+        FMLCommonHandler.instance().bus().register(SkateboardSkins.INSTANCE);
         UpdateNotice.request();
     }
     private final KeyBinding modules=new KeyBinding("key.otl.modules",Keyboard.KEY_P,"key.categories.otl");

@@ -3,6 +3,8 @@ package otl.client;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /**
  * The four deck designs baked from {@code textures/skateboard.png}, plus the {@code /skateboard}
@@ -12,21 +14,29 @@ import net.minecraft.util.ResourceLocation;
  * model. Skins travel over {@link BoardSync}, so other OTL players see the deck you picked.
  */
 final class SkateboardSkins {
+    static final SkateboardSkins INSTANCE=new SkateboardSkins();
     static final int COUNT=4;
     private static final String[] NAMES={"grip","black","white","red"};
+    /** Set by the command; the picker opens on the next tick, once the chat screen has closed. */
+    private static boolean openPending;
+
+    /**
+     * The chat screen closes the GUI it is on as it shuts down, so opening the picker from the
+     * command directly would just close it again. One tick later the chat screen is gone.
+     */
+    @SubscribeEvent public void tick(TickEvent.ClientTickEvent event){
+        if(event.phase!=TickEvent.Phase.END||!openPending)return;
+        openPending=false;
+        net.minecraft.client.Minecraft mc=MinecraftAccess.get();
+        if(mc!=null)mc.displayGuiScreen(new SkateboardSettings(null));
+    }
 
     static final CommandBase COMMAND=new CommandBase(){
         public String getCommandName(){return "skateboard";}
         public String getCommandUsage(ICommandSender sender){return "/skateboard [grip|black|white|red|next]";}
         public boolean canCommandSenderUseCommand(ICommandSender sender){return true;}
         public void processCommand(ICommandSender sender,String[] args){
-            if(args.length==0){
-                // Deferred a tick: GuiChat closes the chat screen after this returns, and that
-                // would close the picker straight back to the game.
-                net.minecraft.client.Minecraft mc=net.minecraft.client.Minecraft.getMinecraft();
-                mc.addScheduledTask(()->mc.displayGuiScreen(new SkateboardSettings(null)));
-                return;
-            }
+            if(args.length==0){openPending=true;return;}
             if("next".equalsIgnoreCase(args[0]))UtilitySettings.skateSkin=(skin()+1)%COUNT;
             else{
                 int picked=index(args[0]);
