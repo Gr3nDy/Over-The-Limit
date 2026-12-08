@@ -173,13 +173,15 @@ public class SkateScoreRulesTest {
         assertEquals("ollie",SkateScore.trickFile(99));
     }
 
-    @Test public void everyChainStepHasItsOwnChimeAndTheMaxComboHoldsTheLast(){
+    @Test public void everyChainStepHasItsOwnChimeAndTheLadderWraps(){
         assertEquals(8,SkateScore.CHIME.length);
         for(int level=1;level<=8;level++)
             assertEquals("level "+level,SkateScore.CHIME[level-1],SkateScore.chimeFor(level));
-        // Past the ladder it holds on the long flourish rather than wrapping or going silent.
-        assertEquals(SkateScore.CHIME[7],SkateScore.chimeFor(9));
-        assertEquals(SkateScore.CHIME[7],SkateScore.chimeFor(500));
+        // Past the ladder it wraps back to the first hit and keeps climbing.
+        assertEquals(SkateScore.CHIME[0],SkateScore.chimeFor(9));
+        assertEquals(SkateScore.CHIME[7],SkateScore.chimeFor(16));
+        assertEquals(SkateScore.CHIME[0],SkateScore.chimeFor(17));
+        assertEquals(SkateScore.CHIME[3],SkateScore.chimeFor(500));   // (500-1) % 8 == 3
         assertEquals(SkateScore.CHIME[0],SkateScore.chimeFor(0));
         assertEquals(SkateScore.CHIME[0],SkateScore.chimeFor(-3));
     }

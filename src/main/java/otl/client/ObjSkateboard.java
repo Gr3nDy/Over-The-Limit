@@ -215,7 +215,7 @@ final class ObjSkateboard {
     }
 
     private static void drawModel(int skin){
-        Minecraft.getMinecraft().getTextureManager().bindTexture(SkateboardSkins.texture(skin));
+        Minecraft.getMinecraft().getTextureManager().bindTexture(SkateboardSkins.texture(Minecraft.getMinecraft(),skin));
         GlStateManager.disableLighting();
         GlStateManager.enableTexture2D();
         draw();

@@ -86,7 +86,7 @@ final class BoardSync {
         payload.addProperty("b",board);
         if(board){
             payload.addProperty("m",pose);
-            payload.addProperty("s",Math.max(0,Math.min(3,skin)));
+            payload.addProperty("s",Math.max(0,Math.min(SkateboardSkins.COUNT-1,skin)));
             if(trick>=0)payload.addProperty("k",trick);
             if(push)payload.addProperty("p",true);
             if(landing>0)payload.addProperty("l",landing);
@@ -141,7 +141,8 @@ final class BoardSync {
             int pose=integer(payload,"m");
             remote.pose=pose>=0&&pose<=((MAX_LEVEL<<FALL_SHIFT)|7)?pose:-1;
             int skin=integer(payload,"s");
-            if(skin>=0&&skin<=3)remote.skin=skin;
+            // An unknown deck - a newer build's, or a garbled packet - draws the default.
+            remote.skin=skin>=0&&skin<SkateboardSkins.COUNT?skin:0;
             int trick=integer(payload,"k");
             if(trick>=0&&trick<=3)remote.trick=trick;
             if(bool(payload,"p"))remote.push=true;

@@ -68,6 +68,36 @@ final class SkateboardSkins {
         return new ResourceLocation("otl","textures/boards/skin_"+Math.max(0,Math.min(COUNT-1,index))+".png");
     }
 
+    /**
+     * The deck texture to draw. A build or resource pack that lacks this deck's PNG would
+     * otherwise bind the magenta missing-texture checker, so an absent deck draws the default.
+     */
+    static ResourceLocation texture(net.minecraft.client.Minecraft mc,int index){
+        int i=Math.max(0,Math.min(COUNT-1,index));
+        return texture(fallback(i,exists(mc,texture(i))));
+    }
+
+    /** An absent deck draws the default instead; the default itself is drawn as it is. */
+    static int fallback(int index,boolean present){
+        int i=Math.max(0,Math.min(COUNT-1,index));
+        return i==0||present?i:0;
+    }
+
+    private static boolean exists(net.minecraft.client.Minecraft mc,ResourceLocation location){
+        try{
+            net.minecraft.client.resources.IResourceManager packs=mc.getResourceManager();
+            if(packs==null)return true;
+            // 1.8 has no resourceExists(); getResource resolves the entry lazily and opens no
+            // stream, so asking every frame leaks nothing.
+            packs.getResource(location);
+            return true;
+        }catch(java.io.IOException missing){
+            return false;
+        }catch(RuntimeException brokenPack){
+            return false;   // a broken pack must not take the whole board down with it
+        }
+    }
+
     private static void reply(ICommandSender sender,String message){
         sender.addChatMessage(new net.minecraft.util.ChatComponentText(message));
     }

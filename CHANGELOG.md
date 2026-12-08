@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.10.18
+
+- The combo ladder wraps now: past the eighth hit it goes back to the first, so a long chain keeps climbing instead of holding on the flourish.
+- Decks have a failsafe: if a deck's texture is missing (an older install, a resource pack overriding it), the board draws the default deck instead of the magenta missing-texture checker.
+- An unknown deck sent by another player, or by a newer build, now falls back to the default deck rather than keeping whatever that rider had before.
+- The deck count is no longer hardcoded on the network side, so adding a deck later cannot silently downgrade everyone to grip.
+
 ## v0.10.17
 
 - Re-release of the 0.10.16 build, bumped so existing installs actually see it as news. The only change is the version number.

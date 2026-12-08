@@ -15,4 +15,14 @@ public class SkateboardSkinsTest {
         assertEquals(-1,SkateboardSkins.index("5"));
         assertEquals(-1,SkateboardSkins.index("purple"));
     }
+
+    /** A deck this build has no PNG for draws the default instead of the missing checker. */
+    @Test public void aMissingDeckFallsBackToTheDefault(){
+        assertEquals(2,SkateboardSkins.fallback(2,true));
+        assertEquals(0,SkateboardSkins.fallback(2,false));
+        assertEquals(0,SkateboardSkins.fallback(0,false));   // the default is drawn as it is
+        assertEquals(3,SkateboardSkins.fallback(9,true));    // out of range clamps, never throws
+        assertEquals(0,SkateboardSkins.fallback(-5,false));
+        assertEquals(0,SkateboardSkins.fallback(-5,true));
+    }
 }

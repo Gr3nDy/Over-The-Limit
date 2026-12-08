@@ -32,8 +32,8 @@ final class SkateScore {
      * the first six, then two legato runs; shipping the real recordings avoids re-pitching one
      * sample at runtime.
      *
-     * <p>The last entry is the long flourish, which is why it doubles as the max-combo sound:
-     * {@link #chimeFor} holds on it for every chain past the seventh.
+     * <p>The eighth entry is the long flourish. A chain past eight wraps back to the first
+     * recording, so {@link #chimeFor} keeps the ladder moving rather than holding on one hit.
      */
     static final ResourceLocation[] CHIME={
         new ResourceLocation("otl","skate_trick_1"),new ResourceLocation("otl","skate_trick_2"),
@@ -128,9 +128,10 @@ final class SkateScore {
         chime();
     }
 
-    /** The ladder has eight recordings; past that it holds on the max-combo flourish. */
+    /** The ladder has eight recordings and wraps, so a long chain keeps climbing instead of stalling. */
     static ResourceLocation chimeFor(int level){
-        int i=Math.max(0,Math.min(CHIME.length-1,level-1));
+        // Below the first step there is no chain to climb: play the opening hit, never the flourish.
+        int i=level<1?0:Math.floorMod(level-1,CHIME.length);
         return CHIME[i];
     }
 
