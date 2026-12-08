@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.10.17
+
+- Re-release of the 0.10.16 build, bumped so existing installs actually see it as news. The only change is the version number.
+- Reminder for deck sharing: a deck picked with `/skateboard` or the picker shows for other OTL players on the same build. Older builds draw everyone on the grip deck.
+
 ## v0.10.16
 
 - Skateboard tricks now pop a Takeover-style combo: baked art for ollie, kickflip, shove-it and tre flip with a teal `Combo xN` beside it. The chain is uncapped and each trick pops in.
