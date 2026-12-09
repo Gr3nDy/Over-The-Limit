@@ -151,7 +151,7 @@ final class SkateScore {
         }
     }
 
-    /** Trick id follows the animation clips: 0 ollie, 1 kickflip, 2 shove-it, 3 treflip. */
+    /** Trick id follows the animation clips: 0 ollie, 1 kickflip, 2 360 shove-it, 3 treflip. */
     static String trickFile(int trick){
         return trick<0||trick>=TRICK_FILES.length?TRICK_FILES[0]:TRICK_FILES[trick];
     }

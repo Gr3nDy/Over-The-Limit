@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.10.22
+
+- The shove-it is a 360 now, in the animation and in the lettering. The board was only turning half a turn while the trick was named a shove-it; it now spins a full rotation and the popup reads "360 SHOVE IT". The treflip is unchanged: a kickflip plus a full shove-it.
+- The combo trick art is baked by `mockups/render-combo.py`, so a rename is a text change instead of a redraw.
+
 ## v0.10.21
 
 - The Map Gallery sidebar can be scrolled with the mouse now. The thin bar was drawn but never wired to the pointer, so the only way past the first screenful was the wheel. Drag the thumb, or click the bare track to jump there.

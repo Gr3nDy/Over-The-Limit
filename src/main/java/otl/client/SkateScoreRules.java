@@ -122,7 +122,7 @@ final class SkateScoreRules {
         lastTick=tick;
     }
 
-    /** Trick id follows the animation clips: 0 ollie, 1 kickflip, 2 shove-it, 3 treflip. */
+    /** Trick id follows the animation clips: 0 ollie, 1 kickflip, 2 360 shove-it, 3 treflip. */
     static int base(int trick){
         switch(trick){
             case 0:return OLLIE_POINTS;

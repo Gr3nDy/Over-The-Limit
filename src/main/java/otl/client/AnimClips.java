@@ -78,7 +78,7 @@ final class AnimClips {
         p.boardY+=PI*0.5f*weight;
     }
 
-    /** One ollie: crouch, tuck both knees, pop the deck. Trick 0 ollie, 1 kickflip, 2 shove-it. */
+    /** One ollie: crouch, tuck both knees, pop the deck. Trick 0 ollie, 1 kickflip, 2 360 shove-it. */
     static void ollie(AnimPose p,float phase,int trick){
         float tuck=pulse(phase,0.04f,0.38f,0.85f);
         float land=pulse(phase,0.72f,0.87f,1f);
@@ -97,7 +97,7 @@ final class AnimClips {
         p.boardDrop=0.16f*tuck;
         if(trick==0)p.boardX=-0.90f*pulse(phase,0f,0.28f,0.8f);
         else if(flip)p.boardZ=2f*PI*spin;
-        if(shove)p.boardY=(trick==3?2f:1f)*PI*spin;
+        if(shove)p.boardY=2f*PI*spin;
     }
 
     static float pulse(float t,float start,float peak,float end){

@@ -125,6 +125,10 @@ public class AnimPoseTest {
         AnimPose shove=new AnimPose();
         AnimClips.ollie(shove,0.5f,2);
         assertTrue(Math.abs(shove.boardY)>1f);
+        // The trick must land a whole turn; half of one would be the wrong trick.
+        AnimPose shoveEnd=new AnimPose();
+        AnimClips.ollie(shoveEnd,1f,2);
+        assertEquals(2f*(float)Math.PI,shoveEnd.boardY,1e-5f);
         // The body angle is replaced, so an ollie always unwinds back to the stance instead of
         // leaving the player leaning further over after every jump.
         AnimPose start=new AnimPose();
