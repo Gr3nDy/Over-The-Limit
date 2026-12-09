@@ -6,7 +6,8 @@
 - The combo trick art is baked by `mockups/render-combo.py`, so a rename is a text change instead of a redraw.
 - New ride: a shopping cart. Pick it like a deck (last card in the Locker, `/skateboard cart`, or from a loadout slot) and the deck mesh becomes a wire basket on four castors, with the rider standing on the basket floor. It reuses the deck's tricks, sounds and sync field, so other OTL players see the cart too. The mesh and card are baked by `mockups/render-cart.py`.
 - The Locker's deck header now reads RIDEABLES, since the list is not only skateboards.
-- The rolling, jump and landing sounds are back, this time from recordings: a looped roll while pushing, a jump on take-off, a hard landing, and a grass landing when the block underfoot is grass. The files are trimmed, peak-normalised and re-encoded from the source recordings by `mockups/prepare-skate-sfx.py`, with the roll's ends crossfaded so the loop has no seam.
+- Jump and landing sounds are back, this time from recordings: a jump on take-off, a hard landing, and a grass landing when the block underfoot is grass. The files are trimmed, peak-normalised and re-encoded from the source recordings by `mockups/prepare-skate-sfx.py`. Rolling stays silent.
+- Those sounds play from the rider, with the game's usual distance falloff (silent about 16 blocks away), so other players hear someone else's jump and landing instead of only their own.
 
 ## v0.10.21
 

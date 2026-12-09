@@ -1,8 +1,4 @@
 {
-  "skate_roll": {
-    "category": "player",
-    "sounds": [{ "name": "skate_roll", "stream": false, "volume": 0.45 }]
-  },
   "skate_jump": {
     "category": "player",
     "sounds": [{ "name": "skate_jump", "stream": false, "volume": 0.8 }]

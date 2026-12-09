@@ -1,9 +1,8 @@
 """Prepare the recorded skate sounds: trim, normalise, and encode mono OGG for Minecraft.
 
-The recordings arrive hot and uneven: the land takes peak above full scale, the roll sits 11 dB
-below it, and every file carries silence at the ends. Minecraft 1.8.9 only plays Ogg Vorbis, so
-these are re-encoded at a quality that is transparent for a short effect but a fraction of the
-WAV's size. The roll gets a short crossfade so looping it does not click.
+The recordings arrive hot and uneven: the land takes peak above full scale and every file
+carries silence at the ends. Minecraft 1.8.9 only plays Ogg Vorbis, so these are re-encoded at a
+quality that is transparent for a short effect but a fraction of the WAV's size.
 
     python mockups/prepare-skate-sfx.py [--out DIR]
 
@@ -21,16 +20,14 @@ RAW_PCM = "f32" + "le"  # ffmpeg's raw 32-bit float sample format name, kept spl
 FLOOR_DB = -50.0  # silence threshold, relative to each file's own peak
 LEAD = 0.010  # keep the transient's attack
 TAIL = 0.030  # let the decay finish instead of cutting it flat
-LOOP_FADE = 0.050  # equal-power crossfade that closes the roll's loop
 PEAK_DB = -1.0
 QUALITY = 3  # ~112 kbps mono; transparent for effects, 30x smaller than the WAVs
 
 DOWNLOADS = Path.home() / "Downloads"
 JOBS = [
-    ("skateboard roll.mp3", "skate_roll.ogg", True),
-    ("skateboardjump.wav", "skate_jump.ogg", False),
-    ("skateboard-land-01.wav", "skate_land.ogg", False),
-    ("skateboard-land-grass.wav", "skate_land_grass.ogg", False),
+    ("skateboardjump.wav", "skate_jump.ogg"),
+    ("skateboard-land-01.wav", "skate_land.ogg"),
+    ("skateboard-land-grass.wav", "skate_land_grass.ogg"),
 ]
 
 
@@ -53,22 +50,7 @@ def trim(x):
     return x[start:end]
 
 
-def loop(x):
-    """Equal-power crossfade of the tail into the head, so the seam has no level dip."""
-    n = min(int(LOOP_FADE * SR), len(x) // 4)
-    if n <= 0:
-        return x
-    ramp = np.sin(np.linspace(0, np.pi / 2, n)) ** 2
-    body = x[:-n].copy()
-    body[:n] = body[:n] * ramp + x[-n:] * (1 - ramp)
-    return body
-
-
-def fade(x, looped):
-    # A loop must not fade in: the crossfade already hands over at full level, and a ramp here
-    # would drop the seam to zero and click once per loop.
-    if looped:
-        return x
+def fade(x):
     n = min(int(0.002 * SR), len(x) // 4)
     x[:n] *= np.linspace(0, 1, n)
     m = min(int(0.030 * SR), len(x) // 4)
@@ -96,14 +78,11 @@ def main():
     out = Path(ap.parse_args().out)
     out.mkdir(parents=True, exist_ok=True)
 
-    for name, target, looped in JOBS:
+    for name, target in JOBS:
         source = DOWNLOADS / name
         if not source.exists():
             raise SystemExit(f"missing source: {source}")
-        x = trim(decode(source))
-        if looped:
-            x = loop(x)
-        x = fade(normalise(x), looped)
+        x = fade(normalise(trim(decode(source))))
         dest = out / target
         encode(x, dest)
         print(f"{name:28s} -> {target:22s} {len(x)/SR:5.2f}s {dest.stat().st_size/1024:5.1f} KiB")
