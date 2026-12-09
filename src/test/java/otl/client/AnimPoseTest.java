@@ -125,6 +125,10 @@ public class AnimPoseTest {
         AnimPose shove=new AnimPose();
         AnimClips.ollie(shove,0.5f,2);
         assertTrue(Math.abs(shove.boardY)>1f);
+        // The shove-it pops the nose while it spins, and never rolls: that nose lift is what
+        // keeps it from looking like the tre flip, which turns both axes at once.
+        assertTrue("shove-it should pop the nose",shove.boardX<-0.2f);
+        assertEquals("shove-it must not roll",0f,shove.boardZ,1e-5f);
         // The trick must land a whole turn; half of one would be the wrong trick.
         AnimPose shoveEnd=new AnimPose();
         AnimClips.ollie(shoveEnd,1f,2);

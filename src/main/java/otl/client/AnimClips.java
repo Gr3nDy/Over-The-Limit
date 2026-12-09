@@ -97,7 +97,12 @@ final class AnimClips {
         p.boardDrop=0.16f*tuck;
         if(trick==0)p.boardX=-0.90f*pulse(phase,0f,0.28f,0.8f);
         else if(flip)p.boardZ=2f*PI*spin;
-        if(shove)p.boardY=2f*PI*spin;
+        // A pop shove-it is not a flat spin: the nose pops up as the board turns, which is what
+        // tells it apart from a tre flip at a glance. The tre flip rolls instead (boardZ above).
+        if(shove){
+            p.boardY=2f*PI*spin;
+            p.boardX=-0.55f*pulse(phase,0.10f,0.30f,0.72f);
+        }
     }
 
     static float pulse(float t,float start,float peak,float end){

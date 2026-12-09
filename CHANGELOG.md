@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.10.23
+
+- The "360 SHOVE IT" lettering had a hairline outline: it was baked with a 4 px stroke while the rest of the trick art uses about 15 px, so at the HUD's downscale the black all but disappeared. It is now baked at the same weight as the other tricks.
+- The shove-it pops the nose while it spins. Since it became a full 360 it turned exactly like the tre flip, with only the extra roll to tell them apart; the nose lift now makes it read as a pop shove-it at a glance.
+
 ## v0.10.22
 
 - The shove-it is a 360 now, in the animation and in the lettering. The board was only turning half a turn while the trick was named a shove-it; it now spins a full rotation and the popup reads "360 SHOVE IT". The treflip is unchanged: a kickflip plus a full shove-it.

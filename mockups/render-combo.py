@@ -18,7 +18,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 W, H = 512, 128
 INK_H = 120  # total ink height, outline included, like the rest of the set
-OUT = 4  # black outline thickness
+# The HUD draws the strip at ~96 px wide, a 5x downscale, so the stroke has to be fat at source
+# to survive it. The rest of the set measures 15 px of black around 90 px of teal in the 120 px
+# ink height; anything thinner disappears when scaled down and reads as "no outline".
+OUT = 15  # black outline thickness
 TEAL = (0, 255, 170, 255)
 FONT = "C:/Windows/Fonts/HATTEN.TTF"  # Haettenschweiler: condensed heavy, like the reference
 
