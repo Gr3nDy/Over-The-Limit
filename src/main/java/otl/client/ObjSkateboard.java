@@ -36,7 +36,15 @@ final class ObjSkateboard {
     /** The same mesh without colour, so the silhouette pass can be tinted black. */
     private static int[] outline;
     private static boolean loaded;
+    /** The mesh could not be read. Only a resource reload retries this; the file is bundled. */
     private static boolean failed;
+    /**
+     * Consecutive frames a draw threw. One bad frame must not hide the board until the client
+     * restarts, which is what latching on the first failure used to do; a long run still stops
+     * the log spam and the wasted work.
+     */
+    private static int renderFails;
+    private static final int MAX_RENDER_FAILS=20;
 
     /** Bounds of the deck, used to map it onto the texture's deck strip. */
     private static float minX,maxX,minZ,maxZ;
@@ -47,7 +55,7 @@ final class ObjSkateboard {
     private ObjSkateboard(){}
 
     private static void load(){
-        if(loaded)return;
+        if(loaded||failed)return;
         try(BufferedReader r=new BufferedReader(new InputStreamReader(
             Minecraft.getMinecraft().getResourceManager().getResource(FILE).getInputStream(),"UTF-8"))){
             List<float[]> V=new ArrayList<>(),N=new ArrayList<>();
@@ -87,11 +95,10 @@ final class ObjSkateboard {
                 throw new IllegalStateException("Incomplete board mesh");
             vertices=mesh.getVertexState().getRawBuffer();
             outline=hull.getVertexState().getRawBuffer();
+            loaded=true;
         }catch(Exception e){
             failed=true;
             System.err.println("OTL: could not read the skateboard mesh: "+e);
-        }finally{
-            loaded=true;
         }
     }
 
@@ -155,18 +162,27 @@ final class ObjSkateboard {
 
     /** World draw: keeps the board's own baked shading and its silhouette. */
     static void render(int skin){
-        if(failed)return;
+        if(failed||renderFails>=MAX_RENDER_FAILS)return;
         load();
         if(failed)return;
         try{
             drawModel(skin);
+            renderFails=0;
         }catch(Throwable e){
-            // A world render failure is unrecoverable mid-frame: disable rather than spam the log.
-            failed=true;
-            System.err.println("OTL: skateboard render disabled after render failure: "+e);
+            // A world render failure is not recoverable mid-frame, but it is usually a one-off
+            // (another mod caught the Tessellator mid-draw). Retry next frame instead of hiding
+            // the board for the whole session; stop after a run of failures.
+            if(++renderFails==MAX_RENDER_FAILS)
+                System.err.println("OTL: skateboard drawing stopped after "+renderFails+" failed frames: "+e);
         }finally{
             restore();
         }
+    }
+
+    /** Retry a mesh read after a resource reload, and give drawing a fresh attempt in a new world. */
+    static void reset(){
+        renderFails=0;
+        if(!loaded)failed=false;
     }
 
     /**

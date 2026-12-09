@@ -53,6 +53,8 @@ final class MapPreview {
     private final Set<String> namePending=ConcurrentHashMap.newKeySet();
     private final Set<String> modePending=ConcurrentHashMap.newKeySet();
     static volatile boolean namesReady;
+    /** Bumped whenever a name that was not known at sort time arrives, so the gallery can re-sort. */
+    static volatile int nameVersion;
     private final ExecutorService worker=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"OTL Map Names");t.setDaemon(true);return t;});
     private final List<Entry> all=new ArrayList<>();
     private List<String> hoverCatalog;
@@ -94,19 +96,22 @@ final class MapPreview {
             String xml=readXml(e.path);
             List<String> names=namesOf(xml);
             String name=names.isEmpty()?"":names.get(0);
-            String variant=MapInfo.folderVariant(e.path);
-            // A variant folder has no XML of its own; the base map names it.
-            if(name.isEmpty()&&!variant.isEmpty()){
-                name=MapInfo.variantName(readXml(MapInfo.parent(e.path)),variant);
+            // A variant, or the base map's own "default" world, has no XML of its own; the base map names it.
+            if(name.isEmpty()){
+                name=MapInfo.worldName(readXml(MapInfo.parent(e.path)),e.path);
                 // Match the book's "Map Variant" line to this variant's own picture, not the base map's.
                 if(!name.isEmpty())names=Collections.singletonList(name);
             }
             e.displayName=name.isEmpty()?null:name;
             e.lowerNames=normNames(names);
-            // A variant has no XML of its own; its teams and variants are the base map's.
-            String source=xml!=null?xml:variant.isEmpty()?null:readXml(MapInfo.parent(e.path));
+            // A folder without XML of its own shares the base map's teams and variants.
+            String source=xml!=null?xml:readXml(MapInfo.parent(e.path));
             e.teamCount=teamCount(source);
             e.hasVariants=source!=null&&source.contains("<variant");
+            // The base map's card then shows this world's picture, not a second pictureless card.
+            if(xml==null&&e.path.endsWith("/default")&&MapInfo.declaresWorld(source,"default")){
+                defaultWorlds.add(MapInfo.parent(e.path));
+            }
         }
         namesReady=true;
     }
@@ -120,11 +125,19 @@ final class MapPreview {
         return xml.contains("<players")?0:-1;
     }
 
+    private static final Set<String> defaultWorlds=ConcurrentHashMap.newKeySet();
+
+    /** True when this map folder ships its picture in its own "default" world instead of beside its XML. */
+    static boolean hasDefaultWorld(String path){
+        String dir=relative(path);
+        return dir!=null&&defaultWorlds.contains(dir);
+    }
+
     private static List<String> namesOf(String xml){
         List<String> names=new ArrayList<>();
         if(xml==null)return names;
         for(Matcher m=NAME_TAG.matcher(xml);m.find();)names.add(m.group(1).trim());
-        for(Matcher m=VARIANT_TAG.matcher(xml);m.find();)names.add(m.group(1).trim());
+        for(Matcher m=VARIANT_TAG.matcher(xml);m.find();)if(m.group(1)!=null)names.add(m.group(1).trim());
         return names;
     }
 
@@ -148,8 +161,7 @@ final class MapPreview {
     private static String readMapName(String dir){
         List<String> names=namesOf(readXml(dir));
         if(!names.isEmpty())return names.get(0);
-        String variant=MapInfo.folderVariant(dir);
-        return variant.isEmpty()?"":MapInfo.variantName(readXml(MapInfo.parent(dir)),variant);
+        return MapInfo.worldName(readXml(MapInfo.parent(dir)),dir);
     }
 
     /** Display name of a map folder, read from its map.xml (cached, backgrounded when not bundled). */
@@ -657,7 +669,13 @@ final class MapPreview {
     }
     private void requestDisplayName(String path){
         if(!namePending.add(path))return;
-        worker.execute(()->{String name=readMapName(path);nameCache.put(path,name==null?"":name);namePending.remove(path);});
+        worker.execute(()->{
+            String name=readMapName(path);
+            nameCache.put(path,name==null?"":name);
+            // The gallery sorts on names, so a name that lands late has to reorder the list.
+            nameVersion++;
+            namePending.remove(path);
+        });
     }
     private void drawFavoriteStars(GuiScreen screen){
         UtilitySettings.load();if(UtilitySettings.mapFavorites.isEmpty())return;

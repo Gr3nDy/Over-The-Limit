@@ -26,6 +26,9 @@ final class MapGalleryScreen extends GuiScreen {
     private int sidebarX,sidebarWidth,sidebarTop,sidebarBottom,sidebarScroll;
     private final List<int[]> chipBoxes=new ArrayList<>();
     private final List<Object[]> sectionLabels=new ArrayList<>();
+    /** Set while the sidebar thumb is held; {@code scrollGrab} is where inside the thumb it was. */
+    private boolean draggingScroll;
+    private int scrollGrab;
 
     static final class Grid {
         final int columns,rows,cellWidth,cellHeight,image,left,top;
@@ -148,6 +151,7 @@ final class MapGalleryScreen extends GuiScreen {
         List<Integer> teams=teamValuesCached();
         if(teamsFilter>=teams.size())teamsFilter=0;
         String key=query+'\u0000'+(catalog==null?0:System.identityHashCode(catalog))+'\u0000'+MapPreview.namesReady+'\u0000'
+            +MapPreview.nameVersion+'\u0000'
             +source+'\u0000'+values.get(mode)+'\u0000'+variantValues().get(Math.min(variantFilter,variantValues().size()-1))+'\u0000'
             +teams.get(teamsFilter)+'\u0000'+favoritesOnly+'\u0000'+bundledOnly;
         if(key.equals(filterKey))return filtered;
@@ -191,7 +195,11 @@ final class MapGalleryScreen extends GuiScreen {
             if(bundledOnly&&!MapPreview.bundled(dir))continue;
             if(favoritesOnly&&!UtilitySettings.mapFavorites.contains(UtilitySettings.favoriteKey(p)))continue;
             String bundled=MapPreview.bundledDir(dir);
-            if(bundled!=null&&!emitted.add(bundled))continue;
+            // A map whose picture lives in its own "default" world shows that card alone, never a bare base card.
+            if(bundled==null&&MapPreview.hasDefaultWorld(dir))continue;
+            // The default world's card stands in for its base map, so both repositories dedupe to one.
+            String key=bundled==null?dir:bundled.endsWith("/default")?MapInfo.parent(bundled):bundled;
+            if(bundled!=null&&!emitted.add(key))continue;
             if(q.isEmpty()){
                 out.add(p);
             } else {
@@ -439,6 +447,23 @@ final class MapGalleryScreen extends GuiScreen {
         search.mouseClicked(mx,my,button);
         if(mc.currentScreen!=this)return;
         if(button!=0) return;
+        int[] bar=scrollbar();
+        if(bar!=null){
+            int thumbY=bar[1]+(bar[3]-bar[2])*sidebarScroll/(bar[4]-bar[3]);
+            // The bar is drawn 2 px wide, which is too thin to hit, so the grab area is padded.
+            if(mx>=bar[0]-3&&mx<bar[0]+5&&my>=bar[1]&&my<bar[1]+bar[3]){
+                draggingScroll=true;
+                if(my>=thumbY&&my<thumbY+bar[2]){
+                    scrollGrab=my-thumbY;
+                }else{
+                    // A click on the bare track jumps the thumb there, then keeps dragging it.
+                    scrollGrab=bar[2]/2;
+                    dragScrollTo(my-scrollGrab);
+                    layoutSidebar();
+                }
+                return;
+            }
+        }
         for(int[] box:chipBoxes){
             // A chip scrolled outside the panel must not answer clicks meant for the grid.
             if(box[1]+box[3]<=GRID_TOP+2||box[1]>=sidebarBottom)continue;
@@ -456,6 +481,18 @@ final class MapGalleryScreen extends GuiScreen {
             }
             openMapCard(path);
         }
+    }
+
+    /** Dragging the sidebar thumb; the grid is paged, so it has nothing to drag. */
+    protected void mouseClickMove(int mx,int my,int button,long timeSinceLastClick){
+        if(!draggingScroll)return;
+        dragScrollTo(my-scrollGrab);
+        layoutSidebar();
+    }
+
+    protected void mouseReleased(int mx,int my,int state){
+        draggingScroll=false;
+        super.mouseReleased(mx,my,state);
     }
 
     /** Open the map info card for the given path. */
@@ -553,13 +590,35 @@ final class MapGalleryScreen extends GuiScreen {
 
     /** A thin track on the panel edge, so "there is more below" is visible without hunting. */
     private void drawSidebarScrollbar(){
+        int[] bar=scrollbar();
+        if(bar==null)return;
+        int thumbY=bar[1]+(bar[3]-bar[2])*sidebarScroll/(bar[4]-bar[3]);
+        drawRect(bar[0],bar[1],bar[0]+2,bar[1]+bar[3],BedrockUi.INSET);
+        drawRect(bar[0],thumbY,bar[0]+2,thumbY+bar[2],BedrockUi.MUTED);
+    }
+
+    /**
+     * Track geometry: {x, top, thumb height, viewport height, content height}, or null when the
+     * whole column already fits. The thumb and the drag share one set of numbers.
+     */
+    private int[] scrollbar(){
         int content=sidebarHeight(),view=sidebarViewport();
-        if(content<=view)return;
-        int x=sidebarX+sidebarWidth-8,y=GRID_TOP+2;
-        int thumb=Math.max(14,view*view/content);
-        int thumbY=y+(view-thumb)*sidebarScroll/(content-view);
-        drawRect(x,y,x+2,y+view,BedrockUi.INSET);
-        drawRect(x,thumbY,x+2,thumbY+thumb,BedrockUi.MUTED);
+        if(content<=view)return null;
+        return new int[]{sidebarX+sidebarWidth-8,GRID_TOP+2,Math.max(14,view*view/content),view,content};
+    }
+
+    /** Put the thumb's top at {@code thumbY}, converting pixels of thumb travel to rows. */
+    private void dragScrollTo(int thumbY){
+        int[] bar=scrollbar();
+        if(bar==null)return;
+        sidebarScroll=scrollAt(thumbY,bar[1],bar[2],bar[3],bar[4]);
+    }
+
+    /** Scroll offset that puts the thumb's top at {@code thumbY}; the drag and the draw agree. */
+    static int scrollAt(int thumbY,int top,int thumb,int view,int content){
+        int travel=view-thumb,range=content-view;
+        if(travel<=0||range<=0)return 0;
+        return clampScroll((thumbY-top)*range/travel,content,view);
     }
 
     private String chipLabel(int id,int meta){

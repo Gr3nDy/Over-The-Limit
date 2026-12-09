@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.10.21
+
+- The Map Gallery sidebar can be scrolled with the mouse now. The thin bar was drawn but never wired to the pointer, so the only way past the first screenful was the wheel. Drag the thumb, or click the bare track to jump there.
+- Fixed maps whose picture lives in their own `default` world folder showing up as a card called "default". The base folder ships only `map.xml` and its `default` world ships the picture, so the card now takes the base map's name — Shifty Sands, not default — and the pictureless duplicate is gone. The same rule names seasonal worlds that were only recognised when the folder was one of the known seasonal words: Water Drop: Directrix's `ranch` world reads as Water Drop: King Ranch.
+- Fixed the gallery order for downloaded maps. Bundled names are known before the first sort, but a repository map's name arrives later and the list never re-sorted, so its card stayed wherever the folder name happened to fall — which is why numbered maps could look out of order. A late name now re-sorts the list.
+- Fixed the skateboard going permanently invisible after a single failed draw. A mesh that had failed to load once was latched as failed for the rest of the session; it now retries and only gives up after twenty consecutive failures, and the latch is cleared on a resource reload and when leaving the world.
+- Removed the rolling, jump and landing skateboard sounds for now.
+
 ## v0.10.19
 
 - A grind now counts as a combo step again: starting one adds to the chain and keeps the window open, so it can be chained into the next trick. It still pays no points of its own, and the HUD keeps showing the live grind count beside the name while the rail lasts.

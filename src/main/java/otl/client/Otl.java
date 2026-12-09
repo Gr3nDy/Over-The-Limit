@@ -19,9 +19,9 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraft.client.resources.*;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid="otl",name="Over The Limit",version="0.10.20",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
+@Mod(modid="otl",name="Over The Limit",version="0.10.21",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
 public final class Otl {
-    static final String VERSION="0.10.20";
+    static final String VERSION="0.10.21";
     /** Registered in preinit so the version is readable even if a later mod hook fails. */
     static final CommandBase VERSION_COMMAND=new CommandBase(){
         public String getCommandName(){return "otl";}
@@ -125,6 +125,9 @@ public final class Otl {
         }
         ((IReloadableResourceManager)MinecraftAccess.get().getResourceManager()).registerReloadListener(resources->{
             SkateSkin.clear(MinecraftAccess.get().getTextureManager());SkinFace.clear();FaceMarks.clearCache();KillFeed.clearHeads();
+            // A pack reload is the only time a bundled mesh can fail to be there (first render
+            // during a swap), so it is also the right time to retry one that did.
+            ObjSkateboard.reset();
         });
     }
 

@@ -124,10 +124,12 @@ final class MapInfo {
         String xml=loadXml(dir, bundled, cache);
         // A variant folder ships only its picture; the base map's XML holds its metadata and name.
         String nameOverride=null;
-        if(xml==null&&bundled&&!folderVariant(dir).isEmpty()){
-            xml=loadXml(parent(dir),true,cache);
-            if(xml!=null){
-                String declared=variantName(xml,folderVariant(dir));
+        if(xml==null&&bundled){
+            String base=loadXml(parent(dir),true,cache);
+            // A variant world, or the base map's own "default" world, has no XML of its own.
+            if(base!=null&&(!folderVariant(dir).isEmpty()||declaresWorld(base,last(dir)))){
+                xml=base;
+                String declared=worldName(base,dir);
                 if(!declared.isEmpty())nameOverride=declared;
             }
         }
@@ -304,7 +306,7 @@ final class MapInfo {
     /** Folder names that mark a variant world of the map folder above them. */
     static final String[] VARIANTS={"christmas","halloween","pride","april_fools","easter","summer","winter","new_year","valentines","birthday","anniversary","spooky","festive"};
 
-    private static final Pattern VARIANT_TAG=Pattern.compile("<variant\\b([^>]*)>(.*?)</variant>",Pattern.DOTALL);
+    private static final Pattern VARIANT_TAG=Pattern.compile("<variant\\b([^>]*?)(?:/>|>(.*?)</variant>)",Pattern.DOTALL);
     private static final Pattern NAME_TAG=Pattern.compile("<name>(.*?)</name>",Pattern.DOTALL);
 
     /** The variant a directory is nested under, or "" for a normal map. */
@@ -322,7 +324,7 @@ final class MapInfo {
         Matcher tag=VARIANT_TAG.matcher(baseXml);
         while(tag.find()){
             if(!tag.group(1).matches("(?s).*\\bid=\""+Pattern.quote(variant)+"\"(?s).*"))continue;
-            String label=tag.group(2).replaceAll("<[^>]*>","").trim();
+            String label=tag.group(2)==null?"":tag.group(2).replaceAll("<[^>]*>","").trim();
             if(label.isEmpty())return "";
             // An overriding variant replaces the map name outright; otherwise it is read as "<map> <variant>".
             if(tag.group(1).matches("(?s).*\\boverride=\"true\".*"))return label;
@@ -330,6 +332,25 @@ final class MapInfo {
             return name.find()?name.group(1).trim()+" "+label:label;
         }
         return "";
+    }
+
+    /** The name a folder with no XML of its own inherits from its base map; "" when it is not one of its worlds. */
+    static String worldName(String baseXml,String dir){
+        if(baseXml==null||!declaresWorld(baseXml,last(dir)))return "";
+        // A world folder is named by its variant id, whether or not that id is a seasonal folder name.
+        String declared=variantName(baseXml,last(dir));
+        return declared.isEmpty()?mapName(baseXml):declared;
+    }
+
+    /** True when the XML declares this folder as a variant's id or world, self-closing tags included. */
+    static boolean declaresWorld(String xml,String folder){
+        if(xml==null||folder==null||folder.isEmpty())return false;
+        return xml.matches("(?s).*<variant\\b[^>]*\\b(?:id|world)=\""+Pattern.quote(folder)+"\"[^>]*>.*");
+    }
+
+    private static String mapName(String xml){
+        Matcher name=NAME_TAG.matcher(xml);
+        return name.find()?name.group(1).trim():"";
     }
 
     private static String nvl(String value, String fallback) {

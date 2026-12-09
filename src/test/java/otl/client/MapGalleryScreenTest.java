@@ -87,6 +87,17 @@ public class MapGalleryScreenTest {
         String unnamed="<map><name>Thing</name><variant id=\"pride\" world=\"pride\"></variant></map>";
         assertEquals("",MapInfo.variantName(unnamed,"pride"));
         assertEquals("",MapInfo.variantName(null,"pride"));
+
+        // A world folder with no XML of its own takes the base map's name, or its overriding variant label.
+        String sands="<map><name>Shifty Sands</name><variant id=\"default\" world=\"default\"/>"
+            +"<variant id=\"halloween\" world=\"halloween\" override=\"true\">Tricky Sands</variant></map>";
+        assertEquals("Shifty Sands",MapInfo.worldName(sands,"ctf/shifty_sands/default"));
+        assertEquals("Tricky Sands",MapInfo.worldName(sands,"ctf/shifty_sands/halloween"));
+        assertEquals("",MapInfo.worldName(sands,"ctf/shifty_sands"));
+        assertEquals("",MapInfo.worldName(null,"ctf/shifty_sands/default"));
+        // A variant id that is not a seasonal folder name still names its world.
+        String ranch="<map><name>Water Drop: Directrix</name><variant id=\"ranch\" world=\"ranch\" override=\"true\">Water Drop: King Ranch</variant></map>";
+        assertEquals("Water Drop: King Ranch",MapInfo.worldName(ranch,"arcade/water_drop_directrix/ranch"));
     }
 
     @Test public void teamsFilterUsesTheMapXml() throws Exception{
@@ -137,6 +148,25 @@ public class MapGalleryScreenTest {
         int matches=0;
         for(String path:all)if(path.toLowerCase(Locale.ROOT).endsWith("/outlyne/map.png"))matches++;
         assertEquals(1,matches);
+    }
+
+    @Test public void defaultWorldTakesTheBaseMapNameAndPicture() throws Exception{
+        awaitNames();
+        // The base folder ships only map.xml; its own "default" world ships the picture.
+        List<String> shifty=MapGalleryScreen.filterPaths("Shifty Sands",null,0,"","",-1,false,false);
+        int cards=0;
+        for(String path:shifty){
+            String dir=path.substring(0,path.length()-8);
+            if(!dir.endsWith("shifty_sands")&&!dir.endsWith("shifty_sands/default"))continue;
+            cards++;
+            assertEquals("CommunityMaps/master/ctf/shifty_sands/default/map.png",path);
+            assertEquals("Shifty Sands",displayNameOf(path));
+        }
+        assertEquals(1,cards);
+
+        MapInfo info=MapInfo.findLocal("CommunityMaps/master/ctf/shifty_sands/default");
+        assertNotNull(info);
+        assertEquals("Shifty Sands",info.name);
     }
 
     @Test public void gallerySortsNumbersFirstThenAlphabetically() throws Exception{

@@ -351,6 +351,8 @@ final class PlayerAnim {
         if(managing&&mc!=null)endCamera(mc,true);
         STATES.clear();
         BoardSync.reset();
+        // A failure that latched in the old world must not follow the player into the next one.
+        ObjSkateboard.reset();
     }
 
     private static void step(EntityPlayer p){
