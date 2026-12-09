@@ -1,4 +1,20 @@
 {
+  "skate_roll": {
+    "category": "player",
+    "sounds": [{ "name": "skate_roll", "stream": false, "volume": 0.45 }]
+  },
+  "skate_jump": {
+    "category": "player",
+    "sounds": [{ "name": "skate_jump", "stream": false, "volume": 0.8 }]
+  },
+  "skate_land": {
+    "category": "player",
+    "sounds": [{ "name": "skate_land", "stream": false, "volume": 0.8 }]
+  },
+  "skate_land_grass": {
+    "category": "player",
+    "sounds": [{ "name": "skate_land_grass", "stream": false, "volume": 0.8 }]
+  },
   "skate_trick_1": {
     "category": "player",
     "sounds": [{ "name": "skate_trick_1", "stream": false, "volume": 0.7 }]

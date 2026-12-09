@@ -353,6 +353,7 @@ final class PlayerAnim {
         BoardSync.reset();
         // A failure that latched in the old world must not follow the player into the next one.
         ObjSkateboard.reset();
+        SkateSfx.reset();
     }
 
     private static void step(EntityPlayer p){
@@ -395,6 +396,7 @@ final class PlayerAnim {
             if(pose<0&&!s.lastGround&&s.wantsBoard&&s.fall>0.15f){
                 s.landAt=p.ticksExisted;
                 s.landing=s.fall;
+                if(local)SkateSfx.land(onGrass(p));
                 if(local)s.netLanding=BoardSync.level(s.fall);
             }
             if(local)SkateScore.land(p.ticksExisted);
@@ -423,6 +425,7 @@ final class PlayerAnim {
         // for the first client tick of a jump. The jump key is the reliable local edge, while
         // lastGround prevents a held key from starting another trick in mid-air.
         boolean jumped=!p.onGround&&s.lastGround&&p.motionY>0.05;
+        if(local&&jumped&&s.wantsBoard&&s.board>=0.999f)SkateSfx.jump();
         boolean jumpPressed=MinecraftAccess.get().gameSettings.keyBindJump.isKeyDown();
         if(local&&(jumped||jumpPressed&&!p.onGround&&s.lastGround)&&p.isSneaking()
             &&s.wantsBoard&&s.board>=0.999f&&s.ollieAt<0){
@@ -435,17 +438,24 @@ final class PlayerAnim {
         if(local&&s.wantsBoard&&s.board>=0.999f){
             // One kick when movement starts; while it keeps moving the stance just balances.
             boolean walking=walking(p);
+            SkateSfx.roll(walking&&s.grind==0f);
             if(walking&&!s.wasMoving&&p.onGround&&s.pushAt<0&&s.ollieAt<0&&s.grind==0f){
                 s.pushAt=p.ticksExisted;s.netPush=true;
             }
             s.wasMoving=walking;
         }else{
             s.wasMoving=false;
+            SkateSfx.roll(false);
         }
     }
 
-    static boolean onRail(EntityPlayer p){
-        double dx=p.posX-p.prevPosX,dz=p.posZ-p.prevPosZ;
+    /** The grass variant is for a grass block underfoot; everything else uses the hard landing. */
+    private static boolean onGrass(EntityPlayer p){
+        BlockPos pos=new BlockPos(Math.floor(p.posX),Math.floor(p.posY-0.2),Math.floor(p.posZ));
+        return p.worldObj.getBlockState(pos).getBlock()==Blocks.grass;
+    }
+
+    static boolean onRail(EntityPlayer p){        double dx=p.posX-p.prevPosX,dz=p.posZ-p.prevPosZ;
         if(!p.onGround||dx*dx+dz*dz<=0.0016)return false;
         BlockPos below=new BlockPos(p.posX,p.posY-0.05,p.posZ);
         if(Math.abs(p.posY-below.getY()-1)<0.06&&p.worldObj.getBlockState(below).getBlock()==Blocks.iron_bars)return true;
