@@ -7,17 +7,20 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /**
- * The four deck designs baked from {@code textures/skateboard.png}, plus the {@code /skateboard}
- * command that opens the picker.
+ * The ten deck designs baked from {@code textures/skateboard.png}, the cart, and the
+ * {@code /skateboard} command that opens the picker.
  *
  * <p>Index 3 is the worn red deck from the reference game; 0 is the plain grip of the original
- * model. Skins travel over {@link BoardSync}, so other OTL players see the deck you picked.
+ * model. The last index is the cart, which swaps the mesh rather than the atlas layout. Skins
+ * travel over {@link BoardSync}, so other OTL players see the ride you picked.
  */
 final class SkateboardSkins {
     static final SkateboardSkins INSTANCE=new SkateboardSkins();
-    static final int COUNT=10;
+    /** The cart is the last pick: same slot system, same sync field, different mesh. */
+    static final int CART=10;
+    static final int COUNT=11;
     private static final String[] NAMES={"grip","black","white","red",
-        "ember","venom","orbit","noise","sunburst","tide"};
+        "ember","venom","orbit","noise","sunburst","tide","cart"};
     /** Set by the command; the picker opens on the next tick, once the chat screen has closed. */
     private static boolean openPending;
 
@@ -45,7 +48,7 @@ final class SkateboardSkins {
                 UtilitySettings.skateSkin=picked;
             }
             UtilitySettings.save();
-            reply(sender,"Skateboard skin: "+name(skin()));
+            reply(sender,"Ride: "+name(skin()));
         }
     };
 
@@ -53,6 +56,13 @@ final class SkateboardSkins {
 
     static int skin(){return Math.max(0,Math.min(COUNT-1,UtilitySettings.skateSkin));}
     static String name(int index){return NAMES[Math.max(0,Math.min(COUNT-1,index))];}
+
+    /**
+     * The cart is a metre tall, so the deck's tipped, close-up framing would lay it over and clip
+     * it. Each preview screen keeps its own deck scale; these are the cart's framing instead.
+     */
+    static final float CART_SCALE=90f,CART_PITCH=16f,CART_LIFT=-0.46f;
+    static boolean isCart(int index){return index==CART;}
 
     /** Accepts a name or a 1-based number, since both are natural to type in chat. */
     static int index(String arg){
@@ -69,8 +79,7 @@ final class SkateboardSkins {
         return new ResourceLocation("otl","textures/boards/skin_"+Math.max(0,Math.min(COUNT-1,index))+".png");
     }
 
-    /** The baked locker thumbnail for a deck; the Locker and the hold-N wheel both draw these. */
-    static ResourceLocation thumbnail(int index){
+    /** The baked locker thumbnail for a deck; the Locker and the hold-N wheel both draw these. */    static ResourceLocation thumbnail(int index){
         return new ResourceLocation("otl","textures/locker/deck_"+Math.max(0,Math.min(COUNT-1,index))+".png");
     }
 

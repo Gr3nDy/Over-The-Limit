@@ -96,12 +96,18 @@ skins_java = (root / "src/main/java/otl/client/SkateboardSkins.java").read_text(
 declared = int(re.search(r"COUNT\s*=\s*(\d+)", skins_java).group(1))
 names = re.search(r'NAMES\s*=\s*\{([^}]*)\}', skins_java).group(1)
 names = [n.strip().strip('"') for n in names.split(",") if n.strip()]
+SkateboardSkins_cart_index = names.index("cart")
 assert len(skins) == declared, f"{len(skins)} deck PNGs but SkateboardSkins.COUNT={declared}"
 assert len(names) == declared, f"{len(names)} deck names but SkateboardSkins.COUNT={declared}"
 
 mask = deck_mask()
 sizes = set()
 for i in range(len(skins)):
+    # The cart's card is a render of its own mesh, baked by render-cart.py; its atlas is not a
+    # deck strip, so cropping one out of it would produce a grey rectangle.
+    if i == SkateboardSkins_cart_index:
+        label("deck_" + names[i], names[i].upper(), WHITE)
+        continue
     card = thumbnail(i, mask)
     card.save(out / f"deck_{i}.png", optimize=True)
     label("deck_" + names[i], names[i].upper(), WHITE)
@@ -111,7 +117,7 @@ assert len(sizes) == 1, f"deck thumbnails differ in size: {sorted(sizes)}"
 
 # Category rail, matching the MODULES / SETTINGS pair already baked.
 label("locker_title", "COSMETICS", WHITE)
-label("locker_skateboards", "SKATEBOARDS", ACCENT)
+label("locker_skateboards", "RIDEABLES", ACCENT)
 label("locker_loadout", "LOADOUT", WHITE)
 
 print(f"baked {declared} deck thumbnails at {sizes.pop()} and {declared + 3} labels")

@@ -57,15 +57,19 @@ public final class SkateboardSettings extends SettingsScreen {
             yaw+=Math.max(-30f,Math.min(30f,(mx-(cardX+cardW/2f))/cardW*60f));
         net.minecraft.client.renderer.GlStateManager.pushMatrix();
         try{
+            int pick=SkateboardSkins.skin();
+            boolean cart=SkateboardSkins.isCart(pick);
+            float scale=cart?SkateboardSkins.CART_SCALE:PREVIEW_SCALE;
+            float lift=cart?SkateboardSkins.CART_LIFT:PREVIEW_LIFT;
             // The mesh keeps its wheels at Y=0, so the lift is what centres it in the card.
             net.minecraft.client.renderer.GlStateManager.translate(
-                cardX+cardW/2f,cardY+cardH/2f+PREVIEW_LIFT*PREVIEW_SCALE,64f);
-            net.minecraft.client.renderer.GlStateManager.scale(PREVIEW_SCALE,PREVIEW_SCALE,PREVIEW_SCALE);
-            ObjSkateboard.renderPreview(SkateboardSkins.skin(),PREVIEW_PITCH,yaw);
+                cardX+cardW/2f,cardY+cardH/2f+lift*scale,64f);
+            net.minecraft.client.renderer.GlStateManager.scale(scale,scale,scale);
+            ObjSkateboard.renderPreview(pick,cart?SkateboardSkins.CART_PITCH:PREVIEW_PITCH,yaw);
         }finally{
             net.minecraft.client.renderer.GlStateManager.popMatrix();
         }
-        BedrockUi.plainCentered(fontRendererObj,"Deck: "+SkateboardSkins.name(SkateboardSkins.skin()),
+        BedrockUi.plainCentered(fontRendererObj,"Ride: "+SkateboardSkins.name(SkateboardSkins.skin()),
             cardX+cardW/2,cardY+cardH-11,BedrockUi.TEXT);
     }
 

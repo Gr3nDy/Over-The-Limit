@@ -4,6 +4,8 @@
 
 - The shove-it is a 360 now, in the animation and in the lettering. The board was only turning half a turn while the trick was named a shove-it; it now spins a full rotation and the popup reads "360 SHOVE IT". The treflip is unchanged: a kickflip plus a full shove-it.
 - The combo trick art is baked by `mockups/render-combo.py`, so a rename is a text change instead of a redraw.
+- New ride: a shopping cart. Pick it like a deck (last card in the Locker, `/skateboard cart`, or from a loadout slot) and the deck mesh becomes a wire basket on four castors, with the rider standing on the basket floor. It reuses the deck's tricks, sounds and sync field, so other OTL players see the cart too. The mesh and card are baked by `mockups/render-cart.py`.
+- The Locker's deck header now reads RIDEABLES, since the list is not only skateboards.
 
 ## v0.10.21
 
