@@ -131,15 +131,15 @@ final class LockerScreen extends GuiScreen {
 
     private void drawPreview(int skin){
         BedrockUi.menuSkin(5,lay.bodyX(),lay.previewY(),lay.deckW(),lay.previewH());
-        boolean cart=SkateboardSkins.isCart(skin);
-        float scale=cart?SkateboardSkins.CART_SCALE:PREVIEW_SCALE;
+        boolean ride=SkateboardSkins.isRide(skin);
+        float scale=ride?SkateboardSkins.rideScale(skin):PREVIEW_SCALE;
         GlStateManager.pushMatrix();
         try{
             // The mesh keeps its wheels at Y=0, so the lift is what centres it in the well.
             GlStateManager.translate(lay.bodyX()+lay.deckW()/2f,
-                lay.previewY()+lay.previewH()/2f+(cart?SkateboardSkins.CART_LIFT:SkateboardSettings.PREVIEW_LIFT)*scale,64f);
+                lay.previewY()+lay.previewH()/2f+(ride?SkateboardSkins.rideLift(skin):SkateboardSettings.PREVIEW_LIFT)*scale,64f);
             GlStateManager.scale(scale,scale,scale);
-            ObjSkateboard.renderPreview(skin,cart?SkateboardSkins.CART_PITCH:SkateboardSettings.PREVIEW_PITCH,
+            ObjSkateboard.renderPreview(skin,ride?SkateboardSkins.ridePitch(skin):SkateboardSettings.PREVIEW_PITCH,
                 SkateboardSettings.PREVIEW_YAW);
         }finally{
             GlStateManager.popMatrix();

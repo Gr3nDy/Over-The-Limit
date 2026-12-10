@@ -181,7 +181,7 @@ final class PlayerAnim {
         pose.reset();
         float push=phase(age,s.pushAt,PUSH_TICKS);
         float trick=phase(age,s.ollieAt,OLLIE_TICKS);
-        AnimClips.skate(pose,trick>=0f?-1f:push);
+        AnimClips.stance(pose,s.skin,trick>=0f?-1f:push);
         float sway=(float)Math.sin(age*0.19f);
         float glide=AnimClips.smooth(amount);
         pose.add(AnimPose.BODY,0.025f*sway+0.09f*glide,0f,0.035f*sway);

@@ -31,14 +31,21 @@ public class SkateboardSkinsTest {
         assertEquals(SkateboardSkins.COUNT,textures.size());
     }
 
-    /** The cart swaps the mesh, so it must own its id instead of borrowing a deck's. */
-    @Test public void theCartIsItsOwnLastPick(){
-        assertEquals(SkateboardSkins.COUNT-1,SkateboardSkins.CART);
-        assertEquals("cart",SkateboardSkins.name(SkateboardSkins.CART));
-        org.junit.Assert.assertTrue(SkateboardSkins.isCart(SkateboardSkins.CART));
-        org.junit.Assert.assertFalse(SkateboardSkins.isCart(0));
-        // A stray id on the wire must not land on the cart just because it is the last one.
-        org.junit.Assert.assertFalse(SkateboardSkins.isCart(SkateboardSkins.fallback(0,false)));
+    /** Each ride swaps the mesh, so each must own an id instead of borrowing a deck's. */
+    @Test public void eachRideIsItsOwnPick(){
+        int[] rides={SkateboardSkins.CART,SkateboardSkins.DOLLY,SkateboardSkins.SCOOTER};
+        String[] names={"cart","dolly","scooter"};
+        for(int i=0;i<rides.length;i++){
+            assertEquals("ride "+names[i]+" moved",SkateboardSkins.CART+i,rides[i]);
+            assertEquals(names[i],SkateboardSkins.name(rides[i]));
+            assertEquals(i+SkateboardSkins.CART,SkateboardSkins.index(names[i]));
+            org.junit.Assert.assertTrue(SkateboardSkins.isRide(rides[i]));
+        }
+        // Rides are the last picks, so a deck index can never be mistaken for one.
+        assertEquals(SkateboardSkins.COUNT,SkateboardSkins.SCOOTER+1);
+        org.junit.Assert.assertFalse(SkateboardSkins.isRide(SkateboardSkins.CART-1));
+        org.junit.Assert.assertFalse(SkateboardSkins.isRide(0));
+        org.junit.Assert.assertFalse(SkateboardSkins.isRide(SkateboardSkins.fallback(0,false)));
     }
 
     /** A deck this build has no PNG for draws the default instead of the missing checker. */

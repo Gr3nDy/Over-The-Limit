@@ -39,6 +39,46 @@ final class AnimClips {
         p.elbowRight=0.22f;p.elbowLeft=0.22f;
     }
 
+    /**
+     * Kick scooter: the deck runs front to back, so the feet point along it instead of across it,
+     * and both hands are out on the bar. The back foot kicks the ground on a push.
+     */
+    static void scooter(AnimPose p,float push){
+        float k=pushContact(push);
+        p.set(AnimPose.RIGHT_LEG,-0.24f,0.12f,0.05f);
+        p.set(AnimPose.LEFT_LEG,0.10f-0.62f*k,0.12f,-0.05f);
+        p.kneeRight=0.18f;
+        p.kneeLeft=0.24f+0.46f*k;
+        // Reaching down to the bar is what stops the rider standing bolt upright on a scooter.
+        p.set(AnimPose.BODY,0.14f,0f,0f);
+        p.set(AnimPose.RIGHT_ARM,1.02f,0.06f,0.28f);
+        p.set(AnimPose.LEFT_ARM,1.02f,-0.06f,-0.28f);
+        p.elbowRight=0.42f;p.elbowLeft=0.42f;
+    }
+
+    /**
+     * Dolly: the rider stands on the toe plate with the frame behind them, so the arms reach back
+     * and down to the top bar and the chest leans away from it, taking the weight.
+     */
+    static void dolly(AnimPose p,float push){
+        float k=pushContact(push);
+        p.set(AnimPose.RIGHT_LEG,-0.20f,0.28f,0.04f);
+        p.set(AnimPose.LEFT_LEG,-0.04f-0.34f*k,0.28f,-0.04f);
+        p.kneeRight=0.26f;
+        p.kneeLeft=0.30f+0.40f*k;
+        p.set(AnimPose.BODY,-0.15f,0f,0f);
+        p.set(AnimPose.RIGHT_ARM,-0.78f,0.10f,0.32f);
+        p.set(AnimPose.LEFT_ARM,-0.78f,-0.10f,-0.32f);
+        p.elbowRight=0.30f;p.elbowLeft=0.30f;
+    }
+
+    /** The ride's standing pose: a deck rides side-on, the other rides face the way they roll. */
+    static void stance(AnimPose p,int skin,float push){
+        if(skin==SkateboardSkins.SCOOTER)scooter(p,push);
+        else if(skin==SkateboardSkins.DOLLY)dolly(p,push);
+        else skate(p,push);
+    }
+
     static void skateCrouch(AnimPose p,float amount){
         p.add(AnimPose.BODY,0.16f*amount,0f,0f);
         p.add(AnimPose.RIGHT_LEG,-0.24f*amount,0f,0f);

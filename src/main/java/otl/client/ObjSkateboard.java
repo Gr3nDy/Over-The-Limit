@@ -153,6 +153,10 @@ final class ObjSkateboard {
 
     private static final Mesh BOARD=new Mesh("skateboard.obj");
     private static final Mesh CART=new Mesh("cart.obj");
+    private static final Mesh DOLLY=new Mesh("dolly.obj");
+    private static final Mesh SCOOTER=new Mesh("scooter.obj");
+    /** Every ride mesh, so a reset can retry each one without listing them twice. */
+    private static final Mesh[] RIDES={CART,DOLLY,SCOOTER};
 
     /**
      * Consecutive frames a draw threw. One bad frame must not hide the ride until the client
@@ -164,9 +168,14 @@ final class ObjSkateboard {
 
     private ObjSkateboard(){}
 
-    /** The cart has its own mesh; every other pick is a deck skin on the shared deck mesh. */
+    /** A ride has its own mesh; every other pick is a deck skin on the shared deck mesh. */
     private static Mesh mesh(int skin){
-        return skin==SkateboardSkins.CART?CART:BOARD;
+        switch(skin){
+            case SkateboardSkins.CART:return CART;
+            case SkateboardSkins.DOLLY:return DOLLY;
+            case SkateboardSkins.SCOOTER:return SCOOTER;
+            default:return BOARD;
+        }
     }
 
     private static int[] face(String... s){
@@ -203,7 +212,7 @@ final class ObjSkateboard {
     /** Retry a mesh read after a resource reload, and give drawing a fresh attempt in a new world. */
     static void reset(){
         renderFails=0;
-        for(Mesh m:new Mesh[]{BOARD,CART})if(!m.loaded)m.failed=false;
+        for(Mesh m:RIDES)if(!m.loaded)m.failed=false;
     }
 
     /**

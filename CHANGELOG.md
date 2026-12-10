@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.10.24
+
+- Two more rides, picked the same way as the cart: a **luggage dolly** and a **kick scooter**. Both are new meshes on the existing ride slot, so they share the loadout, `/skateboard dolly` / `/skateboard scooter`, and the sync field — other OTL players see them too. Baked by `mockups/render-rides.py`, which now generates the cart as well.
+- The scooter and the dolly get their own standing stance: feet pointing along the deck with both hands out on the bar, instead of the deck's side-on balance. The scooter's back foot kicks on a push. The cart keeps the deck stance, since it is stood on like one.
+- The previews and Locker cards frame each ride separately, so a metre-tall scooter is not cropped like a 13 cm deck.
+
 ## v0.10.23
 
 - The "360 SHOVE IT" lettering had a hairline outline: it was baked with a 4 px stroke while the rest of the trick art uses about 15 px, so at the HUD's downscale the black all but disappeared. It is now baked at the same weight as the other tricks.

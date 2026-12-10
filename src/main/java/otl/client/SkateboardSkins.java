@@ -7,20 +7,20 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /**
- * The ten deck designs baked from {@code textures/skateboard.png}, the cart, and the
- * {@code /skateboard} command that opens the picker.
+ * The ten deck designs baked from {@code textures/skateboard.png}, the three rides that swap the
+ * mesh, and the {@code /skateboard} command that opens the picker.
  *
  * <p>Index 3 is the worn red deck from the reference game; 0 is the plain grip of the original
- * model. The last index is the cart, which swaps the mesh rather than the atlas layout. Skins
+ * model. The last three are rides, which replace the deck mesh instead of the atlas layout. Skins
  * travel over {@link BoardSync}, so other OTL players see the ride you picked.
  */
 final class SkateboardSkins {
     static final SkateboardSkins INSTANCE=new SkateboardSkins();
-    /** The cart is the last pick: same slot system, same sync field, different mesh. */
-    static final int CART=10;
-    static final int COUNT=11;
+    /** Rides share the slot system and the sync field; only their mesh differs from a deck. */
+    static final int CART=10,DOLLY=11,SCOOTER=12;
+    static final int COUNT=13;
     private static final String[] NAMES={"grip","black","white","red",
-        "ember","venom","orbit","noise","sunburst","tide","cart"};
+        "ember","venom","orbit","noise","sunburst","tide","cart","dolly","scooter"};
     /** Set by the command; the picker opens on the next tick, once the chat screen has closed. */
     private static boolean openPending;
 
@@ -58,11 +58,20 @@ final class SkateboardSkins {
     static String name(int index){return NAMES[Math.max(0,Math.min(COUNT-1,index))];}
 
     /**
-     * The cart is a metre tall, so the deck's tipped, close-up framing would lay it over and clip
-     * it. Each preview screen keeps its own deck scale; these are the cart's framing instead.
+     * A ride is a metre tall, so the deck's tipped, close-up framing would lay it over and clip
+     * it. Each preview screen keeps its own deck scale; these are the rides' framing instead.
      */
-    static final float CART_SCALE=90f,CART_PITCH=16f,CART_LIFT=-0.46f;
-    static boolean isCart(int index){return index==CART;}
+    private static final float[] RIDE_SCALE={90f,84f,80f},RIDE_PITCH={16f,14f,14f},
+        RIDE_LIFT={-0.46f,-0.52f,-0.52f};
+
+    /** Rides replace the deck mesh, so a stray id must never land on one by accident. */
+    static boolean isRide(int index){return index>=CART&&index<COUNT;}
+
+    private static int ride(int index){return Math.max(0,Math.min(RIDE_SCALE.length-1,index-CART));}
+
+    static float rideScale(int index){return RIDE_SCALE[ride(index)];}
+    static float ridePitch(int index){return RIDE_PITCH[ride(index)];}
+    static float rideLift(int index){return RIDE_LIFT[ride(index)];}
 
     /** Accepts a name or a 1-based number, since both are natural to type in chat. */
     static int index(String arg){

@@ -58,14 +58,14 @@ public final class SkateboardSettings extends SettingsScreen {
         net.minecraft.client.renderer.GlStateManager.pushMatrix();
         try{
             int pick=SkateboardSkins.skin();
-            boolean cart=SkateboardSkins.isCart(pick);
-            float scale=cart?SkateboardSkins.CART_SCALE:PREVIEW_SCALE;
-            float lift=cart?SkateboardSkins.CART_LIFT:PREVIEW_LIFT;
+            boolean ride=SkateboardSkins.isRide(pick);
+            float scale=ride?SkateboardSkins.rideScale(pick):PREVIEW_SCALE;
+            float lift=ride?SkateboardSkins.rideLift(pick):PREVIEW_LIFT;
             // The mesh keeps its wheels at Y=0, so the lift is what centres it in the card.
             net.minecraft.client.renderer.GlStateManager.translate(
                 cardX+cardW/2f,cardY+cardH/2f+lift*scale,64f);
             net.minecraft.client.renderer.GlStateManager.scale(scale,scale,scale);
-            ObjSkateboard.renderPreview(pick,cart?SkateboardSkins.CART_PITCH:PREVIEW_PITCH,yaw);
+            ObjSkateboard.renderPreview(pick,ride?SkateboardSkins.ridePitch(pick):PREVIEW_PITCH,yaw);
         }finally{
             net.minecraft.client.renderer.GlStateManager.popMatrix();
         }

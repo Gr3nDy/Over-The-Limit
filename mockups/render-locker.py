@@ -96,16 +96,17 @@ skins_java = (root / "src/main/java/otl/client/SkateboardSkins.java").read_text(
 declared = int(re.search(r"COUNT\s*=\s*(\d+)", skins_java).group(1))
 names = re.search(r'NAMES\s*=\s*\{([^}]*)\}', skins_java).group(1)
 names = [n.strip().strip('"') for n in names.split(",") if n.strip()]
-SkateboardSkins_cart_index = names.index("cart")
+# Every ride from the cart on swaps the mesh, so it has its own baked card and no deck strip.
+rides_from = names.index("cart")
 assert len(skins) == declared, f"{len(skins)} deck PNGs but SkateboardSkins.COUNT={declared}"
 assert len(names) == declared, f"{len(names)} deck names but SkateboardSkins.COUNT={declared}"
 
 mask = deck_mask()
 sizes = set()
 for i in range(len(skins)):
-    # The cart's card is a render of its own mesh, baked by render-cart.py; its atlas is not a
+    # A ride's card is a render of its own mesh, baked by render-rides.py; its atlas is not a
     # deck strip, so cropping one out of it would produce a grey rectangle.
-    if i == SkateboardSkins_cart_index:
+    if i >= rides_from:
         label("deck_" + names[i], names[i].upper(), WHITE)
         continue
     card = thumbnail(i, mask)
@@ -120,7 +121,7 @@ label("locker_title", "COSMETICS", WHITE)
 label("locker_skateboards", "RIDEABLES", ACCENT)
 label("locker_loadout", "LOADOUT", WHITE)
 
-print(f"baked {declared} deck thumbnails at {sizes.pop()} and {declared + 3} labels")
+print(f"baked {rides_from} deck thumbnails at {sizes.pop()} and {declared + 3} labels")
 
 # Every label the screen asks for must exist, or the game binds the magenta missing-texture checker.
 # A literal followed by + is a prefix for a deck name, which the loop above already baked per deck.
