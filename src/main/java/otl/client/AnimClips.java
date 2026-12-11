@@ -46,14 +46,16 @@ final class AnimClips {
     static void scooter(AnimPose p,float push){
         float k=pushContact(push);
         p.set(AnimPose.RIGHT_LEG,-0.24f,0.12f,0.05f);
-        p.set(AnimPose.LEFT_LEG,0.10f-0.62f*k,0.12f,-0.05f);
+        p.set(AnimPose.LEFT_LEG,0.10f+0.55f*k,0.12f,-0.05f);
         p.kneeRight=0.18f;
-        p.kneeLeft=0.24f+0.46f*k;
+        p.kneeLeft=0.24f+0.40f*k;
         // Reaching down to the bar is what stops the rider standing bolt upright on a scooter.
         p.set(AnimPose.BODY,0.14f,0f,0f);
-        p.set(AnimPose.RIGHT_ARM,1.02f,0.06f,0.28f);
-        p.set(AnimPose.LEFT_ARM,1.02f,-0.06f,-0.28f);
-        p.elbowRight=0.42f;p.elbowLeft=0.42f;
+        // The bar is in front of the rider and a negative arm angle reaches forward, so these
+        // are negative; a positive angle would put both hands behind the rider, holding air.
+        p.set(AnimPose.RIGHT_ARM,-1.20f,0.06f,0.28f);
+        p.set(AnimPose.LEFT_ARM,-1.20f,-0.06f,-0.28f);
+        p.elbowRight=0.30f;p.elbowLeft=0.30f;
     }
 
     /**
@@ -67,9 +69,11 @@ final class AnimClips {
         p.kneeRight=0.26f;
         p.kneeLeft=0.30f+0.40f*k;
         p.set(AnimPose.BODY,-0.15f,0f,0f);
-        p.set(AnimPose.RIGHT_ARM,-0.78f,0.10f,0.32f);
-        p.set(AnimPose.LEFT_ARM,-0.78f,-0.10f,-0.32f);
-        p.elbowRight=0.30f;p.elbowLeft=0.30f;
+        // The frame stands behind the rider, so the hands go back (positive) and down onto the
+        // bar; a negative angle would reach out in front of the plate, holding nothing.
+        p.set(AnimPose.RIGHT_ARM,0.85f,0.10f,0.32f);
+        p.set(AnimPose.LEFT_ARM,0.85f,-0.10f,-0.32f);
+        p.elbowRight=0.24f;p.elbowLeft=0.24f;
     }
 
     /** The ride's standing pose: a deck rides side-on, the other rides face the way they roll. */

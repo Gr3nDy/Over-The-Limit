@@ -27,19 +27,26 @@ MOCKUPS_DIR = ROOT / "mockups"
 
 FLOOR = 0.13  # the deck's top face, where the feet land
 
-# Atlas: one flat colour per 64 px block, all on the mid row.
-PATCH = {
-    "steel": (0.125, 0.5),
-    "dark": (0.375, 0.5),
-    "red": (0.625, 0.5),
-    "rubber": (0.875, 0.5),
+# One flat colour per ride part, all on the texture's mid row so a flipped V convention cannot
+# change them. Each ride carries its own palette, because a grey-and-red dolly and a teal-and-
+# yellow scooter are the same silhouette at a glance; the colour is what separates them.
+STEEL = (154, 160, 168)
+DARK = (74, 78, 86)
+RED = (198, 52, 44)
+RUBBER = (26, 26, 30)
+
+# One layer per visible part, not one layer per material: the atlas is what lets a single
+# mesh be repainted, so every part a player can tell apart gets its own block.
+LAYERS = {
+    "cart": {"steel": STEEL, "dark": DARK, "red": RED, "rubber": RUBBER},
+    "dolly": {"frame": STEEL, "plate": DARK, "tape": (48, 50, 56), "bar": RED,
+              "rubber": RUBBER},
+    # A kids' scooter: painted teal frame, yellow grips, charcoal deck with black tape.
+    "scooter": {"frame": (24, 198, 180), "stem": (16, 158, 144), "deck": (52, 54, 62),
+                "tape": (30, 32, 36), "handle": (240, 196, 40), "rubber": RUBBER},
 }
-COLOR = {
-    "steel": (154, 160, 168),
-    "dark": (74, 78, 86),
-    "red": (198, 52, 44),
-    "rubber": (26, 26, 30),
-}
+
+PATCH, COLOR = {}, {}
 
 verts, uvs, norms, faces = [], [], [], []
 MODEL = ATLAS = CARD = PREVIEW = None
@@ -205,7 +212,10 @@ def cart():
 
 # ---------------------------------------------------------------------------- dolly
 
-DOLLY_TOP = 1.10  # handle height: shoulder height on a 1.8 m rider
+# The ride is drawn at BOARD_SCALE (1.7x), so a bar has to be baked low to land under the
+# rider's hands: 0.78 here is about 1.33 m in world, just below the shoulder.
+DOLLY_TOP = 0.78  # top of the uprights, where the hands grip
+DOLLY_LEAN = 0.26  # how far back the uprights lean at the top
 DOLLY_PLATE = 0.42  # toe plate, front to back
 DOLLY_W = 0.46
 
@@ -213,49 +223,62 @@ DOLLY_W = 0.46
 def dolly():
     half = DOLLY_W / 2
     # The toe plate the rider stands on, its top on the deck plane.
-    slab(-half, half, FLOOR - 0.025, FLOOR, -0.34, 0.06, "dark", top="steel")
+    slab(-half, half, FLOOR - 0.025, FLOOR, -0.34, 0.06, "plate", top="tape")
     # Uprights lean back a little, so the frame reads as a hand truck and not a wardrobe.
     for x in (-half + 0.03, half - 0.03):
-        bar((x, FLOOR, 0.06), (x, DOLLY_TOP, 0.16), 0.030, "steel")
-    bar((-half + 0.03, DOLLY_TOP, 0.16), (half - 0.03, DOLLY_TOP, 0.16), 0.036, "red")
+        bar((x, FLOOR, 0.06), (x, DOLLY_TOP, DOLLY_LEAN), 0.030, "frame")
+    bar((-half + 0.03, DOLLY_TOP, DOLLY_LEAN), (half - 0.03, DOLLY_TOP, DOLLY_LEAN),
+        0.036, "bar")
     # Cross braces, following the lean of the uprights.
-    for t in (0.30, 0.62):
+    for t in (0.34, 0.68):
         y = FLOOR + (DOLLY_TOP - FLOOR) * t
-        z = 0.06 + 0.10 * t
-        bar((-half + 0.03, y, z), (half - 0.03, y, z), 0.020, "dark")
+        z = 0.06 + (DOLLY_LEAN - 0.06) * t
+        bar((-half + 0.03, y, z), (half - 0.03, y, z), 0.020, "plate")
     # Axle and the two big wheels, which is what the whole thing balances on.
-    bar((-half - 0.02, FLOOR, 0.16), (half + 0.02, FLOOR, 0.16), 0.022, "dark")
+    bar((-half - 0.02, FLOOR, 0.16), (half + 0.02, FLOOR, 0.16), 0.022, "plate")
     for x in (-half - 0.005, half + 0.005):
         wheel(x, FLOOR, 0.16, 0.13, 0.055, "rubber")
     # Struts from the plate's back corners down to the axle.
     for x in (-half + 0.05, half - 0.05):
-        bar((x, FLOOR, 0.06), (x, FLOOR, 0.16), 0.020, "dark")
+        bar((x, FLOOR, 0.06), (x, FLOOR, 0.16), 0.020, "plate")
 
 
 # -------------------------------------------------------------------------- scooter
 
-SCOOTER_BAR = 1.02  # handlebar height: chest height, so the arms angle down to it
-SCOOTER_W = 0.15
+SCOOTER_BAR = 0.72  # about 1.22 m at BOARD_SCALE: waist-high, so the stem is not a mast
+SCOOTER_STEM = -0.30  # the stem rakes forward, putting the bar under the hands
+SCOOTER_W = 0.17  # wide enough to look like a deck under two feet, not a stick
 
 
 def scooter():
+    """A chunky kick scooter: painted frame, kicktail, folding hinge, yellow grips.
+
+    Deliberately not the dolly's thin grey tubing. A rider sees this from behind at a distance,
+    so the silhouette and the paint both have to differ, not just the shape of the bar.
+    """
     half = SCOOTER_W / 2
-    # Deck: thin, and the top face is the grip the rider stands on.
-    slab(-half, half, FLOOR - 0.022, FLOOR, -0.32, 0.28, "dark", top="steel")
-    # Wheels, with the front one under the fork.
-    wheel(0.0, 0.10, -0.40, 0.10, 0.045, "rubber")
-    wheel(0.0, 0.10, 0.34, 0.10, 0.045, "rubber")
-    # Fork blades down to the front axle, then the stem up to the bar.
-    for x in (-0.032, 0.032):
-        bar((x, FLOOR, -0.30), (x, 0.10, -0.40), 0.018, "dark")
-    bar((0.0, FLOOR, -0.30), (0.0, SCOOTER_BAR, -0.24), 0.030, "dark")
-    bar((0.0, SCOOTER_BAR, -0.24), (0.0, SCOOTER_BAR + 0.06, -0.235), 0.026, "dark")
-    # T-bar with red grips.
-    bar((-0.20, SCOOTER_BAR, -0.24), (0.20, SCOOTER_BAR, -0.24), 0.030, "steel")
+    # Deck with a kicktail: two slabs, the back one lifted so the tail reads as bent up.
+    slab(-half, half, FLOOR - 0.030, FLOOR, -0.30, 0.16, "deck", top="tape")
+    slab(-half, half, FLOOR - 0.030, FLOOR + 0.035, 0.16, 0.30, "deck", top="tape")
+    # A rail along each edge of the deck, which the plain slab does not read as.
+    for x in (-half, half):
+        bar((x, FLOOR - 0.014, -0.30), (x, FLOOR - 0.014, 0.16), 0.016, "frame")
+    # Wheels: small and fat, the way a kick scooter's are.
+    wheel(0.0, 0.095, -0.40, 0.095, 0.055, "rubber")
+    wheel(0.0, 0.085, 0.36, 0.085, 0.050, "rubber")
+    # Fork blades down to the front axle.
+    for x in (-0.045, 0.045):
+        bar((x, FLOOR - 0.01, -0.28), (x, 0.095, -0.40), 0.024, "frame")
+    # Folding hinge, then a fat raked stem up to the bar.
+    slab(-0.055, 0.055, FLOOR - 0.02, FLOOR + 0.05, -0.30, -0.20, "frame")
+    bar((0.0, FLOOR + 0.02, -0.25), (0.0, SCOOTER_BAR, SCOOTER_STEM), 0.048, "stem")
+    # T-bar: painted bar, yellow grips at the ends.
+    bar((-0.21, SCOOTER_BAR, SCOOTER_STEM), (0.21, SCOOTER_BAR, SCOOTER_STEM), 0.034, "frame")
     for s in (-1, 1):
-        bar((s * 0.13, SCOOTER_BAR, -0.24), (s * 0.205, SCOOTER_BAR, -0.24), 0.038, "red")
-    # Rear brake flap over the back wheel.
-    slab(-0.055, 0.055, 0.185, 0.20, 0.20, 0.30, "red")
+        bar((s * 0.125, SCOOTER_BAR, SCOOTER_STEM), (s * 0.215, SCOOTER_BAR, SCOOTER_STEM),
+            0.046, "handle")
+    # Brake fender hugging the back wheel.
+    slab(-0.06, 0.06, 0.175, 0.20, 0.24, 0.34, "frame")
 
 
 # ----------------------------------------------------------------------------- bake
@@ -316,12 +339,18 @@ def write_obj(name):
 
 
 def write_atlas():
+    """One block per layer, the atlas split evenly, so a ride may have any number of parts.
+
+    Four layers land on exactly the old 64 px blocks, which is why the cart's atlas does not
+    change; six split into six 42 px blocks instead of overlapping.
+    """
     ATLAS.parent.mkdir(parents=True, exist_ok=True)
     im = Image.new("RGBA", (256, 256), (0, 0, 0, 255))
     d = ImageDraw.Draw(im)
+    half = (256 // len(PATCH)) // 2
     for name, (u, _) in PATCH.items():
-        cx = u * 256
-        d.rectangle((cx - 32, 96, cx + 32, 160), fill=COLOR[name] + (255,))
+        cx = round(u * 256)
+        d.rectangle((cx - half, 96, cx + half, 160), fill=COLOR[name] + (255,))
     im.save(ATLAS, optimize=True)
 
 
@@ -363,8 +392,11 @@ RIDES = [("cart", cart, 10), ("dolly", dolly, 11), ("scooter", scooter, 12)]
 
 
 def build(name, builder, index):
-    global verts, uvs, norms, faces, MODEL, ATLAS, CARD, PREVIEW
+    global verts, uvs, norms, faces, MODEL, ATLAS, CARD, PREVIEW, PATCH, COLOR
     verts, uvs, norms, faces = [], [], [], []
+    # One texel per layer, evenly spread along the atlas mid row, matching write_atlas().
+    COLOR = LAYERS[name]
+    PATCH = {part: ((i + 0.5) / len(COLOR), 0.5) for i, part in enumerate(COLOR)}
     MODEL = MODELS / (name + ".obj")
     ATLAS = ATLASES / ("skin_%d.png" % index)
     CARD = CARDS / ("deck_%d.png" % index)

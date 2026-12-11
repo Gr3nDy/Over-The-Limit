@@ -122,9 +122,16 @@ public class AnimPoseTest {
         assertTrue(Math.abs(deck.angle[AnimPose.RIGHT_LEG+1])>0.8f);
         assertTrue("scooter feet should point along the deck",
             Math.abs(scooter.angle[AnimPose.RIGHT_LEG+1])<0.3f);
-        // Both hands are out on a bar: forward on the scooter, back to the dolly's frame.
-        assertTrue("scooter arms should reach the bar",scooter.angle[AnimPose.RIGHT_ARM]>0.6f);
-        assertTrue("dolly arms should reach back to the frame",dolly.angle[AnimPose.LEFT_ARM]<-0.4f);
+        // A negative arm angle reaches forward and a positive one reaches back. The scooter's
+        // bar is in front and the dolly's frame is behind, so these signs must not be swapped.
+        assertTrue("scooter arms should reach the front bar",
+            scooter.angle[AnimPose.RIGHT_ARM]<-0.6f);
+        assertTrue("scooter arms must not reach behind the rider",
+            scooter.angle[AnimPose.LEFT_ARM]<-0.6f);
+        assertTrue("dolly arms should reach back to the frame",
+            dolly.angle[AnimPose.RIGHT_ARM]>0.4f);
+        assertTrue("dolly arms must not reach out in front",
+            dolly.angle[AnimPose.LEFT_ARM]>0.4f);
         // The cart is still stood on like a deck, which is why it needs no clip of its own.
         assertEquals(deck.angle[AnimPose.RIGHT_LEG],cart.angle[AnimPose.RIGHT_LEG],1e-6f);
     }
