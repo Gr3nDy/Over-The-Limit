@@ -13,6 +13,7 @@ public class VoteBookAutoVoteTest {
     }
 
     @Test public void favoritesStillVoteAllAndRandomAddsExactlyOne(){
+        boolean moduleBefore=UtilitySettings.autovote;
         boolean favoritesBefore=UtilitySettings.autoVoteFavorites,randomBefore=UtilitySettings.autoVoteRandom;
         Set<String> favoritesBeforeSet=new LinkedHashSet<>(UtilitySettings.mapFavorites);
         try{
@@ -23,6 +24,7 @@ public class VoteBookAutoVoteTest {
             UtilitySettings.mapFavorites.add("CommunityMaps/master/ctw/allure");
             UtilitySettings.mapFavorites.add("CommunityMaps/master/ctf/cherry_city");
 
+            UtilitySettings.autovote=true;
             UtilitySettings.autoVoteFavorites=true;UtilitySettings.autoVoteRandom=true;
             List<VoteBook.Card> picks=VoteBook.autoVoteCards(book);
             assertEquals(3,picks.size());
@@ -46,9 +48,39 @@ public class VoteBookAutoVoteTest {
             UtilitySettings.autoVoteFavorites=false;UtilitySettings.autoVoteRandom=false;
             assertTrue(VoteBook.autoVoteCards(book).isEmpty());
         }finally{
+            UtilitySettings.autovote=moduleBefore;
             UtilitySettings.autoVoteFavorites=favoritesBefore;UtilitySettings.autoVoteRandom=randomBefore;
             UtilitySettings.mapFavorites.clear();UtilitySettings.mapFavorites.addAll(favoritesBeforeSet);
         }
+    }
+
+    /** The module is the switch: its sub-options must do nothing unless Autovote is on. */
+    @Test public void theModuleOffVotesNothing(){
+        boolean moduleBefore=UtilitySettings.autovote,randomBefore=UtilitySettings.autoVoteRandom;
+        try{
+            VoteBook.Book book=new VoteBook.Book();
+            book.cards.add(card("Allure"));
+            UtilitySettings.autovote=false;UtilitySettings.autoVoteRandom=true;
+            assertTrue(VoteBook.autoVoteCards(book).isEmpty());
+            UtilitySettings.autovote=true;
+            assertEquals(1,VoteBook.autoVoteCards(book).size());
+        }finally{UtilitySettings.autovote=moduleBefore;UtilitySettings.autoVoteRandom=randomBefore;}
+    }
+
+    /** A pending unvote belongs to one vote phase; a new phase or a world change drops it. */
+    @Test public void aPendingUnvoteNeverOutlivesItsVotePhase() throws Exception {
+        java.lang.reflect.Field field=VoteBook.class.getDeclaredField("unvoteCards");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked") List<VoteBook.Card> queue=(List<VoteBook.Card>)field.get(null);
+        try{
+            VoteBook.Card card=card("Allure");
+            queue.add(card);
+            VoteBook.newVoteCycle();
+            assertTrue(queue.isEmpty());
+            queue.add(card);
+            VoteBook.INSTANCE.reset();
+            assertTrue(queue.isEmpty());
+        }finally{queue.clear();VoteBook.INSTANCE.reset();}
     }
 
     @Test public void onlyMatchEndReopensTheVotePhase() throws Exception {

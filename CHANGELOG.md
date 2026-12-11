@@ -5,6 +5,7 @@
 - Two more rides, picked the same way as the cart: a **luggage dolly** and a **kick scooter**. Both are new meshes on the existing ride slot, so they share the loadout, `/skateboard dolly` / `/skateboard scooter`, and the sync field — other OTL players see them too. Baked by `mockups/render-rides.py`, which now generates the cart as well.
 - The scooter and the dolly get their own standing stance: feet pointing along the deck with both hands out on the bar, instead of the deck's side-on balance. The scooter's back foot kicks on a push. The cart keeps the deck stance, since it is stood on like one.
 - The previews and Locker cards frame each ride separately, so a metre-tall scooter is not cropped like a 13 cm deck.
+- Auto vote favorites and Auto vote random moved out of Map Preview into their own **Autovote** module, with a new **auto unvote**: the picks are voted as usual, then the same clicks are sent again after a settable gap, so the vote pays out the raindrops without holding a map. The screen follows the module desk's design (`mockups/autovote.html`) and has its own card art. Old profiles with either pick mode on keep working.
 
 ## v0.10.23
 

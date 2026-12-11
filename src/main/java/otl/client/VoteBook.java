@@ -46,6 +46,9 @@ final class VoteBook {
     private static long collectAt;
     /** One vote per match: the server reopens the book repeatedly, but only match end opens a new phase. */
     private static boolean autoVoted;
+    /** Picks still waiting to be undone; empty when the unvote is off or nothing was voted. */
+    private static final List<Card> unvoteCards=new ArrayList<>();
+    private static long unvoteAt;
     private Object world;
     private static final long COLLECT_SETTLE_NANOS=600_000_000L;
     /** An unfinished vote list is dropped after this long, so it cannot open later by surprise. */
@@ -67,22 +70,22 @@ final class VoteBook {
     /** Prevent vote counts, stats, and selected votes leaking across maps or relogs. */
     void reset(){
         standings.clear();matchStats.clear();matchLink=null;votedCommand="";superVotes=-1;
-        collected.clear();collecting=false;collectAt=0;autoVoted=false;
+        collected.clear();collecting=false;collectAt=0;autoVoted=false;unvoteCards.clear();unvoteAt=0;
     }
 
     /** New vote list in the same phase: keep the once-per-match guard, drop only stale votes. */
     private void resetVotes(){
         standings.clear();votedCommand="";
-        collected.clear();collecting=false;collectAt=0;
+        collected.clear();collecting=false;collectAt=0;unvoteCards.clear();unvoteAt=0;
     }
 
     /** PGM ended the match: the next vote book belongs to a new vote phase. */
-    static void newVoteCycle(){autoVoted=false;}
+    static void newVoteCycle(){autoVoted=false;unvoteCards.clear();unvoteAt=0;}
 
     /** Cards to vote automatically: every favorite, plus one different random card when enabled. */
     static List<Card> autoVoteCards(Book book){
         List<Card> picks=new ArrayList<>();
-        if(book==null)return picks;
+        if(book==null||!UtilitySettings.autovote)return picks;
         boolean favorites=UtilitySettings.autoVoteFavorites,random=UtilitySettings.autoVoteRandom;
         if(!favorites&&!random)return picks;
         List<Card> candidates=new ArrayList<>();
@@ -133,7 +136,30 @@ final class VoteBook {
         System.out.println("OTL: auto voted for "+picks.size()+" map(s)");
         lastUpdate=System.nanoTime();
         autoVoted=true;
+        if(UtilitySettings.autoUnvote){
+            unvoteCards.addAll(picks);
+            unvoteAt=System.nanoTime()+UtilitySettings.autoUnvoteDelay*1000000L;
+        }
         return true;
+    }
+
+    /**
+     * Sends the same clicks again, which toggles the votes back off in PGM, and clears the local
+     * marks. A manual re-click inside the gap would be undone by this too; the delay is short and
+     * the server's own book is the truth either way.
+     */
+    private static void undoAutoVotes(){
+        Minecraft mc=MinecraftAccess.get();
+        List<Card> cards=new ArrayList<>(unvoteCards);
+        unvoteCards.clear();unvoteAt=0;
+        if(mc.thePlayer==null)return;
+        for(Card card:cards){
+            mc.thePlayer.sendChatMessage(card.click.startsWith("/")?card.click:"/"+card.click);
+            card.voted=false;
+        }
+        votedCommand="";
+        lastUpdate=System.nanoTime();
+        System.out.println("OTL: auto unvoted "+cards.size()+" map(s)");
     }
 
     private void syncWorld(){
@@ -366,8 +392,10 @@ final class VoteBook {
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent event){
         if(event.phase!=TickEvent.Phase.END)return;
         syncWorld();
-        if(!collecting)return;
         long now=System.nanoTime();
+        // The unvote runs on its own, whether or not a vote list is still being collected.
+        if(!unvoteCards.isEmpty()&&now>=unvoteAt)undoAutoVotes();
+        if(!collecting)return;
         if(now>collectAt+COLLECT_EXPIRE_NANOS){collecting=false;collected.clear();return;} // list never completed
         if(collected.size()<2||now<collectAt)return;
         Minecraft mc=MinecraftAccess.get();

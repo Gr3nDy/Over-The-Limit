@@ -18,6 +18,8 @@ final class PresetSlider extends GuiSlider {
     static final int[] PLAYERS={5,10,20,30};
     /** Auto GG delay in milliseconds: 0 to 5 s in 100 ms steps. */
     static final int[] DELAY=step(0,5000,100);
+    /** Autovote's unvote gap, in milliseconds; never 0 so the server counts the vote first. */
+    static final int[] UNVOTE=step(500,10000,500);
     private static int[] step(int from,int to,int by){int[] values=new int[(to-from)/by+1];for(int i=0;i<values.length;i++)values[i]=from+i*by;return values;}
 
     private static final int RESET=14;

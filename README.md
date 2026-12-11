@@ -16,6 +16,7 @@
 | **Reliable Chat** | Adds channel/PM tabs, drafts, scrollable history and optional team speech bubbles. |
 | **Map Preview** | Shows book/chat map previews, a searchable gallery and `/map` info cards. |
 | **Custom Votebook** | Replaces the vote book with map cards, Supervote, match stats and a match link. |
+| **Autovote** | Votes for all your favorite maps and/or one random map as soon as the book opens, then takes the votes back after a set gap so the raindrops stay and no map is held. |
 | **Team Bar** | Team heads around a centred match clock. Named objectives sit below the same team name as in the live scoreboard; compact markers sit on that team's side beside the clock. Icons and progress stay live. Hover a head or marker for its name. |
 | **Prefered Hand** | Visually chooses the first-person hand for items, blocks, tools or weapons. |
 | **Kill Feed** | Displays deaths, causes and weapons with a configurable HUD and history. |

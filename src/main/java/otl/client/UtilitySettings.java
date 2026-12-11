@@ -17,7 +17,13 @@ public final class UtilitySettings {
     public static boolean tabChatTypingOnly=true;
     static boolean previewOnCommand=true;
     static boolean largeMapPreview=false;
+    /** Autovote module master: its screen owns the two pick modes and the unvote. */
+    public static boolean autovote=false;
     static boolean autoVoteFavorites=false,autoVoteRandom=false;
+    /** Undo the autovotes after a gap, so the vote still pays out but holds no map. */
+    static boolean autoUnvote=false;
+    /** Milliseconds between voting and unvoting; too short and the server may not count it. */
+    static int autoUnvoteDelay=4000;
     /** Gallery filters: source 0 all, 1 Community, 2 Public; mode is the folder name. */
     static int gallerySource=0;
     static String galleryMode="",galleryVariant="";
@@ -172,7 +178,11 @@ public final class UtilitySettings {
                 System.err.println("Overcast Utilities: could not back up unreadable settings; saving disabled");
             }
         }
-        if(j!=null)read(j);
+        if(j!=null){
+            read(j);
+            // Profiles written before the Autovote module kept these two without a master switch.
+            if(!j.has("autovote")&&(autoVoteFavorites||autoVoteRandom))autovote=true;
+        }
         // The All tab is drawn by the client's own chat, which only reads this vanilla setting, so
         // the mod's single background slider is pushed into it. Until the slider is used the
         // player's own options.txt value stays as it is.
@@ -267,6 +277,9 @@ public final class UtilitySettings {
         read(j,"large_map_preview",e->largeMapPreview=e.getAsBoolean());
         read(j,"auto_vote_favorites",e->autoVoteFavorites=e.getAsBoolean());
         read(j,"auto_vote_random",e->autoVoteRandom=e.getAsBoolean());
+        read(j,"autovote",e->autovote=e.getAsBoolean());
+        read(j,"auto_unvote",e->autoUnvote=e.getAsBoolean());
+        read(j,"auto_unvote_delay",e->autoUnvoteDelay=Math.max(500,Math.min(15000,e.getAsInt())));
         read(j,"gallery_source",e->gallerySource=Math.max(0,Math.min(2,e.getAsInt())));
         read(j,"gallery_mode",e->galleryMode=e.getAsString().toLowerCase(java.util.Locale.ROOT).trim());
         read(j,"gallery_variant",e->galleryVariant=e.getAsString().toLowerCase(java.util.Locale.ROOT).trim());
@@ -413,6 +426,9 @@ public final class UtilitySettings {
             j.addProperty("large_map_preview",largeMapPreview);
             j.addProperty("auto_vote_favorites",autoVoteFavorites);
             j.addProperty("auto_vote_random",autoVoteRandom);
+            j.addProperty("autovote",autovote);
+            j.addProperty("auto_unvote",autoUnvote);
+            j.addProperty("auto_unvote_delay",autoUnvoteDelay);
             j.addProperty("gallery_source",gallerySource);
             j.addProperty("gallery_mode",galleryMode);
             j.addProperty("gallery_variant",galleryVariant);
