@@ -1,4 +1,4 @@
-"""Paint the CTW module card: two wool blocks and the carrier arrow above them.
+"""Paint the CTW module card: two wool blocks and the arrow of the subtitle marker.
 
 Same 64x44 pixel grid and flat palette as the other module scenes. Run
 `python mockups/draw-ctw.py`, then rebake the menu labels with render-menu-ui.py.

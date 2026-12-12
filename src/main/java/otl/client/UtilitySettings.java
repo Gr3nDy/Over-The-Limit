@@ -137,8 +137,8 @@ public final class UtilitySettings {
     public static boolean ctfCarrierMarker=true, ctfLooseFlagMarker=true;
     /** Capture the wool: wool carrier helpers. Off until the player asks for them. */
     public static boolean ctw=false;
-    /** A bobbing arrow in the wool's colour above whoever holds a wool, and over a dropped one. */
-    public static boolean ctwCarrierMarker=true, ctwLooseWoolMarker=true;
+    /** A centre-screen subtitle when a wool is picked up or captured, instead of chat text only. */
+    public static boolean ctwPickupSubtitle=true, ctwCaptureSubtitle=true;
     /** Auto GG: say "gg" once when the match ends. Off by default: it speaks for the player. */
     public static boolean autoGg=true;
     /** Auto GG while watching as an observer; off keeps a spectator quiet. */
@@ -341,8 +341,8 @@ public final class UtilitySettings {
         read(j,"ctf_carrier_marker",e->ctfCarrierMarker=e.getAsBoolean());
         read(j,"ctf_loose_flag_marker",e->ctfLooseFlagMarker=e.getAsBoolean());
         read(j,"ctw",e->ctw=e.getAsBoolean());
-        read(j,"ctw_carrier_marker",e->ctwCarrierMarker=e.getAsBoolean());
-        read(j,"ctw_loose_wool_marker",e->ctwLooseWoolMarker=e.getAsBoolean());
+        read(j,"ctw_pickup_subtitle",e->ctwPickupSubtitle=e.getAsBoolean());
+        read(j,"ctw_capture_subtitle",e->ctwCaptureSubtitle=e.getAsBoolean());
         read(j,"touchdown_card",e->touchdownCard=e.getAsBoolean());
         if(j.has("touchdown_card_animation"))read(j,"touchdown_card_animation",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
         else read(j,"touchdown_card_entrance",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
@@ -495,8 +495,8 @@ public final class UtilitySettings {
             j.addProperty("ctf_carrier_marker",ctfCarrierMarker);
             j.addProperty("ctf_loose_flag_marker",ctfLooseFlagMarker);
             j.addProperty("ctw",ctw);
-            j.addProperty("ctw_carrier_marker",ctwCarrierMarker);
-            j.addProperty("ctw_loose_wool_marker",ctwLooseWoolMarker);
+            j.addProperty("ctw_pickup_subtitle",ctwPickupSubtitle);
+            j.addProperty("ctw_capture_subtitle",ctwCaptureSubtitle);
             j.addProperty("touchdown_card",touchdownCard);
             j.addProperty("touchdown_card_animation",touchdownCardAnimation);
             j.addProperty("auto_gg",autoGg);
