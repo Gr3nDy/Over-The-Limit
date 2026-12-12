@@ -15,7 +15,8 @@ public final class CtfSettings extends SettingsScreen {
         panel.section("FLAG CARRIER");
         buttonList.add(new NeutralButton(1,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Carrier marker: "+(UtilitySettings.ctfCarrierMarker?"ON":"OFF"),false));
         buttonList.add(new NeutralButton(3,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Loose flag marker: "+(UtilitySettings.ctfLooseFlagMarker?"ON":"OFF"),false));
-        panel.note("A bobbing arrow in the flag's colour over a carrier and over a flag lying on the ground, drawn through walls.");
+        buttonList.add(new NeutralButton(4,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Sky beam: "+(UtilitySettings.ctfBeam?"ON":"OFF"),false));
+        panel.note("A bobbing arrow in the flag's colour over a carrier and over a flag lying on the ground, drawn through walls, plus a beam up to the sky over both that fades as you approach.");
         back(2);
     }
     protected void actionPerformed(GuiButton b){
@@ -23,6 +24,7 @@ public final class CtfSettings extends SettingsScreen {
         if(b.id==2){mc.displayGuiScreen(parent);return;}
         if(b.id==1)UtilitySettings.ctfCarrierMarker=!UtilitySettings.ctfCarrierMarker;
         if(b.id==3)UtilitySettings.ctfLooseFlagMarker=!UtilitySettings.ctfLooseFlagMarker;
+        if(b.id==4)UtilitySettings.ctfBeam=!UtilitySettings.ctfBeam;
         UtilitySettings.save();initGui();
     }
     public void onGuiClosed(){UtilitySettings.save();}

@@ -64,7 +64,8 @@ public final class ReliableChat {
         if(changed)welcomeGate.reset();else welcomeGate.worldChanged();
         contextDirty=false;contextVersion++;pending.clear();recentSend=null;recentCommand=null;
         observedWorld=mc.theWorld;observedConnection=connection;observedHost=host;
-        Session next=sessions.get(host);if(next!=null&&changed)next.selected=ChatRules.ALL;
+        // An existing session keeps its channel across a reconnect; Session already restored the
+        // saved one when it was created, and resetting here silently undid that choice.
     }
     private static void observeWelcome(IChatComponent message){
         observeContext();if(!ServerScope.active()||!welcomeGate.accept(message.getFormattedText()))return;
@@ -201,8 +202,13 @@ public final class ReliableChat {
     static Session session(){UtilitySettings.load();observeContext();return sessions.computeIfAbsent(ServerScope.current(),Session::new);}
     static View currentView(){return session().view();}
     static void openChannel(String key){
-        // With the channel tabs off there is no tab to land on and everything is sent to All.
-        if(!active()||!fullChat()||!UtilitySettings.showTabChat)return;
+        Minecraft mc=MinecraftAccess.get();
+        // With the channel tabs off there is no tab to land on and everything is sent to All;
+        // the key still opens chat (the GuiOpen hook swaps in our screen when chat is active).
+        if(!active()||!fullChat()||!UtilitySettings.showTabChat){
+            if(mc.currentScreen==null)mc.displayGuiScreen(new GuiChat(""));
+            return;
+        }
         Session s=session();
         if(ChatRules.TEAM.equals(key)&&!ChatRules.TEAM.equals(s.selected))s.temporaryReturn=s.selected;
         s.select(key);
@@ -251,6 +257,13 @@ public final class ReliableChat {
             }
             v.append(ChatRules.privateLine(text,r.name,self),id,r.outgoing);
         }else if(!r.key.equals(ChatRules.ALL))s.views.get(r.key).append(text,id,own);
+        else if(own&&recentSend!=null&&recentSend.host.equals(ServerScope.current())&&System.nanoTime()-recentSend.time<8000000000L
+                &&(ChatRules.TEAM.equals(recentSend.key)||ChatRules.PARTY.equals(recentSend.key))){
+            // Our own team/party echo can arrive without the channel prefix, so it classifies as
+            // All and the tab we just spoke in never shows our own line. Give it back to that tab.
+            s.views.get(recentSend.key).append(text,id,true);
+            recentSend=null;
+        }
         else if(ChatWarnings.party(text.getFormattedText())){
             s.views.get(ChatRules.PARTY).append(text,id,true);
             if(recentSend!=null&&ChatRules.PARTY.equals(recentSend.key))recentSend=null;

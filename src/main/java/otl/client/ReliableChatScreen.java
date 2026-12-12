@@ -50,7 +50,12 @@ final class ReliableChatScreen extends GuiChat {
     @Override public void sendChatMessage(String msg,boolean addToChat){
         if(!ReliableChat.active()){super.sendChatMessage(msg,addToChat);return;}
         // A transfer may happen between reading the input and sending it. Never publish a stale PM draft.
-        if(syncView())return;
+        if(syncView()){
+            // The view changed under this send (welcome, transfer): keep the text in the box
+            // instead of silently eating the message the player just pressed enter on.
+            if(inputField!=null&&text().isEmpty())inputField.setText(msg);
+            return;
+        }
         if(msg.length()>ChatRules.inputLimit(ReliableChat.session().selected,msg,ReliableChat.fullChat())){
             ReliableChat.say(new net.minecraft.util.ChatComponentText("OTL: message too long for this channel; shorten it before sending."));return;
         }

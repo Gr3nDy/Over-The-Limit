@@ -185,7 +185,7 @@ final class DtmMonuments {
     }
 
     /** A translucent column to the sky over the blocks, strongest at the base, through walls. */
-    private static void beam(double[] box,double cx,double cy,double cz,int rgb,float alpha){
+    static void beam(double[] box,double cx,double cy,double cz,int rgb,float alpha){
         double x0=box[0]-cx,x1=box[3]-cx,y0=box[1]-cy,y1=box[4]-cy,z0=box[2]-cz,z1=box[5]-cz;
         float r=(rgb>>16&255)/255F,g=(rgb>>8&255)/255F,b=(rgb&255)/255F;
         boolean blend=GL11.glIsEnabled(GL11.GL_BLEND),depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);

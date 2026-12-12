@@ -133,6 +133,8 @@ public final class UtilitySettings {
     public static boolean ctf=false;
     /** A bobbing arrow in the flag's colour above whoever carries a flag, and over a dropped one. */
     public static boolean ctfCarrierMarker=true, ctfLooseFlagMarker=true;
+    /** A beam up to the sky over whoever carries a flag, fading as you get near. */
+    public static boolean ctfBeam=true;
     /** Capture the wool: wool carrier helpers. Off until the player asks for them. */
     public static boolean ctw=false;
     /** A centre-screen subtitle when a wool is picked up or captured, instead of chat text only. */
@@ -363,6 +365,7 @@ public final class UtilitySettings {
         read(j,"ctf",e->ctf=e.getAsBoolean());
         read(j,"ctf_carrier_marker",e->ctfCarrierMarker=e.getAsBoolean());
         read(j,"ctf_loose_flag_marker",e->ctfLooseFlagMarker=e.getAsBoolean());
+        read(j,"ctf_beam",e->ctfBeam=e.getAsBoolean());
         read(j,"ctw",e->ctw=e.getAsBoolean());
         read(j,"ctw_pickup_subtitle",e->ctwPickupSubtitle=e.getAsBoolean());
         read(j,"ctw_capture_subtitle",e->ctwCaptureSubtitle=e.getAsBoolean());
