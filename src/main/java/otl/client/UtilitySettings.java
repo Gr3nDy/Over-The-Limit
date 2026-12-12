@@ -155,6 +155,8 @@ public final class UtilitySettings {
     public static boolean dtm=false;
     /** A bobbing arrow over each monument block, centred on it even when it is 2x2. */
     public static boolean dtmArrow=true;
+    /** A beam up to the sky over the monument blocks, fading out as you get near. */
+    public static boolean dtmBeam=true;
     /** An outline box around each monument block, in the picked colour. */
     public static boolean dtmOutline=true;
     /** Outline and arrow colour as RGB; the picker on the DTM page sets it, module reset restores white. */
@@ -373,6 +375,7 @@ public final class UtilitySettings {
         read(j,"boat_hud_arrow",e->boatHudArrow=e.getAsBoolean());
         read(j,"dtm",e->dtm=e.getAsBoolean());
         read(j,"dtm_arrow",e->dtmArrow=e.getAsBoolean());
+        read(j,"dtm_beam",e->dtmBeam=e.getAsBoolean());
         read(j,"dtm_outline",e->dtmOutline=e.getAsBoolean());
         read(j,"dtm_outline_color",e->dtmOutlineColor=Math.max(0,Math.min(0xFFFFFF,e.getAsInt())));
         read(j,"dtm_outline_pad",e->dtmOutlinePad=Math.max(-50,Math.min(200,e.getAsInt())));
@@ -538,6 +541,7 @@ public final class UtilitySettings {
             j.addProperty("boat_hud_arrow",boatHudArrow);
             j.addProperty("dtm",dtm);
             j.addProperty("dtm_arrow",dtmArrow);
+            j.addProperty("dtm_beam",dtmBeam);
             j.addProperty("dtm_outline",dtmOutline);
             j.addProperty("dtm_outline_color",dtmOutlineColor);
             j.addProperty("dtm_outline_pad",dtmOutlinePad);

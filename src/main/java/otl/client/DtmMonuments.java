@@ -109,7 +109,7 @@ final class DtmMonuments {
     }
 
     @SubscribeEvent public void render(RenderWorldLastEvent event){
-        if(!UtilitySettings.dtm||(!UtilitySettings.dtmArrow&&!UtilitySettings.dtmOutline)||FaceDoll.preview)return;
+        if(!UtilitySettings.dtm||(!UtilitySettings.dtmArrow&&!UtilitySettings.dtmOutline&&!UtilitySettings.dtmBeam)||FaceDoll.preview)return;
         MapInfo map=Regions.currentMap();
         // Having parsed monument boxes is the gate: gamemode labels vary (dtm, dtc, dtcm, none).
         if(map==null||map.monuments.isEmpty())return;
@@ -127,12 +127,13 @@ final class DtmMonuments {
             if(cells.isEmpty())continue;
             double[] bounds=blockBounds(cells);
             if(UtilitySettings.dtmOutline)outline(expanded(bounds,UtilitySettings.dtmOutlinePad),cx,cy,cz,rgb);
-            if(UtilitySettings.dtmArrow){
-                double[] c=center(bounds);
-                double dx=mc.thePlayer.posX-c[0],dy=mc.thePlayer.posY-c[1],dz=mc.thePlayer.posZ-c[2];
-                float alpha=arrowAlpha(Math.sqrt(dx*dx+dy*dy+dz*dz));
+            double[] c=center(bounds);
+            double dx=mc.thePlayer.posX-c[0],dy=mc.thePlayer.posY-c[1],dz=mc.thePlayer.posZ-c[2];
+            float alpha=0.9F;
+            if(UtilitySettings.dtmArrow||UtilitySettings.dtmBeam)alpha=arrowAlpha(Math.sqrt(dx*dx+dy*dy+dz*dz));
+            if(UtilitySettings.dtmBeam)beam(beamBox(bounds),cx,cy,cz,rgb,alpha);
+            if(UtilitySettings.dtmArrow)
                 CtfFlags.arrow(mc,c[0]-cx,bounds[4]+0.55-cy,c[2]-cz,rgb,(mc.thePlayer.ticksExisted+partial)*0.2F,alpha);
-            }
         }
     }
 
@@ -174,6 +175,55 @@ final class DtmMonuments {
             GL11.glLineWidth(width);
             GlStateManager.color(1F,1F,1F,1F);
         }
+    }
+
+    /** The beam column over a monument: at most a metre square, from the blocks up 48. */
+    static double[] beamBox(double[] bounds){
+        double cx=(bounds[0]+bounds[3])/2D,cz=(bounds[2]+bounds[5])/2D;
+        double hx=Math.min(0.5,(bounds[3]-bounds[0])/2D),hz=Math.min(0.5,(bounds[5]-bounds[2])/2D);
+        return new double[]{cx-hx,bounds[1],cz-hz,cx+hx,bounds[1]+48,cz+hz};
+    }
+
+    /** A translucent column to the sky over the blocks, strongest at the base, through walls. */
+    private static void beam(double[] box,double cx,double cy,double cz,int rgb,float alpha){
+        double x0=box[0]-cx,x1=box[3]-cx,y0=box[1]-cy,y1=box[4]-cy,z0=box[2]-cz,z1=box[5]-cz;
+        float r=(rgb>>16&255)/255F,g=(rgb>>8&255)/255F,b=(rgb&255)/255F;
+        boolean blend=GL11.glIsEnabled(GL11.GL_BLEND),depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE),texture=GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
+        boolean lighting=GL11.glIsEnabled(GL11.GL_LIGHTING),alphaTest=GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
+        boolean mask=GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        int src=GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB),dst=GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
+        int srcA=GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA),dstA=GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
+        GlStateManager.pushMatrix();
+        try{
+            GlStateManager.disableTexture2D();GlStateManager.disableLighting();GlStateManager.disableCull();
+            GlStateManager.disableAlpha();GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(770,771,1,0);
+            GlStateManager.disableDepth();GlStateManager.depthMask(false);
+            GL11.glBegin(GL11.GL_QUADS);
+            quad(r,g,b,alpha,x0,y0,z0,x1,y0,z0,x1,y1,z0,x0,y1,z0);
+            quad(r,g,b,alpha,x1,y0,z1,x0,y0,z1,x0,y1,z1,x1,y1,z1);
+            quad(r,g,b,alpha,x1,y0,z0,x1,y0,z1,x1,y1,z1,x1,y1,z0);
+            quad(r,g,b,alpha,x0,y0,z1,x0,y0,z0,x0,y1,z0,x0,y1,z1);
+            GL11.glEnd();
+        }finally{
+            GlStateManager.popMatrix();GlStateManager.depthMask(mask);
+            if(texture)GlStateManager.enableTexture2D();else GlStateManager.disableTexture2D();
+            if(lighting)GlStateManager.enableLighting();else GlStateManager.disableLighting();
+            if(cull)GlStateManager.enableCull();else GlStateManager.disableCull();
+            if(alphaTest)GlStateManager.enableAlpha();else GlStateManager.disableAlpha();
+            if(blend)GlStateManager.enableBlend();else GlStateManager.disableBlend();
+            if(depth)GlStateManager.enableDepth();else GlStateManager.disableDepth();
+            GlStateManager.tryBlendFuncSeparate(src,dst,srcA,dstA);
+            GlStateManager.color(1F,1F,1F,1F);
+        }
+    }
+
+    private static void quad(float r,float g,float b,float alpha,
+        double ax,double ay,double az,double bx,double by,double bz,
+        double cx2,double cy2,double cz2,double dx,double dy,double dz){
+        GlStateManager.color(r,g,b,alpha*0.85F);GL11.glVertex3d(ax,ay,az);GL11.glVertex3d(bx,by,bz);
+        GlStateManager.color(r,g,b,alpha*0.15F);GL11.glVertex3d(cx2,cy2,cz2);GL11.glVertex3d(dx,dy,dz);
     }
 
     private static void edge(double ax,double ay,double az,double bx,double by,double bz){

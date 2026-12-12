@@ -43,6 +43,14 @@ public class DtmMonumentsTest {
         assertTrue(MapInfo.read("arcade/salvo",true,null,id->null).monumentMaterials.toString().contains("stained clay"));
     }
 
+    /** The beam is a narrow column on the blocks' centre, whatever the monument's footprint. */
+    @Test public void theBeamCentresOnTheBlocks(){
+        assertArrayEquals(new double[]{10,20,30,11,68,31},
+            DtmMonuments.beamBox(new double[]{10,20,30,11,21,31}),1E-9);
+        assertArrayEquals(new double[]{9.5,10,19.5,10.5,58,20.5},
+            DtmMonuments.beamBox(new double[]{8,10,18,12,13,22}),1E-9);
+    }
+
     /** acear_ii wraps its monument cuboid in a region inside a destroyable. */
     @Test public void bundledDtmMonumentsAreParsed(){        MapInfo map=MapInfo.read("dtm/acear_ii",true,null,id->null);
         assertFalse(map.monuments.isEmpty());

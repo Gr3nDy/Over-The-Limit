@@ -61,10 +61,10 @@ public final class RgbPicker extends SettingsScreen {
     }
     protected void drawOverlay(int mx,int my,float partial){
         // The big square: white at the top-left, the pure hue top-right, black along the bottom.
-        boolean blend=GL11.glIsEnabled(GL11.GL_BLEND),depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean blend=GL11.glIsEnabled(GL11.GL_BLEND),depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST),cull=GL11.glIsEnabled(GL11.GL_CULL_FACE);
         GlStateManager.pushMatrix();
         try{
-            GlStateManager.disableTexture2D();GlStateManager.disableLighting();GlStateManager.disableDepth();
+            GlStateManager.disableTexture2D();GlStateManager.disableLighting();GlStateManager.disableDepth();GlStateManager.disableCull();
             GlStateManager.enableBlend();GlStateManager.tryBlendFuncSeparate(770,771,1,0);
             WorldRenderer world=Tessellator.getInstance().getWorldRenderer();
             world.begin(GL11.GL_QUADS,DefaultVertexFormats.POSITION_COLOR);
@@ -82,6 +82,7 @@ public final class RgbPicker extends SettingsScreen {
             GlStateManager.popMatrix();
             if(blend)GlStateManager.enableBlend();else GlStateManager.disableBlend();
             if(depth)GlStateManager.enableDepth();else GlStateManager.disableDepth();
+            if(cull)GlStateManager.enableCull();else GlStateManager.disableCull();
             GlStateManager.color(1F,1F,1F,1F);
         }
         // Opaque outline so the square reads against any backdrop.
