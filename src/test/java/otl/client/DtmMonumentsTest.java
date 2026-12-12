@@ -35,6 +35,17 @@ public class DtmMonumentsTest {
         assertFalse(map.monuments.isEmpty());
     }
 
+    /** Diramu Valley sizes its monument cuboids with size= instead of max=, and references them by region id. */
+    @Test public void sizeFormCuboidsAreParsed(){
+        MapInfo map=MapInfo.read("dtm/diramu_valley_dtm",true,null,id->null);
+        boolean red=false,blue=false;
+        for(double[] box:map.monuments){
+            if(box[0]==-92&&box[1]==23&&box[2]==231&&box[3]==-91&&box[4]==25&&box[5]==232)red=true;
+            if(box[0]==-92&&box[1]==23&&box[2]==173&&box[3]==-91&&box[4]==25&&box[5]==174)blue=true;
+        }
+        assertTrue("expected both Diramu monuments, got "+boxes(map.monuments),red&&blue);
+    }
+
     private static String boxes(List<double[]> all){
         StringBuilder out=new StringBuilder();
         for(double[] box:all)out.append(java.util.Arrays.toString(box)).append(' ');

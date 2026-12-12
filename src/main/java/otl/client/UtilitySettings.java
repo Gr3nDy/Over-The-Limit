@@ -155,8 +155,8 @@ public final class UtilitySettings {
     public static boolean dtmArrow=true;
     /** An outline box around each monument block, in the picked colour. */
     public static boolean dtmOutline=true;
-    /** Outline and arrow colour as RGB; the picker on the DTM page sets it. */
-    public static int dtmOutlineColor=0xFF4040;
+    /** Outline and arrow colour as RGB; the picker on the DTM page sets it, module reset restores white. */
+    public static int dtmOutlineColor=0xFFFFFF;
     /** Auto GG: say "gg" once when the match ends. Off by default: it speaks for the player. */
     public static boolean autoGg=true;
     /** Auto GG while watching as an observer; off keeps a spectator quiet. */

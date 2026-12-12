@@ -24,7 +24,7 @@ public final class BowOptimizerSettings extends SettingsScreen {
             panel.section("ARROW TRAIL COLORS");
             trailField(0,"Your arrows",UtilitySettings.bowOwnTrailColor);
             trailField(1,"Other players' arrows",UtilitySettings.bowOtherTrailColor);
-            panel.note("Pick a colour with the sliders. Nametag colour follows each shooter's name.");
+            panel.note("Pick a colour in the picker. Nametag colour follows each shooter's name.");
             buttonList.add(new NeutralButton(8,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Bow Hit Sound: "+(UtilitySettings.bowHitSound?"ON":"OFF"),false));
             buttonList.add(new NeutralButton(14,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Bow-Kill Sound: "+(UtilitySettings.bowKillSound?"ON":"OFF"),false));
             buttonList.add(new NeutralButton(9,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Hit Marker: "+(UtilitySettings.bowHitMarker?"ON":"OFF"),false));

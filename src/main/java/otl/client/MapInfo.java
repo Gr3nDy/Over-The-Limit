@@ -299,11 +299,19 @@ final class MapInfo {
             switch(tag){
                 case "cuboid":{
                     double[] a=p3(meta.expand(e.getAttribute("min"))),b=p3(meta.expand(e.getAttribute("max")));
+                    if(a!=null&&b==null){ // size form: exclusive max is min plus the size
+                        double[] s=p3(meta.expand(e.getAttribute("size")));
+                        if(s!=null)return new double[]{a[0],a[1],a[2],a[0]+s[0],a[1]+s[1],a[2]+s[2]};
+                    }
                     if(a==null||b==null)return null;
                     return new double[]{Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.min(a[2],b[2]),Math.max(a[0],b[0])+1,Math.max(a[1],b[1])+1,Math.max(a[2],b[2])+1};
                 }
                 case "rectangle":{
                     double[] a=p2(meta.expand(e.getAttribute("min"))),b=p2(meta.expand(e.getAttribute("max")));
+                    if(a!=null&&b==null){
+                        double[] s=p2(meta.expand(e.getAttribute("size")));
+                        if(s!=null)return new double[]{a[0],0,a[1],a[0]+s[0],top,a[1]+s[1]};
+                    }
                     if(a==null||b==null)return null;
                     return new double[]{Math.min(a[0],b[0]),0,Math.min(a[1],b[1]),Math.max(a[0],b[0])+1,top,Math.max(a[1],b[1])+1};
                 }
