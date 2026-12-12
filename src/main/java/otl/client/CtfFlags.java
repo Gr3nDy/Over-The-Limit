@@ -15,10 +15,10 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
 /**
- * Capture the flag: PGM hands a carried flag to the player as a banner in their hand, and a flag
- * that was dropped lies on the ground as a banner item, so both states are visible client-side.
- * A bobbing arrow in the flag's own colour marks them and draws through walls, which is the whole
- * point of an indicator.
+ * Capture the flag: PGM wears a carried flag as the helmet (some maps hand it over in the hand),
+ * and a flag that was dropped lies on the ground as a banner item, so both states are visible
+ * client-side. A bobbing arrow in the flag's own colour marks them and draws through walls, which
+ * is the whole point of an indicator.
  */
 final class CtfFlags {
     static final CtfFlags INSTANCE=new CtfFlags();
@@ -47,13 +47,15 @@ final class CtfFlags {
         double cz=lerp(camera.lastTickPosZ,camera.posZ,partial);
         if(carriers)for(EntityPlayer player:mc.theWorld.playerEntities){
             if(player==mc.thePlayer)continue;
+            // PGM wears the carried flag as the helmet; some maps hand it over in the hand instead.
             ItemStack held=player.getHeldItem();
-            if(!flagItem(held))continue;
+            ItemStack flag=flagItem(held)?held:player.getEquipmentInSlot(4);
+            if(!flagItem(flag))continue;
             arrow(mc,
                 lerp(player.lastTickPosX,player.posX,partial)-cx,
                 lerp(player.lastTickPosY,player.posY,partial)-cy+player.height+0.55,
                 lerp(player.lastTickPosZ,player.posZ,partial)-cz,
-                bannerColor(held.getMetadata()),(player.ticksExisted+partial)*0.2F);
+                bannerColor(flag.getMetadata()),(player.ticksExisted+partial)*0.2F);
         }
         // A dropped flag lies on the ground as a banner item. On a Touchdown map every dropped
         // banner is the Football or a post flag, which belongs to that module instead.
