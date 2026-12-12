@@ -1,7 +1,6 @@
 package otl.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.client.event.ClientChatEvent;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -37,6 +36,8 @@ final class AutoGg {
     long settle=SETTLE;
     /** The last channel command left the server in a non-global channel a plain "gg" would land in. */
     private boolean nonGlobalChannel;
+    /** Sent-chat lines already inspected for channel commands. */
+    private int seenSent;
     private Object world;
     private AutoGg(){}
 
@@ -85,7 +86,9 @@ final class AutoGg {
     }
 
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent event){
-        if(event.phase!=TickEvent.Phase.END||sendAt==0||System.nanoTime()<sendAt)return;
+        if(event.phase!=TickEvent.Phase.END)return;
+        pollSent();
+        if(sendAt==0||System.nanoTime()<sendAt)return;
         sendAt=0;
         Minecraft mc=MinecraftAccess.get();
         // Read at the moment of sending, so turning either option off during the wait cancels it.
@@ -94,9 +97,21 @@ final class AutoGg {
         sentCount++;
     }
 
-    /** Outgoing chat is where the server channel changes: Remember the last one for the gg. */
-    @SubscribeEvent public void outgoing(ClientChatEvent event){
-        String text=event.message==null?"":event.message.trim().toLowerCase(Locale.ROOT);
+    /**
+     * 1.8.9 has no outgoing-chat event, so channel commands are watched two ways: the sent-history
+     * the client itself keeps, and Reliable Chat's routed text (tab sends never reach the history
+     * as commands). Both end up in noteCommand.
+     */
+    private void pollSent(){
+        Minecraft mc=MinecraftAccess.get();
+        if(mc.ingameGUI==null)return;
+        java.util.List<String> sent=mc.ingameGUI.getChatGUI().getSentMessages();
+        if(seenSent>sent.size())seenSent=0;
+        while(seenSent<sent.size())noteCommand(sent.get(seenSent++));
+    }
+
+    void noteCommand(String command){
+        String text=command==null?"":command.trim().toLowerCase(Locale.ROOT);
         if(text.startsWith("/g ")||text.equals("/g")||text.startsWith("/global"))nonGlobalChannel=false;
         else if(switchesAway(text))nonGlobalChannel=true;
     }

@@ -292,6 +292,8 @@ public final class ReliableChat {
         // used to move the visible tab as well, so the next message went somewhere the user had
         // not chosen while the strip still said All.
         noteSend(!text.startsWith("/")?s.selected:null);
+        // The routed form is what the server sees, so a tab send counts as its channel command.
+        AutoGg.INSTANCE.noteCommand(result);
         Matcher m=SEND_PM.matcher(result);
         if(m.matches()){
             String key="pm:"+m.group(1).toLowerCase(Locale.ROOT);int id=localId--;
