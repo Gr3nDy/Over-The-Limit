@@ -1,6 +1,7 @@
 package otl.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraftforge.client.event.ClientChatEvent;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -34,6 +35,8 @@ final class AutoGg {
     int sentCount;
     /** How long after a map starts a result line is treated as a leftover; the smoke test lowers it. */
     long settle=SETTLE;
+    /** The last channel command left the server in a non-global channel a plain "gg" would land in. */
+    private boolean nonGlobalChannel;
     private Object world;
     private AutoGg(){}
 
@@ -86,14 +89,24 @@ final class AutoGg {
         sendAt=0;
         Minecraft mc=MinecraftAccess.get();
         // Read at the moment of sending, so turning either option off during the wait cancels it.
-        if(!allowed(mc))return;
-        mc.thePlayer.sendChatMessage(ggMessage());
+        if(!allowed(mc)||nonGlobalChannel)return;
+        mc.thePlayer.sendChatMessage("gg");
         sentCount++;
     }
 
-    /** The gg always goes to global chat: a plain "gg" inherits the server channel /msg, /r or /t last set. */
-    static String ggMessage(){
-        return ChatRules.channel(ChatRules.ALL)+" gg";
+    /** Outgoing chat is where the server channel changes: Remember the last one for the gg. */
+    @SubscribeEvent public void outgoing(ClientChatEvent event){
+        String text=event.message==null?"":event.message.trim().toLowerCase(Locale.ROOT);
+        if(text.startsWith("/g ")||text.equals("/g")||text.startsWith("/global"))nonGlobalChannel=false;
+        else if(switchesAway(text))nonGlobalChannel=true;
+    }
+
+    /** Commands that leave PGM in a private, team or party channel instead of global. */
+    static boolean switchesAway(String text){
+        return text!=null&&(text.startsWith("/msg ")||text.startsWith("/message ")||text.startsWith("/tell ")
+            ||text.startsWith("/w ")||text.startsWith("/r ")||text.equals("/r")
+            ||text.startsWith("/t ")||text.equals("/t")||text.startsWith("/team ")||text.equals("/team")
+            ||text.startsWith("/party"));
     }
 
     /** /map replies say "Playing X by Y" too, but they are not the start of a match. */

@@ -5,10 +5,17 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class AutoGgTest {
-    /** The gg is sent as an explicit global command, never as plain text into the last channel. */
-    @Test public void ggAlwaysGoesToGlobalChat(){
-        assertEquals("/g gg",AutoGg.ggMessage());
-        assertEquals(ChatRules.channel(ChatRules.ALL)+" gg",AutoGg.ggMessage());
+    /** Channel commands after which a plain gg would land somewhere other than global chat. */
+    @Test public void channelCommandsAreTracked(){
+        assertTrue(AutoGg.switchesAway("/msg alex hi"));
+        assertTrue(AutoGg.switchesAway("/r hi"));
+        assertTrue(AutoGg.switchesAway("/t defend"));
+        assertTrue(AutoGg.switchesAway("/party chat hi"));
+        assertFalse(AutoGg.switchesAway("/g hi"));
+        assertFalse(AutoGg.switchesAway("gg"));
+        assertFalse(AutoGg.switchesAway("/toggle chat"));
+        assertFalse(AutoGg.switchesAway("/warp spawn"));
+        assertFalse(AutoGg.switchesAway(null));
     }
 
     /**
