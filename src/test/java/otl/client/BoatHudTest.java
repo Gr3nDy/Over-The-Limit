@@ -28,4 +28,30 @@ public class BoatHudTest {
         assertEquals(1F,BoatHud.opacity(0F,250),1E-6);
         assertEquals(0F,BoatHud.opacity(0F,-5),1E-6);
     }
+
+    /** With no gate on the icon always shows; a gate on needs its own condition met. */
+    @Test public void theHoldingAndRidingGates(){
+        assertTrue(BoatHud.shown(false,false,false,false));
+        assertFalse(BoatHud.shown(false,false,true,false));
+        assertTrue(BoatHud.shown(true,false,true,false));
+        assertFalse(BoatHud.shown(false,false,false,true));
+        assertTrue(BoatHud.shown(false,true,false,true));
+        assertTrue(BoatHud.shown(true,false,true,true));
+        assertTrue(BoatHud.shown(false,true,true,true));
+        assertFalse(BoatHud.shown(false,false,true,true));
+    }
+
+    /** Northwest relative to the facing: ahead is 0, west-facing puts it 45 degrees right. */
+    @Test public void theArrowPointsAtNorthwestFromAnyFacing(){
+        assertEquals(0F,BoatHud.arrowAngle(135F),1E-6);
+        assertEquals(45F,BoatHud.arrowAngle(90F),1E-6);
+        assertEquals(-45F,BoatHud.arrowAngle(180F),1E-6);
+        assertEquals(135F,BoatHud.arrowAngle(0F),1E-6);
+        assertEquals(-135F,BoatHud.arrowAngle(270F),1E-6);
+    }
+
+    @Test public void theHudEditorAcceptsTheBoatHudPosition(){
+        assertTrue(HudLayout.valid(HudLayout.BOAT));
+        assertTrue(HudLayout.valid("boat_hud"));
+    }
 }

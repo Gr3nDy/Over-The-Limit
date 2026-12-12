@@ -143,6 +143,12 @@ public final class UtilitySettings {
     public static boolean boatHud=false;
     /** Boat icon opacity in percent while not facing northwest; 100 shows no difference at all. */
     public static int boatHudOpacity=25;
+    /** Show the boat icon only while a boat is in hand; off shows it all the time. */
+    public static boolean boatHudHoldingOnly=false;
+    /** Show the boat icon only while riding a boat; off shows it all the time. */
+    public static boolean boatHudRidingOnly=false;
+    /** An arrow on the icon always pointing northwest; hidden while already facing that way. */
+    public static boolean boatHudArrow=true;
     /** Auto GG: say "gg" once when the match ends. Off by default: it speaks for the player. */
     public static boolean autoGg=true;
     /** Auto GG while watching as an observer; off keeps a spectator quiet. */
@@ -349,6 +355,9 @@ public final class UtilitySettings {
         read(j,"ctw_hide_chat",e->ctwHideChat=e.getAsBoolean());
         read(j,"boat_hud",e->boatHud=e.getAsBoolean());
         read(j,"boat_hud_opacity",e->boatHudOpacity=Math.max(0,Math.min(100,e.getAsInt())));
+        read(j,"boat_hud_holding_only",e->boatHudHoldingOnly=e.getAsBoolean());
+        read(j,"boat_hud_riding_only",e->boatHudRidingOnly=e.getAsBoolean());
+        read(j,"boat_hud_arrow",e->boatHudArrow=e.getAsBoolean());
         read(j,"touchdown_card",e->touchdownCard=e.getAsBoolean());
         if(j.has("touchdown_card_animation"))read(j,"touchdown_card_animation",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
         else read(j,"touchdown_card_entrance",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
@@ -505,6 +514,9 @@ public final class UtilitySettings {
             j.addProperty("ctw_hide_chat",ctwHideChat);
             j.addProperty("boat_hud",boatHud);
             j.addProperty("boat_hud_opacity",boatHudOpacity);
+            j.addProperty("boat_hud_holding_only",boatHudHoldingOnly);
+            j.addProperty("boat_hud_riding_only",boatHudRidingOnly);
+            j.addProperty("boat_hud_arrow",boatHudArrow);
             j.addProperty("touchdown_card",touchdownCard);
             j.addProperty("touchdown_card_animation",touchdownCardAnimation);
             j.addProperty("auto_gg",autoGg);

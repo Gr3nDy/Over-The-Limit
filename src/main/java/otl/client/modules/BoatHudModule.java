@@ -10,6 +10,6 @@ public final class BoatHudModule extends OtlModule {
     public BoatHudModule(){super("boat_hud","Boat HUD","HUD",18);}
     public boolean enabled(){return UtilitySettings.boatHud;}
     public void setEnabled(boolean on){UtilitySettings.boatHud=on;}
-    public void reset(){UtilitySettings.restore("boat_hud","boat_hud_opacity");}
+    public void reset(){UtilitySettings.restore("boat_hud","boat_hud_opacity","boat_hud_holding_only","boat_hud_riding_only","boat_hud_arrow");}
     public GuiScreen settings(GuiScreen back){return new BoatHudSettings(back);}
 }
