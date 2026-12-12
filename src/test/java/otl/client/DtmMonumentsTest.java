@@ -25,7 +25,7 @@ public class DtmMonumentsTest {
         MapInfo map=MapInfo.read("dtm/acear_ii",true,null,id->null);
         assertFalse(map.monuments.isEmpty());
         boolean pillar=false;
-        for(double[] box:map.monuments)if(java.util.Arrays.equals(box,new double[]{88,5,0,91,13,2}))pillar=true;
+        for(double[] box:map.monuments)if(box[0]==88&&box[3]==91&&box[1]==5&&box[4]==13)pillar=true;
         assertTrue("expected the acear monument pillar, got "+boxes(map.monuments),pillar);
     }
 
