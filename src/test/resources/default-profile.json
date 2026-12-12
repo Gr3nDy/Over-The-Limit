@@ -155,6 +155,7 @@
   "ctw": false,
   "ctw_pickup_subtitle": true,
   "ctw_capture_subtitle": true,
+  "ctw_hide_chat": true,
   "auto_gg": true,
   "auto_gg_observer": true,
   "auto_gg_delay": 3600,

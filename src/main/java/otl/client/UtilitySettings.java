@@ -139,6 +139,8 @@ public final class UtilitySettings {
     public static boolean ctw=false;
     /** A centre-screen subtitle when a wool is picked up or captured, instead of chat text only. */
     public static boolean ctwPickupSubtitle=true, ctwCaptureSubtitle=true;
+    /** When a subtitle replaces a pickup/capture line, it is not also printed in chat. */
+    public static boolean ctwHideChat=true;
     /** Auto GG: say "gg" once when the match ends. Off by default: it speaks for the player. */
     public static boolean autoGg=true;
     /** Auto GG while watching as an observer; off keeps a spectator quiet. */
@@ -343,6 +345,7 @@ public final class UtilitySettings {
         read(j,"ctw",e->ctw=e.getAsBoolean());
         read(j,"ctw_pickup_subtitle",e->ctwPickupSubtitle=e.getAsBoolean());
         read(j,"ctw_capture_subtitle",e->ctwCaptureSubtitle=e.getAsBoolean());
+        read(j,"ctw_hide_chat",e->ctwHideChat=e.getAsBoolean());
         read(j,"touchdown_card",e->touchdownCard=e.getAsBoolean());
         if(j.has("touchdown_card_animation"))read(j,"touchdown_card_animation",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
         else read(j,"touchdown_card_entrance",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
@@ -497,6 +500,7 @@ public final class UtilitySettings {
             j.addProperty("ctw",ctw);
             j.addProperty("ctw_pickup_subtitle",ctwPickupSubtitle);
             j.addProperty("ctw_capture_subtitle",ctwCaptureSubtitle);
+            j.addProperty("ctw_hide_chat",ctwHideChat);
             j.addProperty("touchdown_card",touchdownCard);
             j.addProperty("touchdown_card_animation",touchdownCardAnimation);
             j.addProperty("auto_gg",autoGg);

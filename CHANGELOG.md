@@ -3,7 +3,7 @@
 ## v0.10.25
 
 - New **CTF** module, a home for capture-the-flag helpers. First features: a **carrier marker** — a small arrow bobbing over the head of whoever is carrying a flag — and a **loose flag marker** over a flag dropped on the ground, so a returner can find it. Both use the flag's own colour and draw through walls. OFF by default.
-- New **CTW** module, the capture-the-wool counterpart: PGM's picked-up and captured wool broadcasts are redrawn as centre-screen subtitles in the wool's own colour, instead of being buried in chat. OFF by default.
+- New **CTW** module, the capture-the-wool counterpart: PGM's picked-up and captured wool broadcasts are redrawn as centre-screen subtitles in the wool's own colour, instead of being buried in chat, with an option to hide those chat lines entirely. OFF by default.
 
 ## v0.10.24
 

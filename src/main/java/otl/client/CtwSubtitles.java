@@ -13,7 +13,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 /**
  * Capture the wool: PGM broadcasts every pickup and capture in chat, where a busy fight buries
  * them. The same lines are redrawn as a centre-screen subtitle instead, tinted with the wool's
- * colour, so a steal or a capture is impossible to miss. The chat line itself is left alone.
+ * colour, so a steal or a capture is impossible to miss.
  */
 final class CtwSubtitles {
     static final CtwSubtitles INSTANCE=new CtwSubtitles();
@@ -76,6 +76,8 @@ final class CtwSubtitles {
         if(kind==2&&!UtilitySettings.ctwCaptureSubtitle)return;
         if(kind==0)return;
         text=plain;tint=woolTint(plain);shownAt=System.nanoTime();
+        // The subtitle carries the line now; cancelling keeps it out of chat and the Reliable Chat tabs.
+        if(UtilitySettings.ctwHideChat)event.setCanceled(true);
     }
 
     @SubscribeEvent public void overlay(RenderGameOverlayEvent.Post event){
