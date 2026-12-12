@@ -2,7 +2,7 @@
 
 ## v0.10.25
 
-- New **CTF** module, a home for capture-the-flag helpers. First feature: a **carrier marker** — a small arrow bobbing over the head of whoever is carrying a flag, tinted with that flag's own colour and drawn through walls, so you can see the carrier across the map. OFF by default.
+- New **CTF** module, a home for capture-the-flag helpers. First features: a **carrier marker** — a small arrow bobbing over the head of whoever is carrying a flag — and a **loose flag marker** over a flag dropped on the ground, so a returner can find it. Both use the flag's own colour and draw through walls. OFF by default.
 
 ## v0.10.24
 

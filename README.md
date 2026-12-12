@@ -23,7 +23,7 @@
 | **Kill Confirm** | Shows queued kill tags, streaks and immediate EXP feedback. |
 | **Bow Optimizer** | Separately toggleable optimization, movable live accuracy HUD, optional hit sound and crosshair hit marker. |
 | **Touchdown** | Draws the thrown Football and map flags as a 3D football, with a short player card for each touchdown. |
-| **CTF** | Capture the flag helpers; starts with a bobbing arrow in the flag's colour over whoever carries one, drawn through walls. |
+| **CTF** | Capture the flag helpers; starts with a bobbing arrow in the flag's colour over whoever carries one and over a flag dropped on the ground, both drawn through walls. |
 | **Region Borders** | Wireframes of the current map's regions, plus the region name you are standing in; OFF by default. |
 | **Minimap** | Per-map terrain meshes downloaded on demand in a square, player-centered isometric viewport; OFF by default. |
 | **Auto GG** | Says `gg` once per match, at the end only. |

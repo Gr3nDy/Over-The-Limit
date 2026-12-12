@@ -14,13 +14,15 @@ public final class CtfSettings extends SettingsScreen {
         resetButton("ctf");
         panel.section("FLAG CARRIER");
         buttonList.add(new NeutralButton(1,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Carrier marker: "+(UtilitySettings.ctfCarrierMarker?"ON":"OFF"),false));
-        panel.note("A bobbing arrow in the flag's colour over whoever is carrying one, drawn through walls.");
+        buttonList.add(new NeutralButton(3,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Loose flag marker: "+(UtilitySettings.ctfLooseFlagMarker?"ON":"OFF"),false));
+        panel.note("A bobbing arrow in the flag's colour over a carrier and over a flag lying on the ground, drawn through walls.");
         back(2);
     }
     protected void actionPerformed(GuiButton b){
         if(b.id==90){((ModuleReset)b).reset();initGui();return;}
         if(b.id==2){mc.displayGuiScreen(parent);return;}
         if(b.id==1)UtilitySettings.ctfCarrierMarker=!UtilitySettings.ctfCarrierMarker;
+        if(b.id==3)UtilitySettings.ctfLooseFlagMarker=!UtilitySettings.ctfLooseFlagMarker;
         UtilitySettings.save();initGui();
     }
     public void onGuiClosed(){UtilitySettings.save();}

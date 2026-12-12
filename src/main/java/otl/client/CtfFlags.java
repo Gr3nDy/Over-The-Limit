@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
@@ -14,9 +15,10 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
 /**
- * Capture the flag: PGM hands the carried flag to the player as a banner in their hand, so the
- * holder is whoever is holding one. A bobbing arrow in the flag's own colour sits over them and
- * draws through walls, which is the whole point of an indicator.
+ * Capture the flag: PGM hands a carried flag to the player as a banner in their hand, and a flag
+ * that was dropped lies on the ground as a banner item, so both states are visible client-side.
+ * A bobbing arrow in the flag's own colour marks them and draws through walls, which is the whole
+ * point of an indicator.
  */
 final class CtfFlags {
     static final CtfFlags INSTANCE=new CtfFlags();
@@ -33,7 +35,9 @@ final class CtfFlags {
     }
 
     @SubscribeEvent public void render(RenderWorldLastEvent event){
-        if(!UtilitySettings.ctf||!UtilitySettings.ctfCarrierMarker||FaceDoll.preview)return;
+        if(!UtilitySettings.ctf||FaceDoll.preview)return;
+        boolean carriers=UtilitySettings.ctfCarrierMarker,loose=UtilitySettings.ctfLooseFlagMarker;
+        if(!carriers&&!loose)return;
         Minecraft mc=MinecraftAccess.get();
         if(mc.theWorld==null||mc.getRenderViewEntity()==null)return;
         float partial=event.partialTicks;
@@ -41,15 +45,28 @@ final class CtfFlags {
         double cx=lerp(camera.lastTickPosX,camera.posX,partial);
         double cy=lerp(camera.lastTickPosY,camera.posY,partial);
         double cz=lerp(camera.lastTickPosZ,camera.posZ,partial);
-        for(EntityPlayer player:mc.theWorld.playerEntities){
+        if(carriers)for(EntityPlayer player:mc.theWorld.playerEntities){
             if(player==mc.thePlayer)continue;
             ItemStack held=player.getHeldItem();
             if(!flagItem(held))continue;
-            draw(mc,player,
+            arrow(mc,
                 lerp(player.lastTickPosX,player.posX,partial)-cx,
-                lerp(player.lastTickPosY,player.posY,partial)-cy,
+                lerp(player.lastTickPosY,player.posY,partial)-cy+player.height+0.55,
                 lerp(player.lastTickPosZ,player.posZ,partial)-cz,
-                bannerColor(held.getMetadata()),partial);
+                bannerColor(held.getMetadata()),(player.ticksExisted+partial)*0.2F);
+        }
+        // A dropped flag lies on the ground as a banner item. On a Touchdown map every dropped
+        // banner is the Football or a post flag, which belongs to that module instead.
+        if(loose&&!Touchdown.active())for(Object o:mc.theWorld.loadedEntityList){
+            if(!(o instanceof EntityItem))continue;
+            ItemStack stack=((EntityItem)o).getEntityItem();
+            if(!flagItem(stack))continue;
+            Entity item=(EntityItem)o;
+            arrow(mc,
+                lerp(item.lastTickPosX,item.posX,partial)-cx,
+                lerp(item.lastTickPosY,item.posY,partial)-cy+0.9,
+                lerp(item.lastTickPosZ,item.posZ,partial)-cz,
+                bannerColor(stack.getMetadata()),(item.ticksExisted+partial)*0.2F);
         }
     }
 
@@ -57,10 +74,11 @@ final class CtfFlags {
         return last+(now-last)*partial;
     }
 
-    private static void draw(Minecraft mc,EntityPlayer player,double x,double y,double z,int rgb,float partial){
+    /** One downward arrow at x/y/z; the phase comes from the entity's age so every arrow bobs on its own. */
+    private static void arrow(Minecraft mc,double x,double y,double z,int rgb,float phase){
         RenderManager view=mc.getRenderManager();
         // Two hops per second: enough to catch the eye without becoming noise.
-        float bob=(float)Math.sin((player.ticksExisted+partial)*0.2F)*0.12F;
+        float bob=(float)Math.sin(phase)*0.12F;
         boolean blend=GL11.glIsEnabled(GL11.GL_BLEND),depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE),texture=GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
         boolean lighting=GL11.glIsEnabled(GL11.GL_LIGHTING),alpha=GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
@@ -69,7 +87,7 @@ final class CtfFlags {
         int srcA=GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA),dstA=GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
         GlStateManager.pushMatrix();
         try{
-            GlStateManager.translate(x,y+player.height+0.55+bob,z);
+            GlStateManager.translate(x,y+bob,z);
             GlStateManager.rotate(-view.playerViewY,0,1,0);
             GlStateManager.rotate(view.playerViewX*(mc.gameSettings.thirdPersonView==2?-1:1),1,0,0);
             GlStateManager.disableTexture2D();GlStateManager.disableLighting();GlStateManager.disableCull();

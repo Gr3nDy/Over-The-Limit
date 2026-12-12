@@ -10,6 +10,6 @@ public final class CtfModule extends OtlModule {
     public CtfModule(){super("ctf","CTF","VISUAL",16);}
     public boolean enabled(){return UtilitySettings.ctf;}
     public void setEnabled(boolean on){UtilitySettings.ctf=on;}
-    public void reset(){UtilitySettings.restore("ctf","ctf_carrier_marker");}
+    public void reset(){UtilitySettings.restore("ctf","ctf_carrier_marker","ctf_loose_flag_marker");}
     public GuiScreen settings(GuiScreen back){return new CtfSettings(back);}
 }
