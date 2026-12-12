@@ -71,9 +71,12 @@ final class Regions {
         MapRemote.lookup(target,found->{
             if(request!=token)return;
             // No metadata, or a map without regions: nothing to draw.
-            map=found!=null&&(!found.regions.isEmpty()||found.buildable!=null)?found:null;
+            map=found!=null&&(!found.regions.isEmpty()||found.buildable!=null||!found.monuments.isEmpty())?found:null;
         });
     }
+
+    /** The resolved map for the match in play, shared with the DTM markers. */
+    static MapInfo currentMap(){return INSTANCE.map;}
 
     /** Innermost region containing the point; null when the player is outside every region. */
     static MapInfo.Region regionAt(MapInfo map,double x,double y,double z){

@@ -17,8 +17,9 @@ final class CtwSubtitles {
     static final CtwSubtitles INSTANCE=new CtwSubtitles();
     /** How long a subtitle stays up, in nanoseconds: about two and a half seconds. */
     private static final long SHOW=2500000000L;
-    /** The subtitle box: action-bar wide, one text line tall, dragged around in the HUD editor. */
+    /** The subtitle box: one text line tall, as wide as the broadcast (never narrower than WIDTH). */
     static final int WIDTH=220,HEIGHT=12;
+    private static final String PREVIEW="\u00a79(Blue) \u00a7aLime Wool\u00a7f was picked up by \u00a7eyatty95\u00a7f for \u00a79Blue";
     private static String text;
     private static long shownAt;
     private CtwSubtitles(){}
@@ -33,7 +34,10 @@ final class CtwSubtitles {
     }
 
     static HudLayout.Rect bounds(){
-        return HudLayout.bounds(HudLayout.CTW,WIDTH,HEIGHT);
+        Minecraft mc=MinecraftAccess.get();
+        int w=WIDTH;
+        if(mc!=null&&mc.fontRendererObj!=null)w=Math.max(WIDTH,mc.fontRendererObj.getStringWidth(text!=null?text:PREVIEW)+8);
+        return HudLayout.bounds(HudLayout.CTW,w,HEIGHT);
     }
 
     @SubscribeEvent public void chat(ClientChatReceivedEvent event){
@@ -78,7 +82,7 @@ final class CtwSubtitles {
 
     /** A sample broadcast in PGM's own colours, so the editor box shows what live subtitles look like. */
     static void drawPreview(){
-        drawLine("\u00a79(Blue) \u00a7aLime Wool\u00a7f was picked up by \u00a7eyatty95\u00a7f for \u00a79Blue");
+        drawLine(PREVIEW);
     }
 
     @SubscribeEvent public void unload(WorldEvent.Unload event){

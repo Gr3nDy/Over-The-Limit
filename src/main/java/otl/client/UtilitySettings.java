@@ -149,6 +149,14 @@ public final class UtilitySettings {
     public static boolean boatHudRidingOnly=false;
     /** An arrow on the icon always pointing northwest; hidden while already facing that way. */
     public static boolean boatHudArrow=true;
+    /** Destroy the monument: markers over the blocks that have to come down. Off until asked. */
+    public static boolean dtm=false;
+    /** A bobbing arrow over each monument block, centred on it even when it is 2x2. */
+    public static boolean dtmArrow=true;
+    /** An outline box around each monument block, in the picked colour. */
+    public static boolean dtmOutline=true;
+    /** Outline and arrow colour as RGB; the picker on the DTM page sets it. */
+    public static int dtmOutlineColor=0xFF4040;
     /** Auto GG: say "gg" once when the match ends. Off by default: it speaks for the player. */
     public static boolean autoGg=true;
     /** Auto GG while watching as an observer; off keeps a spectator quiet. */
@@ -358,6 +366,10 @@ public final class UtilitySettings {
         read(j,"boat_hud_holding_only",e->boatHudHoldingOnly=e.getAsBoolean());
         read(j,"boat_hud_riding_only",e->boatHudRidingOnly=e.getAsBoolean());
         read(j,"boat_hud_arrow",e->boatHudArrow=e.getAsBoolean());
+        read(j,"dtm",e->dtm=e.getAsBoolean());
+        read(j,"dtm_arrow",e->dtmArrow=e.getAsBoolean());
+        read(j,"dtm_outline",e->dtmOutline=e.getAsBoolean());
+        read(j,"dtm_outline_color",e->dtmOutlineColor=Math.max(0,Math.min(0xFFFFFF,e.getAsInt())));
         read(j,"touchdown_card",e->touchdownCard=e.getAsBoolean());
         if(j.has("touchdown_card_animation"))read(j,"touchdown_card_animation",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
         else read(j,"touchdown_card_entrance",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
@@ -517,6 +529,10 @@ public final class UtilitySettings {
             j.addProperty("boat_hud_holding_only",boatHudHoldingOnly);
             j.addProperty("boat_hud_riding_only",boatHudRidingOnly);
             j.addProperty("boat_hud_arrow",boatHudArrow);
+            j.addProperty("dtm",dtm);
+            j.addProperty("dtm_arrow",dtmArrow);
+            j.addProperty("dtm_outline",dtmOutline);
+            j.addProperty("dtm_outline_color",dtmOutlineColor);
             j.addProperty("touchdown_card",touchdownCard);
             j.addProperty("touchdown_card_animation",touchdownCardAnimation);
             j.addProperty("auto_gg",autoGg);

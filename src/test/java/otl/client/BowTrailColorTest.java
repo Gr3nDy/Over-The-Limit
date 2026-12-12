@@ -19,10 +19,10 @@ public class BowTrailColorTest {
         assertEquals(-1,BallTrail.trailOverride(false,false,-1,-1));
     }
 
-    @Test public void acceptsRgbAndBlankButRejectsIncompleteColors(){
-        assertEquals(0x55FFFF,BowOptimizerSettings.trailColorInput("#55ffff"));
-        assertEquals(0,BowOptimizerSettings.trailColorInput("000000"));
-        assertEquals(-1,BowOptimizerSettings.trailColorInput(""));
-        assertEquals(-2,BowOptimizerSettings.trailColorInput("#55F"));
+    /** The RGB sliders pack back into the 0xRRGGBB the trail colours are stored as. */
+    @Test public void thePickerPacksItsChannels(){
+        assertEquals(0x112233,new RgbPicker(null,0x112233,v->{},true).rgb());
+        assertEquals(0xFFFFFF,new RgbPicker(null,-1,v->{}).rgb());
+        assertEquals(0,new RgbPicker(null,0,v->{}).rgb());
     }
 }

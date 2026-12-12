@@ -135,8 +135,8 @@ for path in source.glob("*.java"):
     match = re.search(r'super\s*\(\s*"([^"]+)"\s*,\s*"([^"]+)"', path.read_text("utf-8"))
     if match:
         modules[match.group(1)] = match.group(2)
-# shortcut: the shipped menu has 18 modules; update this check if discovery gains another.
-assert len(modules) == 18, modules
+# shortcut: the shipped menu has 19 modules; update this check if discovery gains another.
+assert len(modules) == 19, modules
 for module_id, name in modules.items():
     label(module_id, name, white)
 for name in ("ENABLED", "DISABLED", "LOCKED"):

@@ -29,6 +29,8 @@ final class MapInfo {
     /** Named and anonymous regions from the map's <regions> block, as bounding boxes. */
     final java.util.List<Region> regions;
     Region buildable;
+    /** Destroyable monument block boxes from the map's <monuments>/<destroyables>; empty on other maps. */
+    java.util.List<double[]> monuments=java.util.Collections.emptyList();
     boolean freeForAll;
 
     /** One map region, flattened to a bounding box; cylinders/circles/spheres use their extents. */
@@ -191,6 +193,7 @@ final class MapInfo {
                     nvl(metadata.value("gamemode"),gamemode),metadata.people("authors","author"),metadata.people("contributors","contributor"),
                     String.join(", ",labels),dir,players,bundled,cache,String.join(", ",variants),incomplete,maxBuildHeight,kitBlocks,regions,teamOrder);
             result.buildable=buildableRegion(metadata,maxBuildHeight);
+            result.monuments=monumentBoxes(metadata,regions,maxBuildHeight);
             result.freeForAll=ffa!=null&&teams==null&&!metadata.incomplete;
             return result;
         }catch(Exception e){System.err.println("OTL: could not read map metadata "+dir+": "+e.getMessage());}
@@ -198,6 +201,57 @@ final class MapInfo {
         String declared=variant.isEmpty()?"":variantName(loadXml(parent(dir),bundled,cache),variant);
         String name=declared.isEmpty()?pretty(variant.isEmpty()?dir:parent(dir)):declared;
         return new MapInfo(name,"","","",gamemode,"","","",dir,0,bundled,cache,"default",true,-1,java.util.Collections.emptySet(),java.util.Collections.emptyList(),java.util.Collections.emptyList());
+    }
+
+    /** Monument block boxes: listed blocks, shapes and referenced regions; monument-named regions as fallback. */
+    static java.util.List<double[]> monumentBoxes(MapXml meta,List<Region> regions,int height){
+        java.util.List<double[]> out=new ArrayList<>();
+        for(String containerName:new String[]{"monuments","destroyables"}){
+            Element container=meta.first(containerName);
+            if(container!=null)collectGoals(container,meta,regions,height,out);
+        }
+        if(out.isEmpty())for(Region r:regions)if(norm(r.name).contains("monument"))
+            addBox(out,new double[]{r.min[0],r.min[1],r.min[2],r.max[0],r.max[1],r.max[2]});
+        return out;
+    }
+
+    /** Goals nest (<destroyables> inside <destroyables>), and a goal's region may wrap its shape. */
+    private static void collectGoals(Element container,MapXml meta,List<Region> regions,int height,List<double[]> out){
+        for(Element goal:MapXml.children(container)){
+            String tag=goal.getTagName();
+            if(tag.equals("monuments")||tag.equals("destroyables")){collectGoals(goal,meta,regions,height,out);continue;}
+            addRegionBox(goal.getAttribute("region"),regions,out);
+            for(Element child:MapXml.children(goal))goalChild(child,meta,regions,height,out);
+        }
+    }
+
+    private static void goalChild(Element child,MapXml meta,List<Region> regions,int height,List<double[]> out){
+        String tag=child.getTagName();
+        if(tag.equals("block")){
+            double[] p=p3(meta.expand(child.getTextContent()));
+            if(p==null)p=p3(meta.expand(child.getAttribute("location")));
+            if(p!=null)addBox(out,new double[]{p[0],p[1],p[2],p[0]+1,p[1]+1,p[2]+1});
+        }else if(tag.equals("region")){
+            String id=child.getAttribute("id");
+            if(id.isEmpty())id=child.getAttribute("region");
+            if(id.isEmpty())id=child.getTextContent().trim();
+            addRegionBox(meta.expand(id),regions,out);
+            for(Element shape:MapXml.children(child))goalChild(shape,meta,regions,height,out);
+        }else{
+            double[] box=regionBox(child,meta,height);
+            if(box!=null)addBox(out,box);
+        }
+    }
+
+    private static void addRegionBox(String id,List<Region> regions,List<double[]> out){
+        if(id==null||id.isEmpty())return;
+        for(Region r:regions)if(r.name.equals(id))
+            addBox(out,new double[]{r.min[0],r.min[1],r.min[2],r.max[0],r.max[1],r.max[2]});
+    }
+
+    private static void addBox(List<double[]> out,double[] box){
+        for(double[] existing:out)if(java.util.Arrays.equals(existing,box))return;
+        out.add(box);
     }
 
     /** Only accept a complete, unconditional cuboid allow followed by a global deny. */

@@ -1,18 +1,15 @@
 package otl.client;
 
 import net.minecraft.client.gui.*;
-import java.io.IOException;
 
 public final class BowOptimizerSettings extends SettingsScreen {
     private final GuiScreen parent;
     private int page;
-    private final GuiTextField[] trailFields=new GuiTextField[2];
     public BowOptimizerSettings(GuiScreen parent){this.parent=parent;}
     public boolean doesGuiPauseGame(){return false;}
     protected String title(){return "Bow Optimizer";}
     protected String subtitle(){return "Accuracy = server-reported player hits / shots.";}
     protected void buildPanel(){
-        java.util.Arrays.fill(trailFields,null);
         resetButton("bow_optimizer");
         buttonList.add(new NeutralButton(0,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Bow Optimizer: "+(UtilitySettings.bowOptimizer?"ON":"OFF"),false));
         int tabs=panel.row(18);
@@ -27,7 +24,7 @@ public final class BowOptimizerSettings extends SettingsScreen {
             panel.section("ARROW TRAIL COLORS");
             trailField(0,"Your arrows",UtilitySettings.bowOwnTrailColor);
             trailField(1,"Other players' arrows",UtilitySettings.bowOtherTrailColor);
-            panel.note("Pick a color or enter a custom hex value. Nametag color is the default.");
+            panel.note("Pick a colour with the sliders. Nametag colour follows each shooter's name.");
             buttonList.add(new NeutralButton(8,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Bow Hit Sound: "+(UtilitySettings.bowHitSound?"ON":"OFF"),false));
             buttonList.add(new NeutralButton(14,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Bow-Kill Sound: "+(UtilitySettings.bowKillSound?"ON":"OFF"),false));
             buttonList.add(new NeutralButton(9,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Hit Marker: "+(UtilitySettings.bowHitMarker?"ON":"OFF"),false));
@@ -52,48 +49,19 @@ public final class BowOptimizerSettings extends SettingsScreen {
         back(7);
     }
     private void trailField(int index,String label,int rgb){
-        buttonList.add(new NeutralButton(30+index,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Pick color: "+label,false));
-        int y=panel.label("Custom hex");
-        GuiTextField field=new GuiTextField(30+index,fontRendererObj,panelX()+panelW()-82,y+1,65,18);
-        field.setMaxStringLength(7);
-        field.setText(rgb<0?"":String.format("#%06X",rgb));
-        trailFields[index]=field;
-    }
-    static int trailColorInput(String text){
-        if(text.isEmpty())return -1;
-        if(!text.matches("#?[0-9a-fA-F]{6}"))return -2;
-        return Integer.parseInt(text.startsWith("#")?text.substring(1):text,16);
-    }
-    @Override protected void drawOverlay(int mx,int my,float partial){
-        for(GuiTextField field:trailFields)if(field!=null){
-            field.setTextColor(trailColorInput(field.getText())==-2?0xFF5555:0xFFFFFF);
-            field.drawTextBox();
-        }
-    }
-    @Override protected void mouseClicked(int x,int y,int button)throws IOException{
-        for(GuiTextField field:trailFields)if(field!=null){
-            if(y>=contentTop()&&y<contentBottom())field.mouseClicked(x,y,button);
-            else field.setFocused(false);
-        }
-        super.mouseClicked(x,y,button);
-    }
-    @Override protected void keyTyped(char typed,int key)throws IOException{
-        for(int i=0;i<trailFields.length;i++){
-            GuiTextField field=trailFields[i];
-            if(field==null||!field.isFocused()||key==1)continue;
-            if(field.textboxKeyTyped(typed,key)){
-                int rgb=trailColorInput(field.getText());
-                if(rgb>=-1){
-                    if(i==0)UtilitySettings.bowOwnTrailColor=rgb;
-                    else UtilitySettings.bowOtherTrailColor=rgb;
-                }
-            }
-            return;
-        }
-        super.keyTyped(typed,key);
+        String state=rgb<0?"nametag":String.format("#%06X",rgb);
+        buttonList.add(new NeutralButton(30+index,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Pick colour: "+label+" ("+state+")",false));
     }
     protected void actionPerformed(GuiButton button){
-        if(button.id==30||button.id==31){mc.displayGuiScreen(new ColorSwatches(this,button.id-27));return;}
+        if(button.id==30||button.id==31){
+            int index=button.id-30;
+            int rgb=index==0?UtilitySettings.bowOwnTrailColor:UtilitySettings.bowOtherTrailColor;
+            mc.displayGuiScreen(new RgbPicker(this,rgb,value->{
+                if(index==0)UtilitySettings.bowOwnTrailColor=value;else UtilitySettings.bowOtherTrailColor=value;
+                UtilitySettings.save();
+            },true));
+            return;
+        }
         if(button.id==90){((ModuleReset)button).reset();initGui();return;}
         if(button.id==3||button.id==5||button.id==10||button.id==15||button.id==16)return;
         if(button.id==20||button.id==21){page=button.id-20;initGui();return;}

@@ -8,6 +8,7 @@
 - The **B** emotes (wave, dance, cheer) are gone, with their keybinding, clips and camera setting. Player Animation is the skateboard now, on **N**.
 - Reliable Chat fixes: a team/party line (or picking a channel tab) now reopens the channel gate even when a map's welcome heading went unrecognized, so team messages no longer vanish from the Team tab for a whole match; and explicitly clicked channels stick instead of snapping back after sending.
 - The HUD editor now only shows frames for widgets whose module is enabled.
+- New **DTM** module: a bobbing arrow centred over each monument block that still has to come down (toggleable), plus an outline box around it in a colour picked with a proper RGB slider picker — the picker also serves the bow arrow-trail colours now, hex fields gone. Blocks already destroyed stop being marked. OFF by default.
 
 ## v0.10.24
 

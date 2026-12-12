@@ -99,6 +99,7 @@ public final class Otl {
         MinecraftForge.EVENT_BUS.register(CtfFlags.INSTANCE);
         MinecraftForge.EVENT_BUS.register(CtwSubtitles.INSTANCE);
         MinecraftForge.EVENT_BUS.register(BoatHud.INSTANCE);
+        MinecraftForge.EVENT_BUS.register(DtmMonuments.INSTANCE);
         MinecraftForge.EVENT_BUS.register(BallParticles.INSTANCE);
         FMLCommonHandler.instance().bus().register(BallParticles.INSTANCE);
         MinecraftForge.EVENT_BUS.register(ArrowParticles.INSTANCE);
