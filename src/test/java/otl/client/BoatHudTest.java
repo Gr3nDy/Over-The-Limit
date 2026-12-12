@@ -54,4 +54,15 @@ public class BoatHudTest {
         assertTrue(HudLayout.valid(HudLayout.BOAT));
         assertTrue(HudLayout.valid("boat_hud"));
     }
+
+    /** The editor's corner drag scales the 32px base icon by the saved percent. */
+    @Test public void theIconSizeFollowsTheSetting(){
+        int before=UtilitySettings.boatHudSize;
+        try{
+            UtilitySettings.boatHudSize=100;assertEquals(32,BoatHud.iconSize());
+            UtilitySettings.boatHudSize=150;assertEquals(48,BoatHud.iconSize());
+            UtilitySettings.boatHudSize=50;assertEquals(16,BoatHud.iconSize());
+            UtilitySettings.boatHudSize=10;assertEquals(8,BoatHud.iconSize());
+        }finally{UtilitySettings.boatHudSize=before;}
+    }
 }

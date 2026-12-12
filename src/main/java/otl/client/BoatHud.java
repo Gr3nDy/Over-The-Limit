@@ -55,7 +55,12 @@ final class BoatHud {
     }
 
     static HudLayout.Rect bounds(){
-        return HudLayout.bounds(HudLayout.BOAT,SIZE,SIZE);
+        return HudLayout.bounds(HudLayout.BOAT,iconSize(),iconSize());
+    }
+
+    /** Icon edge in pixels at the chosen size percent (100 by default). */
+    static int iconSize(){
+        return Math.max(8,(int)Math.round(SIZE*UtilitySettings.boatHudSize/100f));
     }
 
     @SubscribeEvent public void overlay(RenderGameOverlayEvent.Post event){
@@ -75,6 +80,8 @@ final class BoatHud {
 
     private static void drawAt(int x,int y,float alpha,float yaw){
         Minecraft mc=MinecraftAccess.get();
+        int size=iconSize();
+        float f=size/(float)SIZE;
         boolean blend=GL11.glIsEnabled(GL11.GL_BLEND),alphaTest=GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
         GlStateManager.pushMatrix();
         try{
@@ -82,18 +89,18 @@ final class BoatHud {
             GlStateManager.enableTexture2D();GlStateManager.disableAlpha();
             GlStateManager.enableBlend();GlStateManager.tryBlendFuncSeparate(770,771,1,0);
             GlStateManager.color(1F,1F,1F,alpha);
-            SPRITES.drawTexturedModalRect(x,y,mc.getRenderItem().getItemModelMesher().getItemModel(new ItemStack(Items.boat)).getParticleTexture(),SIZE,SIZE);
+            SPRITES.drawTexturedModalRect(x,y,mc.getRenderItem().getItemModelMesher().getItemModel(new ItemStack(Items.boat)).getParticleTexture(),size,size);
             // The arrow sits on the icon pointing at northwest; already facing that way needs none.
             if(UtilitySettings.boatHudArrow&&!facingNorthWest(yaw)){
                 GlStateManager.pushMatrix();
-                GlStateManager.translate(x+SIZE/2F,y+SIZE/2F,0);
+                GlStateManager.translate(x+size/2f,y+size/2f,0);
                 GlStateManager.rotate(arrowAngle(yaw),0,0,1);
                 GlStateManager.disableTexture2D();
                 GlStateManager.color(1F,0.75F,0.41F,alpha);
                 GL11.glBegin(GL11.GL_TRIANGLES);
-                GL11.glVertex2d(-5,-9);GL11.glVertex2d(5,-9);GL11.glVertex2d(0,-15);
+                GL11.glVertex2d(-5*f,-9*f);GL11.glVertex2d(5*f,-9*f);GL11.glVertex2d(0,-15*f);
                 GL11.glEnd();
-                net.minecraft.client.gui.Gui.drawRect(-1,-9,2,5,((int)(alpha*255F)<<24)|0xFFC168);
+                net.minecraft.client.gui.Gui.drawRect((int)Math.round(-1*f),(int)Math.round(-9*f),Math.max(1,(int)Math.round(1*f)),(int)Math.round(5*f),((int)(alpha*255F)<<24)|0xFFC168);
                 GlStateManager.popMatrix();
                 GlStateManager.color(1F,1F,1F,alpha);
             }

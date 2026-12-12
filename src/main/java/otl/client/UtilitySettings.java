@@ -141,6 +141,8 @@ public final class UtilitySettings {
     public static boolean ctwHideChat=true;
     /** Boat HUD: brightest when facing northwest, since placed boats always leave facing that way. */
     public static boolean boatHud=false;
+    /** Boat icon base size in percent; the HUD editor's corner drag sets it. */
+    public static int boatHudSize=100;
     /** Boat icon opacity in percent while not facing northwest; 100 shows no difference at all. */
     public static int boatHudOpacity=25;
     /** Show the boat icon only while a boat is in hand; off shows it all the time. */
@@ -363,6 +365,7 @@ public final class UtilitySettings {
         read(j,"ctw_hide_chat",e->ctwHideChat=e.getAsBoolean());
         read(j,"boat_hud",e->boatHud=e.getAsBoolean());
         read(j,"boat_hud_opacity",e->boatHudOpacity=Math.max(0,Math.min(100,e.getAsInt())));
+        read(j,"boat_hud_size",e->boatHudSize=Math.max(10,Math.min(400,e.getAsInt())));
         read(j,"boat_hud_holding_only",e->boatHudHoldingOnly=e.getAsBoolean());
         read(j,"boat_hud_riding_only",e->boatHudRidingOnly=e.getAsBoolean());
         read(j,"boat_hud_arrow",e->boatHudArrow=e.getAsBoolean());
@@ -526,6 +529,7 @@ public final class UtilitySettings {
             j.addProperty("ctw_hide_chat",ctwHideChat);
             j.addProperty("boat_hud",boatHud);
             j.addProperty("boat_hud_opacity",boatHudOpacity);
+            j.addProperty("boat_hud_size",boatHudSize);
             j.addProperty("boat_hud_holding_only",boatHudHoldingOnly);
             j.addProperty("boat_hud_riding_only",boatHudRidingOnly);
             j.addProperty("boat_hud_arrow",boatHudArrow);

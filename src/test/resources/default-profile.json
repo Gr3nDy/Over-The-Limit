@@ -157,6 +157,7 @@
   "ctw_hide_chat": true,
   "boat_hud": false,
   "boat_hud_opacity": 25,
+  "boat_hud_size": 100,
   "boat_hud_holding_only": false,
   "boat_hud_riding_only": false,
   "boat_hud_arrow": true,
