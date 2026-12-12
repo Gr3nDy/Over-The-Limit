@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.11.0
+
+- DTM markers now outline the monument blocks themselves instead of the whole region box, with the arrow centred over the blocks; maps whose monuments are sized with `size=` cuboids (Diramu Valley) and mixed-gamemode maps like Depths (dtcm, no gamemode element) are marked too. The outline colour defaults to white and module reset restores it.
+- The Sunburst deck is replaced by **Hazard**: diagonal black-and-yellow stripes with worn scratches, under its new name (`/skateboard hazard`). Saved loadouts keep the slot, just with the new art.
+- Scooter, cart and dolly no longer render upside down in the Locker preview.
+- The Boat HUD icon can be resized in the HUD editor by dragging its corner (and from its page's size slider); the northwest arrow scales with it.
+
 ## v0.10.25
 
 - New **CTF** module, a home for capture-the-flag helpers. First features: a **carrier marker** — a small arrow bobbing over the head of whoever is carrying a flag — and a **loose flag marker** over a flag dropped on the ground, so a returner can find it. Both use the flag's own colour and draw through walls. OFF by default.

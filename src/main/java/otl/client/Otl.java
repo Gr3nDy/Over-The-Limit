@@ -19,9 +19,9 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraft.client.resources.*;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid="otl",name="Over The Limit",version="0.10.25",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
+@Mod(modid="otl",name="Over The Limit",version="0.11.0",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
 public final class Otl {
-    static final String VERSION="0.10.25";
+    static final String VERSION="0.11.0";
     /** Registered in preinit so the version is readable even if a later mod hook fails. */
     static final CommandBase VERSION_COMMAND=new CommandBase(){
         public String getCommandName(){return "otl";}
