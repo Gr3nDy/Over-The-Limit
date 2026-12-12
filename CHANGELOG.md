@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.11.1
+
+- DTM outline reworked: one depth-tested box around the monument blocks as a group (walls hide it, no more per-block edges), filtered to the monument's declared material so blocks you place inside the region are not outlined. The bobbing arrow still shows through walls over the blocks.
+
 ## v0.11.0
 
 - DTM markers now outline the monument blocks themselves instead of the whole region box, with the arrow centred over the blocks; maps whose monuments are sized with `size=` cuboids (Diramu Valley) and mixed-gamemode maps like Depths (dtcm, no gamemode element) are marked too. The outline colour defaults to white and module reset restores it.
