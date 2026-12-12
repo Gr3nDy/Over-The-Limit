@@ -17,8 +17,8 @@ import org.lwjgl.opengl.GL14;
 /**
  * Capture the flag: PGM wears a carried flag as the helmet (some maps hand it over in the hand),
  * and a flag that was dropped lies on the ground as a banner item, so both states are visible
- * client-side. A bobbing arrow in the flag's own colour marks them and draws through walls, which
- * is the whole point of an indicator.
+ * client-side. A bobbing arrow in the flag's own colour marks them, depth-tested like the
+ * world itself.
  */
 final class CtfFlags {
     static final CtfFlags INSTANCE=new CtfFlags();
@@ -103,8 +103,8 @@ final class CtfFlags {
             GlStateManager.disableTexture2D();GlStateManager.disableLighting();GlStateManager.disableCull();
             GlStateManager.disableAlpha();GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(770,771,1,0);
-            // Through walls: a carrier is exactly what you cannot see behind cover.
-            GlStateManager.disableDepth();GlStateManager.depthMask(false);
+            // Depth-tested: terrain between the player and the target hides the arrow.
+            GlStateManager.enableDepth();GlStateManager.depthMask(false);
             GlStateManager.color((rgb>>16&255)/255F,(rgb>>8&255)/255F,(rgb&255)/255F,opacity);
             GL11.glBegin(GL11.GL_TRIANGLES);
             GL11.glVertex3d(-0.18,0.08,0);

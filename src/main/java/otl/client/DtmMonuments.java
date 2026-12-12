@@ -184,7 +184,7 @@ final class DtmMonuments {
         return new double[]{cx-hx,bounds[1],cz-hz,cx+hx,bounds[1]+48,cz+hz};
     }
 
-    /** A translucent column to the sky over the blocks, strongest at the base, through walls. */
+    /** A translucent column to the sky over the blocks, strongest at the base. */
     static void beam(double[] box,double cx,double cy,double cz,int rgb,float alpha){
         double x0=box[0]-cx,x1=box[3]-cx,y0=box[1]-cy,y1=box[4]-cy,z0=box[2]-cz,z1=box[5]-cz;
         float r=(rgb>>16&255)/255F,g=(rgb>>8&255)/255F,b=(rgb&255)/255F;
@@ -199,7 +199,8 @@ final class DtmMonuments {
             GlStateManager.disableTexture2D();GlStateManager.disableLighting();GlStateManager.disableCull();
             GlStateManager.disableAlpha();GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(770,771,1,0);
-            GlStateManager.disableDepth();GlStateManager.depthMask(false);
+            // Depth-tested like the arrow: terrain hides the beam.
+            GlStateManager.enableDepth();GlStateManager.depthMask(false);
             GL11.glBegin(GL11.GL_QUADS);
             quad(r,g,b,alpha,x0,y0,z0,x1,y0,z0,x1,y1,z0,x0,y1,z0);
             quad(r,g,b,alpha,x1,y0,z1,x0,y0,z1,x0,y1,z1,x1,y1,z1);
