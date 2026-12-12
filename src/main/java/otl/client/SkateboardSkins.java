@@ -20,7 +20,7 @@ final class SkateboardSkins {
     static final int CART=10,DOLLY=11,SCOOTER=12;
     static final int COUNT=13;
     private static final String[] NAMES={"grip","black","white","red",
-        "ember","venom","orbit","noise","sunburst","tide","cart","dolly","scooter"};
+        "ember","venom","orbit","noise","hazard","tide","cart","dolly","scooter"};
     /** Set by the command; the picker opens on the next tick, once the chat screen has closed. */
     private static boolean openPending;
 

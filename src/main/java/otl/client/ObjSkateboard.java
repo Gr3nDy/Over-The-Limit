@@ -244,7 +244,10 @@ final class ObjSkateboard {
             GlStateManager.color(1f,1f,1f,1f);
             // GL's Y points up but the GUI's points down, so the tip is applied first and the
             // turn second: the deck's length then lies across the card instead of standing up.
-            GlStateManager.rotate(pitch,1f,0f,0f);
+            // Rides are baked Y-up like the world draws them, so in GUI space they arrive
+            // upside down; the extra half turn stands them back up (decks are baked the other way).
+            float effectivePitch=SkateboardSkins.isRide(skin)?pitch+180f:pitch;
+            GlStateManager.rotate(effectivePitch,1f,0f,0f);
             GlStateManager.rotate(yaw,0f,1f,0f);
             drawModel(m,skin);
         }catch(Throwable e){

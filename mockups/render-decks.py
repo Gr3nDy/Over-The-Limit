@@ -9,6 +9,7 @@ Existing atlases are never overwritten; the script only fills in indices that do
 """
 from pathlib import Path
 import math
+import random
 from PIL import Image, ImageDraw
 
 root = Path(r"E:\Apps\Development\Over The Limit")
@@ -105,20 +106,19 @@ def noise():
     return im, (238, 238, 242), (140, 144, 152)
 
 
-def sunburst():
-    im = gradient((255, 240, 205), (245, 205, 150))
+def hazard():
+    im = Image.new("RGBA", (WORK_W, WORK_H), (18, 18, 20, 255))
     d = ImageDraw.Draw(im)
-    cx, cy, r = WORK_W // 2, WORK_H // 2, WORK_W * 4
-    for i in range(24):
-        a0, a1 = math.radians(i * 15), math.radians(i * 15 + 8)
-        colour = (214, 62, 40, 255) if i % 2 == 0 else (246, 170, 60, 255)
-        d.polygon([(cx, cy), (cx + r * math.cos(a0), cy + r * math.sin(a0)),
-                   (cx + r * math.cos(a1), cy + r * math.sin(a1))], fill=colour)
-    d.ellipse((cx - WORK_W // 5, cy - WORK_W // 5, cx + WORK_W // 5, cy + WORK_W // 5),
-              fill=(255, 248, 225, 255))
-    d.ellipse((cx - WORK_W // 9, cy - WORK_W // 9, cx + WORK_W // 9, cy + WORK_W // 9),
-              fill=(214, 62, 40, 255))
-    return im, (250, 240, 220), (190, 170, 150)
+    band = WORK_W // 9
+    for off in range(-WORK_H, WORK_W + WORK_H, band * 2):
+        d.polygon([(off, 0), (off + WORK_H, WORK_H), (off + WORK_H - band, WORK_H),
+                   (off - band, 0)], fill=(242, 196, 40, 255))
+    # Worn scratches through the paint, so it reads used rather than printed.
+    rng = random.Random(8)
+    for _ in range(90):
+        x, y, length = rng.randrange(WORK_W), rng.randrange(WORK_H), rng.randrange(10, 70)
+        d.line((x, y, x + length, y + rng.randrange(-6, 7)), fill=(16, 16, 18, 170), width=3)
+    return im, (242, 196, 40, 255), (120, 124, 132, 255)
 
 
 def tide():
@@ -142,7 +142,7 @@ NEW = [
     (venom, "venom"),
     (orbit, "orbit"),
     (noise, "noise"),
-    (sunburst, "sunburst"),
+    (hazard, "hazard"),
     (tide, "tide"),
 ]
 
