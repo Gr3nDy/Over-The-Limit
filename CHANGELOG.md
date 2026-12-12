@@ -9,7 +9,8 @@
 - Reliable Chat fixes: a team/party line (or picking a channel tab) now reopens the channel gate even when a map's welcome heading went unrecognized, so team messages no longer vanish from the Team tab for a whole match; and explicitly clicked channels stick instead of snapping back after sending.
 - The HUD editor now only shows frames for widgets whose module is enabled.
 - Auto GG no longer leaks into private chat: when the last channel command (/msg, /r, /t, party) left the server in a non-global channel it says "!gg" instead of plain "gg", and player PM/team/global lines ending in "wins!" no longer count as a match ending.
-- New **DTM** module: a bobbing arrow centred over each monument block that still has to come down (toggleable), plus an outline box around it in a colour picked with a proper RGB slider picker — the picker also serves the bow arrow-trail colours now, hex fields gone. Blocks already destroyed stop being marked. OFF by default.
+- New **DTM** module: a bobbing arrow centred over each monument block that still has to come down (toggleable), plus an outline box around it in a colour picked with a proper HSV colour picker — the picker also serves the bow arrow-trail colours now, hex fields gone. Blocks already destroyed stop being marked. OFF by default.
+- The scooter was redesigned simpler and meaner (one deck slab, gunmetal and black with teal grips), and scooter/dolly arms now tuck in so sleeves hug the body and hands reach the bars.
 
 ## v0.10.24
 
