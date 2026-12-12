@@ -3,9 +3,11 @@
 ## v0.10.25
 
 - New **CTF** module, a home for capture-the-flag helpers. First features: a **carrier marker** — a small arrow bobbing over the head of whoever is carrying a flag — and a **loose flag marker** over a flag dropped on the ground, so a returner can find it. Both use the flag's own colour and draw through walls. OFF by default.
-- New **CTW** module, the capture-the-wool counterpart: PGM's picked-up and captured wool broadcasts are redrawn as centre-screen subtitles in the wool's own colour, instead of being buried in chat, with an option to hide those chat lines entirely. OFF by default.
+- New **CTW** module, the capture-the-wool counterpart: PGM's picked-up and captured wool broadcasts are redrawn as small action-bar subtitles above the hotbar, copying the broadcast's message and colours exactly, movable in the HUD editor, with an option to hide those chat lines entirely. OFF by default.
 - New **Boat HUD** module: a movable boat icon that is full strength only while you face northwest - the way placed boats always leave facing in 1.8.9 - and rests at a dim opacity you set everywhere else. A gold arrow on the icon always points northwest and hides while you already face that way, and the icon can be limited to while holding a boat or while riding one. Drag it in the HUD editor like the other widgets. OFF by default.
 - The **B** emotes (wave, dance, cheer) are gone, with their keybinding, clips and camera setting. Player Animation is the skateboard now, on **N**.
+- Reliable Chat fixes: a team/party line (or picking a channel tab) now reopens the channel gate even when a map's welcome heading went unrecognized, so team messages no longer vanish from the Team tab for a whole match; and explicitly clicked channels stick instead of snapping back after sending.
+- The HUD editor now only shows frames for widgets whose module is enabled.
 
 ## v0.10.24
 

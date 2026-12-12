@@ -64,4 +64,19 @@ public class HudLayoutTest {
     }
 
     @Test(expected=IllegalArgumentException.class) public void rejectsNonFiniteSavedPositions(){new HudLayout.Position(Double.NaN,0);}
+
+    /** The editor only frames widgets whose module is on; turning one on adds its frame. */
+    @Test public void theEditorOnlyShowsEnabledWidgets()throws Exception{
+        boolean boat=UtilitySettings.boatHud,kills=UtilitySettings.killFeed;
+        try{
+            java.lang.reflect.Method order=HudEditor.class.getDeclaredMethod("order");order.setAccessible(true);
+            HudEditor editor=new HudEditor();
+            UtilitySettings.boatHud=false;UtilitySettings.killFeed=true;
+            @SuppressWarnings("unchecked") java.util.List<String> ids=(java.util.List<String>)order.invoke(editor);
+            assertFalse(ids.contains(HudLayout.BOAT));assertTrue(ids.contains(HudLayout.KILLS));
+            UtilitySettings.boatHud=true;UtilitySettings.killFeed=false;
+            ids=(java.util.List<String>)order.invoke(editor);
+            assertTrue(ids.contains(HudLayout.BOAT));assertFalse(ids.contains(HudLayout.KILLS));
+        }finally{UtilitySettings.boatHud=boat;UtilitySettings.killFeed=kills;}
+    }
 }

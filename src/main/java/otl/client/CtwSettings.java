@@ -16,7 +16,7 @@ public final class CtwSettings extends SettingsScreen {
         buttonList.add(new NeutralButton(1,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Picked up subtitle: "+(UtilitySettings.ctwPickupSubtitle?"ON":"OFF"),false));
         buttonList.add(new NeutralButton(3,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Captured subtitle: "+(UtilitySettings.ctwCaptureSubtitle?"ON":"OFF"),false));
         buttonList.add(new NeutralButton(4,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Hide in chat: "+(UtilitySettings.ctwHideChat?"ON":"OFF"),false));
-        panel.note("Shows PGM's wool pickup and capture broadcasts as a subtitle in the wool's colour. Hide in chat stops those lines printing as well.");
+        panel.note("Shows PGM's wool pickup and capture broadcasts exactly as sent, colours included, as a small action-bar subtitle above the hotbar. Hide in chat stops those lines printing as well. Drag the subtitle in the HUD editor to move it.");
         back(2);
     }
     protected void actionPerformed(GuiButton b){

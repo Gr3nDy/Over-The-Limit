@@ -19,5 +19,12 @@ public class ChatWelcomeGateTest {
         ChatWelcomeGate g=new ChatWelcomeGate();g.accept("Overcast Community\nview our /servers or click the beacon");assertFalse(g.enabled());
         g.worldChanged();assertTrue(g.enabled());
     }
+    @Test public void explicitChannelEvidenceReopensAClosedGate(){
+        // A missed welcome heading used to strand the gate shut for the whole match: team lines
+        // never routed and channel tabs never appeared. Any proof channels are live reopens it.
+        ChatWelcomeGate g=new ChatWelcomeGate();g.accept("Overcast Community\nview our /servers or click the beacon");assertFalse(g.enabled());
+        g.confirm();assertTrue(g.enabled());
+        assertFalse(g.accept("Created by MapMaker"));assertTrue(g.enabled());
+    }
     @Test public void scopeAndOpacity(){assertTrue(FaceConfig.allows(0,true));assertFalse(FaceConfig.allows(0,false));assertTrue(FaceConfig.allows(1,false));assertFalse(FaceConfig.allows(2,true));assertEquals(0,ChatAppearance.backgroundAlpha(255,0));assertEquals(128,ChatAppearance.backgroundAlpha(255,50));}
 }

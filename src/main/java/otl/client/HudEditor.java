@@ -6,7 +6,7 @@ import net.minecraft.client.gui.*;
 
 /** Gameplay HUD positions and editor hit boxes share bounds. */
 final class HudEditor extends GuiScreen {
-    private static final String[] IDS={HudLayout.TEAM_BAR,HudLayout.CARD,HudLayout.TABS,HudLayout.CONFIRM,HudLayout.KILLS,HudLayout.REGION,HudLayout.BOW,HudLayout.MINIMAP,HudLayout.SKATE,HudLayout.BOAT};
+    private static final String[] IDS={HudLayout.TEAM_BAR,HudLayout.CARD,HudLayout.TABS,HudLayout.CONFIRM,HudLayout.KILLS,HudLayout.REGION,HudLayout.BOW,HudLayout.MINIMAP,HudLayout.SKATE,HudLayout.BOAT,HudLayout.CTW};
     private String selected=HudLayout.KILLS,dragging;
     private int dx,dy,corner=-1,startScale,guideX=-1,guideY=-1;
     private HudLayout.Rect start;
@@ -31,12 +31,14 @@ final class HudEditor extends GuiScreen {
         if(HudLayout.CARD.equals(id))return TouchdownCard.bounds();
         if(HudLayout.SKATE.equals(id))return SkateScore.bounds();
         if(HudLayout.BOAT.equals(id))return BoatHud.bounds();
+        if(HudLayout.CTW.equals(id))return CtwSubtitles.bounds();
         return ReliableChat.tabBounds();
     }
-    private boolean enabled(String id){return HudLayout.TEAM_BAR.equals(id)?UtilitySettings.teamBar:HudLayout.CARD.equals(id)?UtilitySettings.touchdown&&UtilitySettings.touchdownCard:HudLayout.MINIMAP.equals(id)?UtilitySettings.minimap:HudLayout.REGION.equals(id)?UtilitySettings.regionHud:HudLayout.BOW.equals(id)?UtilitySettings.bowAccuracy:HudLayout.CONFIRM.equals(id)?UtilitySettings.killConfirm:HudLayout.KILLS.equals(id)?UtilitySettings.killFeed:HudLayout.SKATE.equals(id)?UtilitySettings.skateScore:HudLayout.BOAT.equals(id)?UtilitySettings.boatHud:UtilitySettings.showTabChat;}
-    private static int size(String id){return HudLayout.CARD.equals(id)?100:HudLayout.BOAT.equals(id)?100:HudLayout.TEAM_BAR.equals(id)?UtilitySettings.teamBarSize:HudLayout.MINIMAP.equals(id)?UtilitySettings.minimapSize:HudLayout.REGION.equals(id)?100:HudLayout.SKATE.equals(id)?UtilitySettings.skateComboScale:HudLayout.BOW.equals(id)?UtilitySettings.bowAccuracySize:HudLayout.CONFIRM.equals(id)?UtilitySettings.killConfirmSize:HudLayout.KILLS.equals(id)?UtilitySettings.killFeedSize:UtilitySettings.tabHudSize;}
-    private static void size(String id,int value){if(HudLayout.CARD.equals(id))return;if(HudLayout.TEAM_BAR.equals(id))UtilitySettings.teamBarSize=value;else if(HudLayout.MINIMAP.equals(id))UtilitySettings.minimapSize=value;else if(HudLayout.REGION.equals(id))return;else if(HudLayout.BOAT.equals(id))return;else if(HudLayout.SKATE.equals(id))UtilitySettings.skateComboScale=value;else if(HudLayout.BOW.equals(id))UtilitySettings.bowAccuracySize=value;else if(HudLayout.CONFIRM.equals(id))UtilitySettings.killConfirmSize=value;else if(HudLayout.KILLS.equals(id))UtilitySettings.killFeedSize=value;else UtilitySettings.tabHudSize=value;}
-    private List<String> order(){List<String> ids=new ArrayList<>(Arrays.asList(IDS));ids.remove(selected);ids.add(selected);return ids;}
+    private boolean enabled(String id){return HudLayout.TEAM_BAR.equals(id)?UtilitySettings.teamBar:HudLayout.CARD.equals(id)?UtilitySettings.touchdown&&UtilitySettings.touchdownCard:HudLayout.MINIMAP.equals(id)?UtilitySettings.minimap:HudLayout.REGION.equals(id)?UtilitySettings.regionHud:HudLayout.BOW.equals(id)?UtilitySettings.bowAccuracy:HudLayout.CONFIRM.equals(id)?UtilitySettings.killConfirm:HudLayout.KILLS.equals(id)?UtilitySettings.killFeed:HudLayout.SKATE.equals(id)?UtilitySettings.skateScore:HudLayout.BOAT.equals(id)?UtilitySettings.boatHud:HudLayout.CTW.equals(id)?UtilitySettings.ctw:UtilitySettings.showTabChat;}
+    private static int size(String id){return HudLayout.CARD.equals(id)?100:HudLayout.BOAT.equals(id)?100:HudLayout.CTW.equals(id)?100:HudLayout.TEAM_BAR.equals(id)?UtilitySettings.teamBarSize:HudLayout.MINIMAP.equals(id)?UtilitySettings.minimapSize:HudLayout.REGION.equals(id)?100:HudLayout.SKATE.equals(id)?UtilitySettings.skateComboScale:HudLayout.BOW.equals(id)?UtilitySettings.bowAccuracySize:HudLayout.CONFIRM.equals(id)?UtilitySettings.killConfirmSize:HudLayout.KILLS.equals(id)?UtilitySettings.killFeedSize:UtilitySettings.tabHudSize;}
+    private static void size(String id,int value){if(HudLayout.CARD.equals(id))return;if(HudLayout.TEAM_BAR.equals(id))UtilitySettings.teamBarSize=value;else if(HudLayout.MINIMAP.equals(id))UtilitySettings.minimapSize=value;else if(HudLayout.REGION.equals(id))return;else if(HudLayout.BOAT.equals(id))return;else if(HudLayout.CTW.equals(id))return;else if(HudLayout.SKATE.equals(id))UtilitySettings.skateComboScale=value;else if(HudLayout.BOW.equals(id))UtilitySettings.bowAccuracySize=value;else if(HudLayout.CONFIRM.equals(id))UtilitySettings.killConfirmSize=value;else if(HudLayout.KILLS.equals(id))UtilitySettings.killFeedSize=value;else UtilitySettings.tabHudSize=value;}
+    /** Only widgets whose module is on get a frame here; the desk is where modules turn on. */
+    private List<String> order(){List<String> ids=new ArrayList<>();for(String id:IDS)if(enabled(id))ids.add(id);ids.remove(selected);if(enabled(selected))ids.add(selected);return ids;}
     int toolsY(HudLayout.Rect r){return r.y+r.h+17<=height?r.y+r.h+2:Math.max(2,r.y-16);}
     HudLayout.Rect frame(HudLayout.Rect r){
         int w=Math.min(width-4,Math.max(76,r.w+4)),x=Math.max(2,Math.min(width-w-2,r.x-2));
@@ -47,7 +49,7 @@ final class HudEditor extends GuiScreen {
         for(int i=0;i<4;i++){int x=i%2==0?r.x:r.x+r.w,y=i<2?r.y:r.y+r.h;if(Math.abs(mx-x)<=4&&Math.abs(my-y)<=4)return i;}return -1;
     }
     /** Only elements with a size setting can be resized; the region text sizes itself. */
-    private static boolean resizable(String id){return !HudLayout.REGION.equals(id)&&!HudLayout.CARD.equals(id)&&!HudLayout.BOAT.equals(id);}
+    private static boolean resizable(String id){return !HudLayout.REGION.equals(id)&&!HudLayout.CARD.equals(id)&&!HudLayout.BOAT.equals(id)&&!HudLayout.CTW.equals(id);}
     private void toggle(String id){
         if(HudLayout.TEAM_BAR.equals(id))UtilitySettings.teamBar=!UtilitySettings.teamBar;
         else if(HudLayout.CARD.equals(id))UtilitySettings.touchdownCard=!UtilitySettings.touchdownCard;
@@ -59,6 +61,7 @@ final class HudEditor extends GuiScreen {
         else if(HudLayout.TABS.equals(id))UtilitySettings.showTabChat=!UtilitySettings.showTabChat;
         else if(HudLayout.SKATE.equals(id))UtilitySettings.skateScore=!UtilitySettings.skateScore;
         else if(HudLayout.BOAT.equals(id))UtilitySettings.boatHud=!UtilitySettings.boatHud;
+        else if(HudLayout.CTW.equals(id))UtilitySettings.ctw=!UtilitySettings.ctw;
         UtilitySettings.save();
     }
     protected void actionPerformed(GuiButton b){
@@ -72,7 +75,7 @@ final class HudEditor extends GuiScreen {
         List<String> ids=order();
         if(button==0)for(int i=ids.size()-1;i>=0;i--){String id=ids.get(i);HudLayout.Rect r=bounds(id),f=frame(r);int handle=handle(r,mx,my);if(!resizable(id))handle=-1;if(!f.contains(mx,my)&&handle<0)continue;
             selected=id;
-            if(my>=toolsY(r)&&my<toolsY(r)+12&&mx<f.x+17){mc.displayGuiScreen(HudLayout.TEAM_BAR.equals(id)?new TeamBarSettings(this):HudLayout.CARD.equals(id)?new TouchdownSettings(this,true):HudLayout.MINIMAP.equals(id)?new MinimapSettings(this):HudLayout.REGION.equals(id)?new RegionSettings(this):HudLayout.BOW.equals(id)?new BowOptimizerSettings(this):HudLayout.CONFIRM.equals(id)?new KillConfirmSettings(this):HudLayout.KILLS.equals(id)?new KillFeedSettings(this):HudLayout.BOAT.equals(id)?new BoatHudSettings(this):new UtilityScreen(this));return;}
+            if(my>=toolsY(r)&&my<toolsY(r)+12&&mx<f.x+17){mc.displayGuiScreen(HudLayout.TEAM_BAR.equals(id)?new TeamBarSettings(this):HudLayout.CARD.equals(id)?new TouchdownSettings(this,true):HudLayout.MINIMAP.equals(id)?new MinimapSettings(this):HudLayout.REGION.equals(id)?new RegionSettings(this):HudLayout.BOW.equals(id)?new BowOptimizerSettings(this):HudLayout.CONFIRM.equals(id)?new KillConfirmSettings(this):HudLayout.KILLS.equals(id)?new KillFeedSettings(this):HudLayout.BOAT.equals(id)?new BoatHudSettings(this):HudLayout.CTW.equals(id)?new CtwSettings(this):new UtilityScreen(this));return;}
             if(my>=toolsY(r)&&my<toolsY(r)+12&&mx>=f.x+f.w-17){toggle(id);return;}
             dragging=id;corner=handle;start=r;startScale=size(id);dx=mx-r.x;dy=my-r.y;return;
         }
@@ -85,7 +88,7 @@ final class HudEditor extends GuiScreen {
             int x=corner%2==0?start.x+start.w-r.w:start.x,y=corner<2?start.y+start.h-r.h:start.y;
             UtilitySettings.hudPositions.put(dragging,HudLayout.dragged(width,height,r.w,r.h,x,y));guideX=guideY=-1;
         }else{
-            HudLayout.Rect r=bounds(dragging);List<HudLayout.Rect> others=new ArrayList<>();for(String id:IDS)if(!id.equals(dragging))others.add(bounds(id));
+            HudLayout.Rect r=bounds(dragging);List<HudLayout.Rect> others=new ArrayList<>();for(String id:order())if(!id.equals(dragging))others.add(bounds(id));
             HudLayout.Snap snap=HudLayout.snap(width,height,new HudLayout.Rect(mx-dx,my-dy,r.w,r.h),others,isShiftKeyDown());
             UtilitySettings.hudPositions.put(dragging,HudLayout.dragged(width,height,r.w,r.h,snap.x,snap.y));guideX=snap.guideX;guideY=snap.guideY;
         }
@@ -109,10 +112,10 @@ final class HudEditor extends GuiScreen {
             drawRect(f.x,f.y,f.x+f.w,f.y+f.h,0x20101010);
             drawRect(f.x,f.y,f.x+f.w,f.y+1,color);drawRect(f.x,f.y+f.h-1,f.x+f.w,f.y+f.h,color);
             drawRect(f.x,f.y,f.x+1,f.y+f.h,color);drawRect(f.x+f.w-1,f.y,f.x+f.w,f.y+f.h,color);
-            if(HudLayout.TEAM_BAR.equals(id))TeamBar.drawPreview();else if(HudLayout.CARD.equals(id))TouchdownCard.drawPreview();else if(HudLayout.MINIMAP.equals(id))Minimap.drawPreview();else if(HudLayout.REGION.equals(id))Regions.drawPreview();else if(HudLayout.BOW.equals(id))BowAccuracy.drawPreview();else if(HudLayout.CONFIRM.equals(id))KillConfirm.draw(true);else if(HudLayout.KILLS.equals(id))KillFeed.drawPreview();else if(HudLayout.SKATE.equals(id))SkateScore.drawPreview();else if(HudLayout.BOAT.equals(id))BoatHud.drawPreview();else ReliableChat.drawTabsPreview();
+            if(HudLayout.TEAM_BAR.equals(id))TeamBar.drawPreview();else if(HudLayout.CARD.equals(id))TouchdownCard.drawPreview();else if(HudLayout.MINIMAP.equals(id))Minimap.drawPreview();else if(HudLayout.REGION.equals(id))Regions.drawPreview();else if(HudLayout.BOW.equals(id))BowAccuracy.drawPreview();else if(HudLayout.CONFIRM.equals(id))KillConfirm.draw(true);else if(HudLayout.KILLS.equals(id))KillFeed.drawPreview();else if(HudLayout.SKATE.equals(id))SkateScore.drawPreview();else if(HudLayout.BOAT.equals(id))BoatHud.drawPreview();else if(HudLayout.CTW.equals(id))CtwSubtitles.drawPreview();else ReliableChat.drawTabsPreview();
             int gy=toolsY(r);drawRect(f.x+2,gy,f.x+f.w-2,gy+12,0xDD202020);
             gear(f.x+4,gy+2);drawString(fontRendererObj,on?"x":"+",f.x+f.w-12,gy+2,0xFFFFFFFF);
-            String label=HudLayout.TEAM_BAR.equals(id)?"Team Bar":HudLayout.CARD.equals(id)?"Player Card":HudLayout.MINIMAP.equals(id)?"Minimap":HudLayout.REGION.equals(id)?"Region Text":HudLayout.BOW.equals(id)?"Bow Accuracy":HudLayout.CONFIRM.equals(id)?"Kill Confirm":HudLayout.KILLS.equals(id)?"Kill Feed":HudLayout.SKATE.equals(id)?"Skate Combo":HudLayout.BOAT.equals(id)?"Boat HUD":"Chat tabs";
+            String label=HudLayout.TEAM_BAR.equals(id)?"Team Bar":HudLayout.CARD.equals(id)?"Player Card":HudLayout.MINIMAP.equals(id)?"Minimap":HudLayout.REGION.equals(id)?"Region Text":HudLayout.BOW.equals(id)?"Bow Accuracy":HudLayout.CONFIRM.equals(id)?"Kill Confirm":HudLayout.KILLS.equals(id)?"Kill Feed":HudLayout.SKATE.equals(id)?"Skate Combo":HudLayout.BOAT.equals(id)?"Boat HUD":HudLayout.CTW.equals(id)?"CTW Subtitle":"Chat tabs";
             drawString(fontRendererObj,fontRendererObj.trimStringToWidth(label+(on?"":" (disabled)"),f.w-36),f.x+19,gy+2,on?0xFFFFFFFF:0xFFAAAAAA);
             for(int i=0;i<4;i++){if(!resizable(id))break;int x=i%2==0?r.x:r.x+r.w,y=i<2?r.y:r.y+r.h;drawRect(x-2,y-2,x+3,y+3,color);}
             if(resizable(id)&&handle(r,mx,my)>=0)hover="Drag corner to resize";

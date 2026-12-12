@@ -4,8 +4,8 @@ import net.minecraft.client.gui.ScaledResolution;
 
 /** Screen-relative positions keep right/center alignment when GUI scale changes. */
 public final class HudLayout {
-    public static final String TABS="chat_tabs",KILLS="kill_feed",CONFIRM="kill_confirm",BOW="bow_accuracy",MINIMAP="minimap",REGION="region_text",TEAM_BAR="team_bar",CARD="touchdown_card",SKATE="skate_score",BOAT="boat_hud";
-    static boolean valid(String id){return TABS.equals(id)||KILLS.equals(id)||CONFIRM.equals(id)||BOW.equals(id)||MINIMAP.equals(id)||REGION.equals(id)||TEAM_BAR.equals(id)||CARD.equals(id)||SKATE.equals(id)||BOAT.equals(id);}
+    public static final String TABS="chat_tabs",KILLS="kill_feed",CONFIRM="kill_confirm",BOW="bow_accuracy",MINIMAP="minimap",REGION="region_text",TEAM_BAR="team_bar",CARD="touchdown_card",SKATE="skate_score",BOAT="boat_hud",CTW="ctw_subtitle";
+    static boolean valid(String id){return TABS.equals(id)||KILLS.equals(id)||CONFIRM.equals(id)||BOW.equals(id)||MINIMAP.equals(id)||REGION.equals(id)||TEAM_BAR.equals(id)||CARD.equals(id)||SKATE.equals(id)||BOAT.equals(id)||CTW.equals(id);}
     static final class Position {
         final double x,y;
         Position(double x,double y){if(!Double.isFinite(x)||!Double.isFinite(y))throw new IllegalArgumentException("Invalid HUD position");this.x=Math.max(0,Math.min(1,x));this.y=Math.max(0,Math.min(1,y));}
@@ -29,6 +29,12 @@ public final class HudLayout {
         if(REGION.equals(id))return new Position(1,.5865384615384616);
         if(SKATE.equals(id))return new Position(1,.9);
         if(BOW.equals(id))return new Position(0,.312621359223301);
+        // The action-bar place: centred just above the hotbar, where PGM's own timers sit.
+        if(CTW.equals(id)){
+            ScaledResolution sr=new ScaledResolution(MinecraftAccess.get());
+            return dragged(sr.getScaledWidth(),sr.getScaledHeight(),CtwSubtitles.WIDTH,CtwSubtitles.HEIGHT,
+                (sr.getScaledWidth()-CtwSubtitles.WIDTH)/2,sr.getScaledHeight()-59);
+        }
         return new Position(KILLS.equals(id)?1:0,0);
     }
     static Rect rect(int sw,int sh,int w,int h,Position p){

@@ -25,7 +25,7 @@
 | **Touchdown** | Draws the thrown Football and map flags as a 3D football, with a short player card for each touchdown. |
 | **Boat HUD** | A movable boat icon at full strength only while you face northwest (the way placed boats always leave in 1.8.9), resting at a dim opacity you set everywhere else, with a gold arrow on it always pointing northwest. Can be limited to holding a boat or riding one. |
 | **CTF** | Capture the flag helpers; starts with a bobbing arrow in the flag's colour over whoever carries one and over a flag dropped on the ground, both drawn through walls. |
-| **CTW** | Capture the wool helpers; picked-up and captured wool broadcasts become centre-screen subtitles in the wool's colour, with an option to hide those lines in chat. |
+| **CTW** | Capture the wool helpers; picked-up and captured wool broadcasts become small action-bar subtitles copying the broadcast's colours 1:1, movable in the HUD editor, with an option to hide those lines in chat. |
 | **Region Borders** | Wireframes of the current map's regions, plus the region name you are standing in; OFF by default. |
 | **Minimap** | Per-map terrain meshes downloaded on demand in a square, player-centered isometric viewport; OFF by default. |
 | **Auto GG** | Says `gg` once per match, at the end only. |

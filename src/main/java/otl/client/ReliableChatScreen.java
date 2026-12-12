@@ -65,6 +65,10 @@ final class ReliableChatScreen extends GuiChat {
     }
     void select(String key){
         draggingScroll=null;
+        // An explicit pick of Team/Party is the player switching channel on purpose: it sticks
+        // (no temporary return) and proves channels are live even if the gate shut them off.
+        if(ChatRules.TEAM.equals(key)||ChatRules.PARTY.equals(key))ReliableChat.confirmChannels();
+        ReliableChat.session().temporaryReturn=null;
         if(!ReliableChat.tabKeys().contains(key)&&!(ReliableChat.fullChat()&&key.startsWith("pm:")&&ReliableChat.session().views.containsKey(key)))return;
         boolean different=!ReliableChat.session().selected.equals(key);
         if(different)storeDraft();ReliableChat.session().select(key);if(different)restoreDraft();inputField.setFocused(true);

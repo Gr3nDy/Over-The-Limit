@@ -2,9 +2,7 @@ package otl.client;
 
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.item.EnumDyeColor;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -12,15 +10,16 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /**
  * Capture the wool: PGM broadcasts every pickup and capture in chat, where a busy fight buries
- * them. The same lines are redrawn as a centre-screen subtitle instead, tinted with the wool's
- * colour, so a steal or a capture is impossible to miss.
+ * them. The same lines are redrawn as a small action-bar subtitle instead, colours and all,
+ * so a steal or a capture is impossible to miss.
  */
 final class CtwSubtitles {
     static final CtwSubtitles INSTANCE=new CtwSubtitles();
     /** How long a subtitle stays up, in nanoseconds: about two and a half seconds. */
     private static final long SHOW=2500000000L;
+    /** The subtitle box: action-bar wide, one text line tall, dragged around in the HUD editor. */
+    static final int WIDTH=220,HEIGHT=12;
     private static String text;
-    private static int tint=0xFFFFFF;
     private static long shownAt;
     private CtwSubtitles(){}
 
@@ -33,37 +32,8 @@ final class CtwSubtitles {
         return 0;
     }
 
-    /** The wool's colour from its name in the line ("light blue wool"), white when unnamed. */
-    static int woolTint(String plain){
-        if(plain==null)return 0xFFFFFF;
-        String line=plain.toLowerCase(Locale.ROOT);
-        for(EnumDyeColor dye:EnumDyeColor.values()){
-            String name=dyeName(dye);
-            if(name!=null&&line.contains(name+" wool"))return dye.getMapColor().colorValue;
-        }
-        return 0xFFFFFF;
-    }
-
-    private static String dyeName(EnumDyeColor dye){
-        switch(dye){
-            case WHITE:return "white";
-            case ORANGE:return "orange";
-            case MAGENTA:return "magenta";
-            case LIGHT_BLUE:return "light blue";
-            case YELLOW:return "yellow";
-            case LIME:return "lime";
-            case PINK:return "pink";
-            case GRAY:return "gray";
-            case SILVER:return "light gray";
-            case CYAN:return "cyan";
-            case PURPLE:return "purple";
-            case BLUE:return "blue";
-            case BROWN:return "brown";
-            case GREEN:return "green";
-            case RED:return "red";
-            case BLACK:return "black";
-            default:return null;
-        }
+    static HudLayout.Rect bounds(){
+        return HudLayout.bounds(HudLayout.CTW,WIDTH,HEIGHT);
     }
 
     @SubscribeEvent public void chat(ClientChatReceivedEvent event){
@@ -75,7 +45,7 @@ final class CtwSubtitles {
         if(kind==1&&!UtilitySettings.ctwPickupSubtitle)return;
         if(kind==2&&!UtilitySettings.ctwCaptureSubtitle)return;
         if(kind==0)return;
-        text=plain;tint=woolTint(plain);shownAt=System.nanoTime();
+        text=formatted.trim();shownAt=System.nanoTime();
         // The subtitle carries the line now; cancelling keeps it out of chat and the Reliable Chat tabs.
         if(UtilitySettings.ctwHideChat)event.setCanceled(true);
     }
@@ -84,26 +54,31 @@ final class CtwSubtitles {
         if(!HudStage.due(event)||text==null)return;
         Minecraft mc=MinecraftAccess.get();
         if(mc.thePlayer==null||mc.theWorld==null||mc.gameSettings.hideGUI||mc.currentScreen instanceof HudEditor)return;
-        long age=System.nanoTime()-shownAt;
-        if(age>=SHOW){text=null;return;}
-        float alpha=Math.min(1F,age/250000000F)*Math.min(1F,(SHOW-age)/600000000F);
-        if(alpha<=0.02F)return;
-        ScaledResolution scale=new ScaledResolution(mc);
-        String line=mc.fontRendererObj.trimStringToWidth(text,scale.getScaledWidth()/2);
-        int width=mc.fontRendererObj.getStringWidth(line);
-        int x=(scale.getScaledWidth()-width*2)/2,y=scale.getScaledHeight()/2-46;
-        int colour=((int)(alpha*255)<<24)|(tint&0xFFFFFF);
+        if(System.nanoTime()-shownAt>=SHOW){text=null;return;}
+        drawLine(text);
+    }
+
+    /** The broadcast copied 1:1, colours included, centred in its box at action-bar size. */
+    private static void drawLine(String formatted){
+        Minecraft mc=MinecraftAccess.get();
+        HudLayout.Rect r=bounds();
+        String line=mc.fontRendererObj.trimStringToWidth(formatted,r.w-4);
+        int x=r.x+(r.w-mc.fontRendererObj.getStringWidth(line))/2;
         boolean blend=org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND);
         GlStateManager.pushMatrix();
         try{
-            GlStateManager.translate(x,y,0);GlStateManager.scale(2F,2F,1F);
             GlStateManager.enableBlend();GlStateManager.tryBlendFuncSeparate(770,771,1,0);
-            mc.fontRendererObj.drawStringWithShadow(line,0,0,colour);
+            mc.fontRendererObj.drawStringWithShadow(line,x,r.y+2,0xFFFFFFFF);
         }finally{
             GlStateManager.popMatrix();
             if(blend)GlStateManager.enableBlend();else GlStateManager.disableBlend();
             GlStateManager.color(1F,1F,1F,1F);
         }
+    }
+
+    /** A sample broadcast in PGM's own colours, so the editor box shows what live subtitles look like. */
+    static void drawPreview(){
+        drawLine("\u00a79(Blue) \u00a7aLime Wool\u00a7f was picked up by \u00a7eyatty95\u00a7f for \u00a79Blue");
     }
 
     @SubscribeEvent public void unload(WorldEvent.Unload event){

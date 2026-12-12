@@ -8,6 +8,8 @@ final class ChatWelcomeGate {
     private static final Pattern PLAYER_LINE=Pattern.compile("^(?:<[A-Za-z0-9_]{1,16}>\\s*|[A-Za-z0-9_]{1,16}\\s*[:>\\u00bb]\\s*).*$",Pattern.DOTALL);
     private boolean enabled=true,confirmed,title,description;
     boolean enabled(){return enabled;}
+    /** Something proved channels are live (a team/party line, or the player picking a tab). */
+    void confirm(){enabled=true;confirmed=true;title=description=false;}
     void reset(){enabled=true;confirmed=false;worldChanged();}
     /**
      * A new world is the teleport into a match: full chat is back even before the map's own

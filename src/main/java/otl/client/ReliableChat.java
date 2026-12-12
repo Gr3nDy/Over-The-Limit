@@ -29,6 +29,8 @@ public final class ReliableChat {
     private static long contextVersion;
     static boolean active(){UtilitySettings.load();observeContext();return UtilitySettings.chat&&ServerScope.active();}
     static boolean fullChat(){observeContext();return ServerScope.active()&&welcomeGate.enabled();}
+    /** Explicit channel evidence (a tab pick): reopen the gate the welcome heading may have missed. */
+    static void confirmChannels(){welcomeGate.confirm();}
     static long contextVersion(){observeContext();return contextVersion;}
     /** The All tab is the client's own chat, untouched: everything printed there shows up. */
     static boolean onAll(){return ChatRules.ALL.equals(session().selected);}
@@ -166,8 +168,11 @@ public final class ReliableChat {
             if(!visible.contains(key)&&visible.size()<3)visible.add(key);return v;
         }
         void select(String key){
-            if(!fullChat()){selected=ChatRules.ALL;views.get(ChatRules.ALL).unread=0;return;}
-            View v=views.get(key);if(v==null)return;v.closed=false;
+            View v=views.get(key);if(v==null)return;
+            // Picking a real channel is proof enough that channels are live; without this a
+            // welcome heading the gate failed to recognise stranded the player on All all match.
+            if(!ChatRules.ALL.equals(key))welcomeGate.confirm();
+            v.closed=false;
             if(key.startsWith("pm:")&&!visible.contains(key)){
                 if(visible.size()==3){String replace=null;long oldest=Long.MAX_VALUE;for(String k:visible)if(!k.equals(selected)&&views.get(k).used<oldest){oldest=views.get(k).used;replace=k;}if(replace!=null)visible.remove(replace);}
                 visible.add(key);
@@ -224,6 +229,10 @@ public final class ReliableChat {
     }
     static void receive(IChatComponent text,int id){
         Session s=session();String formatted=text.getFormattedText();
+        ChatRules.Route r=ChatRules.classify(formatted);
+        // A team/party line proves channels are live even when the welcome heading was missed;
+        // without this the gate stayed shut all match and every such line never reached its tab.
+        if(ChatRules.TEAM.equals(r.key)||ChatRules.PARTY.equals(r.key))welcomeGate.confirm();
         if(fullChat()&&ChatRules.commandWarning(formatted)&&recentCommand!=null&&recentCommand.host.equals(ServerScope.current())&&System.nanoTime()-recentCommand.time<8000000000L&&s.views.containsKey(recentCommand.key)){
             // On the All tab the warning is already in the client's own chat; anywhere else it has
             // to be copied into the channel that spoke, or the player never sees it.
@@ -233,7 +242,6 @@ public final class ReliableChat {
         // The All tab is the client's own chat, which receives every line anyway.
         String self=MinecraftAccess.get().thePlayer==null?"":MinecraftAccess.get().thePlayer.getName();boolean own=!self.isEmpty()&&ChatRules.authoredBy(formatted,self);
         if(!fullChat())return;
-        ChatRules.Route r=ChatRules.classify(text.getFormattedText());
         if(r.key.startsWith("pm:")){
             View v=s.pm(r.key,r.name);
             if(r.outgoing){
