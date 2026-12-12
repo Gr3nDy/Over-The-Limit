@@ -266,11 +266,12 @@ final class TabListMenu {
     }
 
     static IChatComponent headerOf(Minecraft mc){
-        return mc.ingameGUI==null?null:overlayText(mc.ingameGUI.getTabList(),0,"header","field_175256_i");
+        // Vanilla declares footer before header, so the by-order fallback indices are 1 and 0.
+        return mc.ingameGUI==null?null:overlayText(mc.ingameGUI.getTabList(),1,"header","field_175256_i");
     }
 
     static IChatComponent footerOf(Minecraft mc){
-        return mc.ingameGUI==null?null:overlayText(mc.ingameGUI.getTabList(),1,"footer","field_175255_h");
+        return mc.ingameGUI==null?null:overlayText(mc.ingameGUI.getTabList(),0,"footer","field_175255_h");
     }
 
     /**
@@ -639,8 +640,11 @@ final class TabListMenu {
                 Gui.drawRect(x,y,x+layout.cell-1,y+8,0x45FFFFFF);
             }
             // Short lists close under their own last row; tall ones stop above the hotbar.
+            // The server footer sits under the last row too, so the hint goes below it.
             String hint="Click a name \u00b7 middle-click to close";
-            int hintY=Math.min(layout.top+layout.rows*9+4,sh-60);
+            IChatComponent footer=footerOf(mc);
+            int below=layout.top+layout.rows*9+(footer==null?4:lines(mc,footer,sw)*mc.fontRendererObj.FONT_HEIGHT+6);
+            int hintY=Math.min(below,sh-60);
             int hx=(sw-mc.fontRendererObj.getStringWidth(hint))/2;
             Gui.drawRect(hx-4,hintY-2,hx+mc.fontRendererObj.getStringWidth(hint)+4,hintY+10,0x90000000);
             mc.fontRendererObj.drawStringWithShadow(hint,hx,hintY,BedrockUi.DIM);
