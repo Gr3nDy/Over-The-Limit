@@ -74,8 +74,8 @@ final class CtfFlags {
         return last+(now-last)*partial;
     }
 
-    /** One downward arrow at x/y/z; the phase comes from the entity's age so every arrow bobs on its own. */
-    private static void arrow(Minecraft mc,double x,double y,double z,int rgb,float phase){
+    /** One downward arrow at x/y/z; the phase comes from the entity's age so every arrow bobs on its own. Shared by CTF and CTW. */
+    static void arrow(Minecraft mc,double x,double y,double z,int rgb,float phase){
         RenderManager view=mc.getRenderManager();
         // Two hops per second: enough to catch the eye without becoming noise.
         float bob=(float)Math.sin(phase)*0.12F;
