@@ -41,6 +41,9 @@ final class AutoGg {
     public void receive(ClientChatReceivedEvent event){
         if(event.type==2)return; // action bar
         sync();
+        // A player's own words ending in "wins!" (a PM, team or global line) is not PGM ending
+        // the match; MatchEnd's pattern alone cannot tell them apart.
+        if(ChatRules.playerMessage(event.message.getFormattedText()))return;
         for(String line:ChatRules.plain(event.message.getUnformattedText()).split("[\\r\\n]+")){
             String text=line.trim();
             // Start lines come first: one of them can look like a result and must never say gg.
@@ -84,8 +87,13 @@ final class AutoGg {
         Minecraft mc=MinecraftAccess.get();
         // Read at the moment of sending, so turning either option off during the wait cancels it.
         if(!allowed(mc))return;
-        mc.thePlayer.sendChatMessage("gg");
+        mc.thePlayer.sendChatMessage(ggMessage());
         sentCount++;
+    }
+
+    /** The gg always goes to global chat: a plain "gg" inherits the server channel /msg, /r or /t last set. */
+    static String ggMessage(){
+        return ChatRules.channel(ChatRules.ALL)+" gg";
     }
 
     /** /map replies say "Playing X by Y" too, but they are not the start of a match. */
