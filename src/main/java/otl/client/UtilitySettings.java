@@ -131,6 +131,10 @@ public final class UtilitySettings {
     public static int touchdownCardAnimation=2;
     /** A contrail behind the thrown ball, drawn as a line strip instead of particles. */
     public static boolean touchdownTrail=true;
+    /** Capture the flag: flag carrier helpers. Off until the player asks for them. */
+    public static boolean ctf=false;
+    /** A bobbing arrow in the flag's colour above whoever carries a flag. */
+    public static boolean ctfCarrierMarker=true;
     /** Auto GG: say "gg" once when the match ends. Off by default: it speaks for the player. */
     public static boolean autoGg=true;
     /** Auto GG while watching as an observer; off keeps a spectator quiet. */
@@ -329,6 +333,8 @@ public final class UtilitySettings {
         read(j,"touchdown_football_3d",e->touchdownFootball3d=e.getAsBoolean());
         read(j,"touchdown_hide_ball_particles",e->touchdownHideBallParticles=e.getAsBoolean());
         read(j,"touchdown_trail",e->touchdownTrail=e.getAsBoolean());
+        read(j,"ctf",e->ctf=e.getAsBoolean());
+        read(j,"ctf_carrier_marker",e->ctfCarrierMarker=e.getAsBoolean());
         read(j,"touchdown_card",e->touchdownCard=e.getAsBoolean());
         if(j.has("touchdown_card_animation"))read(j,"touchdown_card_animation",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
         else read(j,"touchdown_card_entrance",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
@@ -477,6 +483,8 @@ public final class UtilitySettings {
             j.addProperty("touchdown_football_3d",touchdownFootball3d);
             j.addProperty("touchdown_hide_ball_particles",touchdownHideBallParticles);
             j.addProperty("touchdown_trail",touchdownTrail);
+            j.addProperty("ctf",ctf);
+            j.addProperty("ctf_carrier_marker",ctfCarrierMarker);
             j.addProperty("touchdown_card",touchdownCard);
             j.addProperty("touchdown_card_animation",touchdownCardAnimation);
             j.addProperty("auto_gg",autoGg);

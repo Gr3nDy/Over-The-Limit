@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.10.25
+
+- New **CTF** module, a home for capture-the-flag helpers. First feature: a **carrier marker** — a small arrow bobbing over the head of whoever is carrying a flag, tinted with that flag's own colour and drawn through walls, so you can see the carrier across the map. OFF by default.
+
 ## v0.10.24
 
 - Two more rides, picked the same way as the cart: a **luggage dolly** and a **kick scooter**. Both are new meshes on the existing ride slot, so they share the loadout, `/skateboard dolly` / `/skateboard scooter`, and the sync field — other OTL players see them too. Baked by `mockups/render-rides.py`, which now generates the cart as well.

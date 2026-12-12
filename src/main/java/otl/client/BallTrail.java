@@ -73,12 +73,21 @@ final class BallTrail {
     }
 
     private static int arrowColor(Minecraft mc,EntityArrow arrow){
-        if(!(arrow.shootingEntity instanceof EntityPlayer))return 0xFFFFFF;
-        EntityPlayer shooter=(EntityPlayer)arrow.shootingEntity;
-        int override=shooter==mc.thePlayer?UtilitySettings.bowOwnTrailColor:UtilitySettings.bowOtherTrailColor;
+        EntityPlayer shooter=arrow.shootingEntity instanceof EntityPlayer?(EntityPlayer)arrow.shootingEntity:null;
+        int override=trailOverride(shooter==mc.thePlayer,shooter!=null,UtilitySettings.bowOwnTrailColor,UtilitySettings.bowOtherTrailColor);
         if(override>=0)return override;
+        if(shooter==null)return 0xFFFFFF;
         char code=nameColorCode(shooter.getDisplayName().getFormattedText(),shooter.getName());
         return code=='r'?0xFFFFFF:mc.fontRendererObj.getColorCode(code);
+    }
+
+    /**
+     * Which explicit colour applies, or -1 to use the nametag. An arrow whose thrower is not loaded
+     * (fired outside view distance, dispenser traps) has no name to read, so it takes the
+     * other-players colour instead of dropping to white.
+     */
+    static int trailOverride(boolean own,boolean known,int ownOverride,int otherOverride){
+        return known&&own?ownOverride:otherOverride;
     }
 
     static char nameColorCode(String formatted,String name){

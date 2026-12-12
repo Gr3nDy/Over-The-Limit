@@ -149,6 +149,8 @@
   "touchdown_trail": true,
   "touchdown_card": true,
   "touchdown_card_animation": 2,
+  "ctf": false,
+  "ctf_carrier_marker": true,
   "auto_gg": true,
   "auto_gg_observer": true,
   "auto_gg_delay": 3600,

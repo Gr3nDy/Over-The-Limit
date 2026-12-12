@@ -10,6 +10,15 @@ public class BowTrailColorTest {
         assertEquals('r',BallTrail.nameColorCode("Alex","Alex"));
     }
 
+    /** -1 means the nametag decides; an arrow with no known thrower still honours the other colour. */
+    @Test public void anUnloadedThrowerUsesTheOtherPlayersColour(){
+        assertEquals(-1,BallTrail.trailOverride(true,true,-1,-1));
+        assertEquals(0x00FF00,BallTrail.trailOverride(true,true,0x00FF00,-1));
+        assertEquals(0xFF0000,BallTrail.trailOverride(false,true,-1,0xFF0000));
+        assertEquals(0xFF0000,BallTrail.trailOverride(false,false,-1,0xFF0000));
+        assertEquals(-1,BallTrail.trailOverride(false,false,-1,-1));
+    }
+
     @Test public void acceptsRgbAndBlankButRejectsIncompleteColors(){
         assertEquals(0x55FFFF,BowOptimizerSettings.trailColorInput("#55ffff"));
         assertEquals(0,BowOptimizerSettings.trailColorInput("000000"));
