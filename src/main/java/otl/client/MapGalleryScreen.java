@@ -198,9 +198,8 @@ final class MapGalleryScreen extends GuiScreen {
             // A map whose picture lives in its own "default" world shows that card alone, never a bare base card.
             if(bundled==null&&MapPreview.hasDefaultWorld(dir))continue;
             // The default world's card stands in for its base map, so both repositories dedupe to one.
-            String key=bundled==null?MapPreview.relative(dir):bundled.endsWith("/default")?MapInfo.parent(bundled):bundled;
-            if(key==null)key=dir;
-            if(!emitted.add(key.toLowerCase(Locale.ROOT)))continue;
+            String key=bundled==null?dir:bundled.endsWith("/default")?MapInfo.parent(bundled):bundled;
+            if(bundled!=null&&!emitted.add(key))continue;
             if(q.isEmpty()){
                 out.add(p);
             } else {
