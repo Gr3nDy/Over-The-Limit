@@ -18,6 +18,11 @@ public class AutoGgTest {
         assertFalse(AutoGg.switchesAway(null));
     }
 
+    @Test public void theGgTextMatchesTheChannel(){
+        assertEquals("gg",AutoGg.ggText(false));
+        assertEquals("!gg",AutoGg.ggText(true));
+    }
+
     /**
      * The trigger hole this guards: a PM body ending in "wins!" matches MatchEnd's pattern, so
      * only the player-message check keeps private chatter from ending the match.

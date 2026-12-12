@@ -92,8 +92,8 @@ final class AutoGg {
         sendAt=0;
         Minecraft mc=MinecraftAccess.get();
         // Read at the moment of sending, so turning either option off during the wait cancels it.
-        if(!allowed(mc)||nonGlobalChannel)return;
-        mc.thePlayer.sendChatMessage("gg");
+        if(!allowed(mc))return;
+        mc.thePlayer.sendChatMessage(ggText(nonGlobalChannel));
         sentCount++;
     }
 
@@ -114,6 +114,11 @@ final class AutoGg {
         String text=command==null?"":command.trim().toLowerCase(Locale.ROOT);
         if(text.startsWith("/g ")||text.equals("/g")||text.startsWith("/global"))nonGlobalChannel=false;
         else if(switchesAway(text))nonGlobalChannel=true;
+    }
+
+    /** "gg" in global; "!gg" when the last channel command left a non-global channel in charge. */
+    static String ggText(boolean nonGlobal){
+        return nonGlobal?"!gg":"gg";
     }
 
     /** Commands that leave PGM in a private, team or party channel instead of global. */
