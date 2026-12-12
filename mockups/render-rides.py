@@ -41,9 +41,9 @@ LAYERS = {
     "cart": {"steel": STEEL, "dark": DARK, "red": RED, "rubber": RUBBER},
     "dolly": {"frame": STEEL, "plate": DARK, "tape": (48, 50, 56), "bar": RED,
               "rubber": RUBBER},
-    # A kids' scooter: painted teal frame, yellow grips, charcoal deck with black tape.
-    "scooter": {"frame": (24, 198, 180), "stem": (16, 158, 144), "deck": (52, 54, 62),
-                "tape": (30, 32, 36), "handle": (240, 196, 40), "rubber": RUBBER},
+    # A stunt scooter: gunmetal frame, black stem, teal grips. Nothing decorative survives.
+    "scooter": {"frame": (62, 66, 76), "stem": (36, 39, 45), "deck": (70, 74, 84),
+                "tape": (30, 32, 36), "handle": (24, 198, 180), "rubber": RUBBER},
 }
 
 PATCH, COLOR = {}, {}
@@ -251,34 +251,27 @@ SCOOTER_W = 0.17  # wide enough to look like a deck under two feet, not a stick
 
 
 def scooter():
-    """A chunky kick scooter: painted frame, kicktail, folding hinge, yellow grips.
+    """A stunt scooter, kept to the parts that read at a glance: one deck slab, a slim raked
+    stem, wide bars with fat grips, and a big front wheel. No rails, hinge or fender clutter.
 
-    Deliberately not the dolly's thin grey tubing. A rider sees this from behind at a distance,
-    so the silhouette and the paint both have to differ, not just the shape of the bar.
+    Deliberately not the dolly's thin grey tubing: black and gunmetal with teal grips, where
+    the dolly is grey steel with a red bar.
     """
     half = SCOOTER_W / 2
-    # Deck with a kicktail: two slabs, the back one lifted so the tail reads as bent up.
-    slab(-half, half, FLOOR - 0.030, FLOOR, -0.30, 0.16, "deck", top="tape")
-    slab(-half, half, FLOOR - 0.030, FLOOR + 0.035, 0.16, 0.30, "deck", top="tape")
-    # A rail along each edge of the deck, which the plain slab does not read as.
-    for x in (-half, half):
-        bar((x, FLOOR - 0.014, -0.30), (x, FLOOR - 0.014, 0.16), 0.016, "frame")
-    # Wheels: small and fat, the way a kick scooter's are.
-    wheel(0.0, 0.095, -0.40, 0.095, 0.055, "rubber")
-    wheel(0.0, 0.085, 0.36, 0.085, 0.050, "rubber")
-    # Fork blades down to the front axle.
-    for x in (-0.045, 0.045):
-        bar((x, FLOOR - 0.01, -0.28), (x, 0.095, -0.40), 0.024, "frame")
-    # Folding hinge, then a fat raked stem up to the bar.
-    slab(-0.055, 0.055, FLOOR - 0.02, FLOOR + 0.05, -0.30, -0.20, "frame")
-    bar((0.0, FLOOR + 0.02, -0.25), (0.0, SCOOTER_BAR, SCOOTER_STEM), 0.048, "stem")
-    # T-bar: painted bar, yellow grips at the ends.
-    bar((-0.21, SCOOTER_BAR, SCOOTER_STEM), (0.21, SCOOTER_BAR, SCOOTER_STEM), 0.034, "frame")
+    slab(-half, half, FLOOR - 0.030, FLOOR, -0.34, 0.34, "deck", top="tape")
+    # Wheels: big front, small back, the stunt-scooter way round.
+    wheel(0.0, 0.100, -0.42, 0.100, 0.050, "rubber")
+    wheel(0.0, 0.070, 0.38, 0.070, 0.045, "rubber")
+    # Twin fork blades down to the front axle.
+    for x in (-0.040, 0.040):
+        bar((x, FLOOR - 0.01, -0.31), (x, 0.100, -0.42), 0.020, "frame")
+    # A slim stem raking up to the bar.
+    bar((0.0, FLOOR - 0.01, -0.28), (0.0, SCOOTER_BAR, SCOOTER_STEM), 0.036, "stem")
+    # Wide bars, fat teal grips at the ends.
+    bar((-0.23, SCOOTER_BAR, SCOOTER_STEM), (0.23, SCOOTER_BAR, SCOOTER_STEM), 0.030, "stem")
     for s in (-1, 1):
-        bar((s * 0.125, SCOOTER_BAR, SCOOTER_STEM), (s * 0.215, SCOOTER_BAR, SCOOTER_STEM),
-            0.046, "handle")
-    # Brake fender hugging the back wheel.
-    slab(-0.06, 0.06, 0.175, 0.20, 0.24, 0.34, "frame")
+        bar((s * 0.140, SCOOTER_BAR, SCOOTER_STEM), (s * 0.235, SCOOTER_BAR, SCOOTER_STEM),
+            0.042, "handle")
 
 
 # ----------------------------------------------------------------------------- bake

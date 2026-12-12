@@ -52,9 +52,9 @@ final class AnimClips {
         p.set(AnimPose.BODY,0.14f,0f,0f);
         // The bar is in front of the rider and a negative arm angle reaches forward, so these
         // are negative; a positive angle would put both hands behind the rider, holding air.
-        p.set(AnimPose.RIGHT_ARM,-1.20f,0.06f,0.28f);
-        p.set(AnimPose.LEFT_ARM,-1.20f,-0.06f,-0.28f);
-        p.elbowRight=0.30f;p.elbowLeft=0.30f;
+        p.set(AnimPose.RIGHT_ARM,-1.28f,0.03f,0.10f);
+        p.set(AnimPose.LEFT_ARM,-1.28f,-0.03f,-0.10f);
+        p.elbowRight=0.14f;p.elbowLeft=0.14f;
     }
 
     /**
@@ -70,9 +70,9 @@ final class AnimClips {
         p.set(AnimPose.BODY,-0.15f,0f,0f);
         // The frame stands behind the rider, so the hands go back (positive) and down onto the
         // bar; a negative angle would reach out in front of the plate, holding nothing.
-        p.set(AnimPose.RIGHT_ARM,0.85f,0.10f,0.32f);
-        p.set(AnimPose.LEFT_ARM,0.85f,-0.10f,-0.32f);
-        p.elbowRight=0.24f;p.elbowLeft=0.24f;
+        p.set(AnimPose.RIGHT_ARM,0.95f,0.05f,0.12f);
+        p.set(AnimPose.LEFT_ARM,0.95f,-0.05f,-0.12f);
+        p.elbowRight=0.12f;p.elbowLeft=0.12f;
     }
 
     /** The ride's standing pose: a deck rides side-on, the other rides face the way they roll. */
