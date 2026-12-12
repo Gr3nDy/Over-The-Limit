@@ -6,14 +6,6 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class DtmMonumentsTest {
-    @Test public void onlyDestroyMapsShowMonumentMarkers(){
-        assertTrue(DtmMonuments.monumentMap("dtm"));
-        assertTrue(DtmMonuments.monumentMap("DTC"));
-        assertFalse(DtmMonuments.monumentMap("ctw"));
-        assertFalse(DtmMonuments.monumentMap(""));
-        assertFalse(DtmMonuments.monumentMap(null));
-    }
-
     /** A 2x2 target is marked in its middle, not on a corner block. */
     @Test public void theMarkerCentresOnTheBlockBox(){
         double[] c=DtmMonuments.center(new double[]{10,20,30,12,21,32});

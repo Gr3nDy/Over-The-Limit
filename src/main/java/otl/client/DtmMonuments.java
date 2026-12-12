@@ -21,11 +21,6 @@ final class DtmMonuments {
     static final DtmMonuments INSTANCE=new DtmMonuments();
     private DtmMonuments(){}
 
-    static boolean monumentMap(String gamemode){
-        String mode=MapInfo.norm(gamemode);
-        return mode.equals("dtm")||mode.equals("dtc");
-    }
-
     /** Centre of a box in the MapInfo format {minx,miny,minz,maxx,maxy,maxz} with exclusive max. */
     static double[] center(double[] box){
         return new double[]{(box[0]+box[3])/2D,(box[1]+box[4])/2D,(box[2]+box[5])/2D};
@@ -54,7 +49,8 @@ final class DtmMonuments {
     @SubscribeEvent public void render(RenderWorldLastEvent event){
         if(!UtilitySettings.dtm||(!UtilitySettings.dtmArrow&&!UtilitySettings.dtmOutline)||FaceDoll.preview)return;
         MapInfo map=Regions.currentMap();
-        if(map==null||map.monuments.isEmpty()||!monumentMap(map.gamemode))return;
+        // Having parsed monument boxes is the gate: gamemode labels vary (dtm, dtc, dtcm, none).
+        if(map==null||map.monuments.isEmpty())return;
         Minecraft mc=MinecraftAccess.get();
         if(mc.theWorld==null||mc.getRenderViewEntity()==null)return;
         float partial=event.partialTicks;
