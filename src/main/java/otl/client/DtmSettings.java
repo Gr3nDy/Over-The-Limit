@@ -16,7 +16,7 @@ public final class DtmSettings extends SettingsScreen {
         buttonList.add(new NeutralButton(1,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Monument arrow: "+(UtilitySettings.dtmArrow?"ON":"OFF"),false));
         buttonList.add(new NeutralButton(2,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Block outline: "+(UtilitySettings.dtmOutline?"ON":"OFF"),false));
         buttonList.add(new NeutralButton(3,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Pick marker colour...",false));
-        panel.note("A bobbing arrow centred over each monument block that still has to come down, plus an outline box around it, both drawn through walls and in the picked colour. Blocks already destroyed stop being marked.");
+        panel.note("A bobbing arrow centred over each monument's blocks (drawn through walls), plus one outline box around those blocks in the picked colour. Only the monument's declared material counts, so blocks you place are not targets, and terrain hides the outline. Destroyed blocks stop being marked.");
         back(4);
     }
     protected void actionPerformed(GuiButton b){

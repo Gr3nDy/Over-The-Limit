@@ -14,9 +14,11 @@ import org.lwjgl.opengl.GL14;
 
 /**
  * Destroy the monument: the blocks that have to come down are the map's monument blocks, read
- * from its XML like the region borders. Each one gets the CTF-style bobbing arrow centred over
- * it (the middle of a 2x2 included) and, optionally, an outline box in the picked colour. Both
- * draw through walls, and a block that is gone stops being marked.
+ * from its XML like the region borders. Only blocks of the declared monument materials count,
+ * so blocks a player placed inside the region are not targets. Each monument gets the CTF-style
+ * bobbing arrow centred over its blocks (the middle of a 2x2 included) and, optionally, one
+ * outline box around them in the picked colour. The arrow draws through walls; the outline is
+ * depth-tested, so walls hide it. A block that is gone stops being marked.
  */
 final class DtmMonuments {
     static final DtmMonuments INSTANCE=new DtmMonuments();
@@ -27,8 +29,34 @@ final class DtmMonuments {
         return new double[]{(box[0]+box[3])/2D,(box[1]+box[4])/2D,(box[2]+box[5])/2D};
     }
 
-    /** The actual blocks still standing inside a monument region; a huge region falls back to its box. */
-    static java.util.List<int[]> blocks(Minecraft mc,double[] box){
+    /** Blocks matching the materials the XML declares; empty when it declares none we know. */
+    static java.util.Set<Block> materialBlocks(java.util.List<String> declared){
+        java.util.Set<Block> out=new java.util.HashSet<>();
+        if(declared==null)return out;
+        for(String text:declared){
+            if(text==null)continue;
+            String line=text.toLowerCase(java.util.Locale.ROOT);
+            if(line.contains("obsidian"))out.add(Blocks.obsidian);
+            if(line.contains("emerald"))out.add(Blocks.emerald_block);
+            if(line.contains("gold block"))out.add(Blocks.gold_block);
+            if(line.contains("ender stone"))out.add(Blocks.end_stone);
+            if(line.contains("stained clay"))out.add(Blocks.stained_hardened_clay);
+            if(line.contains("hardened clay"))out.add(Blocks.hardened_clay);
+            if(line.contains("clay"))out.add(Blocks.clay);
+            if(line.contains("beacon"))out.add(Blocks.beacon);
+            if(line.contains("tnt"))out.add(Blocks.tnt);
+            if(line.contains("iron block"))out.add(Blocks.iron_block);
+            if(line.contains("diamond"))out.add(Blocks.diamond_block);
+            if(line.contains("bedrock"))out.add(Blocks.bedrock);
+            if(line.contains("stained glass"))out.add(Blocks.stained_glass);
+            else if(line.contains("glass"))out.add(Blocks.glass);
+            if(line.contains("wool"))out.add(Blocks.wool);
+        }
+        return out;
+    }
+
+    /** The monument blocks still standing inside a region: declared materials only, when declared. */
+    static java.util.List<int[]> blocks(Minecraft mc,double[] box,java.util.Set<Block> materials){
         java.util.List<int[]> cells=new ArrayList<>();
         if(mc==null||mc.theWorld==null)return cells;
         int x0=(int)Math.floor(box[0]),y0=(int)Math.floor(box[1]),z0=(int)Math.floor(box[2]);
@@ -38,8 +66,10 @@ final class DtmMonuments {
             cells.add(new int[]{x0,y0,z0,x1-x0+1,y1-y0+1,z1-z0+1});
             return cells;
         }
-        for(int x=x0;x<=x1;x++)for(int y=y0;y<=y1;y++)for(int z=z0;z<=z1;z++)
-            if(block(mc,x,y,z)!=Blocks.air)cells.add(new int[]{x,y,z,1,1,1});
+        for(int x=x0;x<=x1;x++)for(int y=y0;y<=y1;y++)for(int z=z0;z<=z1;z++){
+            Block block=block(mc,x,y,z);
+            if(block!=Blocks.air&&(materials.isEmpty()||materials.contains(block)))cells.add(new int[]{x,y,z,1,1,1});
+        }
         return cells;
     }
 
@@ -70,26 +100,26 @@ final class DtmMonuments {
         double cy=lerpm(camera.lastTickPosY,camera.posY,partial);
         double cz=lerpm(camera.lastTickPosZ,camera.posZ,partial);
         int rgb=UtilitySettings.dtmOutlineColor&0xFFFFFF;
-        java.util.List<int[]> outlined=new ArrayList<>();
+        java.util.Set<Block> materials=materialBlocks(map.monumentMaterials);
         for(double[] box:map.monuments){
-            java.util.List<int[]> cells=blocks(mc,box);
+            java.util.List<int[]> cells=blocks(mc,box,materials);
             if(cells.isEmpty())continue;
-            outlined.addAll(cells);
+            double[] bounds=blockBounds(cells);
+            if(UtilitySettings.dtmOutline)outline(bounds,cx,cy,cz,rgb);
             if(UtilitySettings.dtmArrow){
-                double[] bounds=blockBounds(cells);
                 double[] c=center(bounds);
                 CtfFlags.arrow(mc,c[0]-cx,bounds[4]+0.55-cy,c[2]-cz,rgb,(mc.thePlayer.ticksExisted+partial)*0.2F);
             }
         }
-        if(UtilitySettings.dtmOutline&&!outlined.isEmpty())outline(outlined,cx,cy,cz,rgb);
     }
 
     private static double lerpm(double last,double now,float partial){
         return last+(now-last)*partial;
     }
 
-    /** The twelve edges of every block that still has to come down, through walls. */
-    private static void outline(java.util.List<int[]> cells,double cx,double cy,double cz,int rgb){
+    /** The twelve edges of the monument blocks as one box, depth-tested so terrain hides it. */
+    private static void outline(double[] bounds,double cx,double cy,double cz,int rgb){
+        double x0=bounds[0]-cx,x1=bounds[3]-cx,y0=bounds[1]-cy,y1=bounds[4]-cy,z0=bounds[2]-cz,z1=bounds[5]-cz;
         boolean blend=GL11.glIsEnabled(GL11.GL_BLEND),depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE),texture=GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
         boolean lighting=GL11.glIsEnabled(GL11.GL_LIGHTING),alpha=GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
@@ -102,16 +132,12 @@ final class DtmMonuments {
             GlStateManager.disableTexture2D();GlStateManager.disableLighting();GlStateManager.disableCull();
             GlStateManager.disableAlpha();GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(770,771,1,0);
-            GlStateManager.disableDepth();GlStateManager.depthMask(false);
             GlStateManager.color((rgb>>16&255)/255F,(rgb>>8&255)/255F,(rgb&255)/255F,0.9F);
             GL11.glLineWidth(2.5F);
             GL11.glBegin(GL11.GL_LINES);
-            for(int[] cell:cells){
-                double x0=cell[0]-cx,x1=cell[0]+cell[3]-cx,y0=cell[1]-cy,y1=cell[1]+cell[4]-cy,z0=cell[2]-cz,z1=cell[2]+cell[5]-cz;
-                edge(x0,y0,z0,x1,y0,z0);edge(x1,y0,z0,x1,y0,z1);edge(x1,y0,z1,x0,y0,z1);edge(x0,y0,z1,x0,y0,z0);
-                edge(x0,y1,z0,x1,y1,z0);edge(x1,y1,z0,x1,y1,z1);edge(x1,y1,z1,x0,y1,z1);edge(x0,y1,z1,x0,y1,z0);
-                edge(x0,y0,z0,x0,y1,z0);edge(x1,y0,z0,x1,y1,z0);edge(x1,y0,z1,x1,y1,z1);edge(x0,y0,z1,x0,y1,z1);
-            }
+            edge(x0,y0,z0,x1,y0,z0);edge(x1,y0,z0,x1,y0,z1);edge(x1,y0,z1,x0,y0,z1);edge(x0,y0,z1,x0,y0,z0);
+            edge(x0,y1,z0,x1,y1,z0);edge(x1,y1,z0,x1,y1,z1);edge(x1,y1,z1,x0,y1,z1);edge(x0,y1,z1,x0,y1,z0);
+            edge(x0,y0,z0,x0,y1,z0);edge(x1,y0,z0,x1,y1,z0);edge(x1,y0,z1,x1,y1,z1);edge(x0,y0,z1,x0,y1,z1);
             GL11.glEnd();
         }finally{
             GlStateManager.popMatrix();GlStateManager.depthMask(mask);

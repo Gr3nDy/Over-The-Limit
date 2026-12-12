@@ -6,8 +6,7 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class DtmMonumentsTest {
-    /** A 2x2 target is marked in its middle, not on a corner block. */
-    @Test public void theMarkerCentresOnTheBlockBox(){
+    /** A 2x2 target is marked in its middle, not on a corner block. */    @Test public void theMarkerCentresOnTheBlockBox(){
         double[] c=DtmMonuments.center(new double[]{10,20,30,12,21,32});
         assertEquals(11.0,c[0],1E-9);assertEquals(20.5,c[1],1E-9);assertEquals(31.0,c[2],1E-9);
     }
@@ -22,9 +21,14 @@ public class DtmMonumentsTest {
         assertEquals(6.0,c[0],1E-9);assertEquals(12.0,bounds[4],1E-9);
     }
 
+    /** Declared monument materials are read from the XML so only real targets get outlined. */
+    @Test public void declaredMaterialsAreReadFromTheXml(){
+        assertTrue(MapInfo.read("dtm/acear_ii",true,null,id->null).monumentMaterials.toString().contains("obsidian"));
+        assertTrue(MapInfo.read("arcade/salvo",true,null,id->null).monumentMaterials.toString().contains("stained clay"));
+    }
+
     /** acear_ii wraps its monument cuboid in a region inside a destroyable. */
-    @Test public void bundledDtmMonumentsAreParsed(){
-        MapInfo map=MapInfo.read("dtm/acear_ii",true,null,id->null);
+    @Test public void bundledDtmMonumentsAreParsed(){        MapInfo map=MapInfo.read("dtm/acear_ii",true,null,id->null);
         assertFalse(map.monuments.isEmpty());
         boolean pillar=false;
         for(double[] box:map.monuments)if(box[0]==88&&box[3]==91&&box[1]==5&&box[4]==13)pillar=true;

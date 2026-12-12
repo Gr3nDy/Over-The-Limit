@@ -31,6 +31,8 @@ final class MapInfo {
     Region buildable;
     /** Destroyable monument block boxes from the map's <monuments>/<destroyables>; empty on other maps. */
     java.util.List<double[]> monuments=java.util.Collections.emptyList();
+    /** The materials those blocks are made of, as written in the XML; empty when undeclared. */
+    java.util.List<String> monumentMaterials=java.util.Collections.emptyList();
     boolean freeForAll;
 
     /** One map region, flattened to a bounding box; cylinders/circles/spheres use their extents. */
@@ -194,6 +196,7 @@ final class MapInfo {
                     String.join(", ",labels),dir,players,bundled,cache,String.join(", ",variants),incomplete,maxBuildHeight,kitBlocks,regions,teamOrder);
             result.buildable=buildableRegion(metadata,maxBuildHeight);
             result.monuments=monumentBoxes(metadata,regions,maxBuildHeight);
+            result.monumentMaterials=monumentMaterials(metadata);
             result.freeForAll=ffa!=null&&teams==null&&!metadata.incomplete;
             return result;
         }catch(Exception e){System.err.println("OTL: could not read map metadata "+dir+": "+e.getMessage());}
@@ -252,6 +255,17 @@ final class MapInfo {
     private static void addBox(List<double[]> out,double[] box){
         for(double[] existing:out)if(java.util.Arrays.equals(existing,box))return;
         out.add(box);
+    }
+
+    /** Every materials= declaration on monument containers and goals, kept as written. */
+    static java.util.List<String> monumentMaterials(MapXml meta){
+        java.util.List<String> out=new ArrayList<>();
+        for(Element e:meta.elements){
+            String tag=e.getTagName();
+            if((tag.equals("monuments")||tag.equals("destroyables")||tag.equals("monument")||tag.equals("destroyable"))
+                &&e.hasAttribute("materials"))out.add(meta.expand(e.getAttribute("materials")));
+        }
+        return out;
     }
 
     /** Only accept a complete, unconditional cuboid allow followed by a global deny. */
