@@ -11,7 +11,7 @@
 | Module | What it does |
 | --- | --- |
 | **Face Rig** | Animates skin-based eyes and expressions; includes an in-game editor. |
-| **Player Animation** | Nothing changes until you use it. **B** cycles wave, dance and cheer with an automatic third-person camera, and **N** pulls out a skateboard: one kick, then a balancing stance, with an ollie on crouch-and-jump. Other OTL players see your board and tricks. |
+| **Player Animation** | Nothing changes until you use it. **N** pulls out a skateboard: one kick, then a balancing stance, with an ollie on crouch-and-jump. Other OTL players see your board and tricks. |
 | **Skate Combo** | Trick names and a `Combo xN` chain pop while you ride, with chimes; grinds count their own ticks beside the name. Movable and resizable in the HUD editor. |
 | **Reliable Chat** | Adds channel/PM tabs, drafts, scrollable history and optional team speech bubbles. |
 | **Map Preview** | Shows book/chat map previews, a searchable gallery and `/map` info cards. |
@@ -23,6 +23,7 @@
 | **Kill Confirm** | Shows queued kill tags, streaks and immediate EXP feedback. |
 | **Bow Optimizer** | Separately toggleable optimization, movable live accuracy HUD, optional hit sound and crosshair hit marker. |
 | **Touchdown** | Draws the thrown Football and map flags as a 3D football, with a short player card for each touchdown. |
+| **Boat HUD** | A boat icon at full strength only while you face northwest (the way placed boats always leave in 1.8.9), resting at a dim opacity you set everywhere else. |
 | **CTF** | Capture the flag helpers; starts with a bobbing arrow in the flag's colour over whoever carries one and over a flag dropped on the ground, both drawn through walls. |
 | **CTW** | Capture the wool helpers; picked-up and captured wool broadcasts become centre-screen subtitles in the wool's colour, with an option to hide those lines in chat. |
 | **Region Borders** | Wireframes of the current map's regions, plus the region name you are standing in; OFF by default. |

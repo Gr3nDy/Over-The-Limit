@@ -5,13 +5,13 @@ import net.minecraft.client.gui.GuiScreen;
 
 import java.util.Locale;
 
-/** Player Animation options. The emote and skateboard keys live in Controls. */
+/** Player Animation options. The skateboard key lives in Controls. */
 public final class PlayerAnimSettings extends SettingsScreen {
     private final GuiScreen parent;
     public PlayerAnimSettings(GuiScreen parent){this.parent=parent;}
     public boolean doesGuiPauseGame(){return false;}
     protected String title(){return "Player Animation";}
-    protected String subtitle(){return "Emotes and the skateboard. Nothing changes until you use them.";}
+    protected String subtitle(){return "The skateboard. Nothing changes until you use it.";}
     protected void buildPanel(){
         resetButton("player_animation");
         panel.section("ANIMATION");

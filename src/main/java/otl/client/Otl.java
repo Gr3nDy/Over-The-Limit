@@ -57,7 +57,6 @@ public final class Otl {
     private final KeyBinding partyChat=new KeyBinding("key.otl.party_chat",Keyboard.KEY_NONE,"key.categories.otl");
     private final KeyBinding minimap=new KeyBinding("key.otl.minimap",Keyboard.KEY_M,"key.categories.otl");
     private final KeyBinding minimapZoom=new KeyBinding("key.otl.minimapzoom",Keyboard.KEY_SEMICOLON,"key.categories.otl");
-    private final KeyBinding emote=new KeyBinding("key.otl.emote",Keyboard.KEY_B,"key.categories.otl");
     private final KeyBinding skateboard=new KeyBinding("key.otl.skateboard",Keyboard.KEY_N,"key.categories.otl");
     private final java.util.Map<RenderPlayer,net.minecraft.client.model.ModelBase> vanillaPlayerModels=new java.util.HashMap<>();
     private final java.util.Map<RenderPlayer,AnimatedModelPlayer> animatedPlayerModels=new java.util.HashMap<>();
@@ -67,7 +66,6 @@ public final class Otl {
         ClientRegistry.registerKeyBinding(partyChat);
         ClientRegistry.registerKeyBinding(minimap);
         ClientRegistry.registerKeyBinding(minimapZoom);
-        ClientRegistry.registerKeyBinding(emote);
         ClientRegistry.registerKeyBinding(skateboard);
         MinecraftForge.EVENT_BUS.register(ReliableChat.INSTANCE);
         MinecraftForge.EVENT_BUS.register(KillFeed.INSTANCE);
@@ -100,6 +98,7 @@ public final class Otl {
         FMLCommonHandler.instance().bus().register(BallTrail.INSTANCE);
         MinecraftForge.EVENT_BUS.register(CtfFlags.INSTANCE);
         MinecraftForge.EVENT_BUS.register(CtwSubtitles.INSTANCE);
+        MinecraftForge.EVENT_BUS.register(BoatHud.INSTANCE);
         MinecraftForge.EVENT_BUS.register(BallParticles.INSTANCE);
         FMLCommonHandler.instance().bus().register(BallParticles.INSTANCE);
         MinecraftForge.EVENT_BUS.register(ArrowParticles.INSTANCE);
@@ -231,7 +230,6 @@ public final class Otl {
     @SubscribeEvent public void key(InputEvent.KeyInputEvent event){
         if(minimap.isPressed()){Minimap.INSTANCE.cycleView();return;}
         if(minimapZoom.isPressed()){Minimap.INSTANCE.cycleZoom();return;}
-        if(emote.isPressed()){PlayerAnim.emoteKey(MinecraftAccess.get());return;}
         if(skateboard.isPressed()){LockerWheel.open(MinecraftAccess.get(),skateboard.getKeyCode());return;}
         if(teamChat.isPressed()){ReliableChat.openChannel(ChatRules.TEAM);return;}
         if(partyChat.isPressed()){ReliableChat.openChannel(ChatRules.PARTY);return;}

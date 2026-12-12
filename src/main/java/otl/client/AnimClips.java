@@ -7,7 +7,6 @@ package otl.client;
  * bent limb never shears through the torso.
  */
 final class AnimClips {
-    static final int EMOTES=3;
     private static final float PI=(float)Math.PI;
     /** A relaxed standing bend: real people never lock their elbows. */
     private static final float STAND_ELBOW=0.16f;
@@ -175,60 +174,6 @@ final class AnimClips {
         p.set(AnimPose.LEFT_LEG,-0.28f*lower,0f,-0.06f);
         p.kneeRight=0.5f*lower;p.kneeLeft=0.54f*lower;
         p.elbowRight=-0.64f*reach-0.26f*lower;p.elbowLeft=-0.16f*lower;
-    }
-
-    /** Full-body emote; every part is replaced, so the clip owns the whole pose. */
-    static void emote(AnimPose p,int id,float t){
-        switch(Math.floorMod(id,EMOTES)){
-            case 0:wave(p,t);break;
-            case 1:dance(p,t);break;
-            default:cheer(p,t);
-        }
-    }
-
-    /** Arm up, elbow bent, forearm swinging from the elbow. The upper arm stays put. */
-    private static void wave(AnimPose p,float t){
-        float w=sin(t*0.55f);
-        p.set(AnimPose.HEAD,-0.05f,0.10f,0.12f);
-        p.set(AnimPose.BODY,0.02f,0f,0.02f*w);
-        p.set(AnimPose.RIGHT_ARM,-2.45f,0f,0.42f);
-        p.set(AnimPose.LEFT_ARM,0.05f,0f,-0.08f);
-        p.set(AnimPose.RIGHT_LEG,0.02f,0f,0.06f);
-        p.set(AnimPose.LEFT_LEG,-0.02f,0f,-0.06f);
-        p.elbowRight=0.95f+0.55f*w;
-        p.elbowRightZ=0.30f*w;
-        p.elbowLeft=STAND_ELBOW;
-        p.kneeRight=0.10f;p.kneeLeft=0.10f;
-    }
-
-    /** Alternating steps with the arms pumping: the knees and elbows carry the beat. */
-    private static void dance(AnimPose p,float t){
-        float w=sin(t*0.5f),c=cos(t*0.5f);
-        p.set(AnimPose.HEAD,0.04f*w,0.18f*w,0.08f*c);
-        p.set(AnimPose.BODY,0.04f,0f,0.05f*c);
-        p.set(AnimPose.RIGHT_ARM,-0.55f-0.85f*Math.max(0f,w),0f,0.45f);
-        p.set(AnimPose.LEFT_ARM,-0.55f-0.85f*Math.max(0f,-w),0f,-0.45f);
-        p.set(AnimPose.RIGHT_LEG,0.30f*w,0f,0.08f);
-        p.set(AnimPose.LEFT_LEG,-0.30f*w,0f,-0.08f);
-        p.elbowRight=1.05f+0.45f*Math.max(0f,w);
-        p.elbowLeft=1.05f+0.45f*Math.max(0f,-w);
-        p.kneeRight=0.25f+0.45f*Math.max(0f,w);
-        p.kneeLeft=0.25f+0.45f*Math.max(0f,-w);
-    }
-
-    /** Both arms overhead with a bounce; the elbows straighten as the arms go up. */
-    private static void cheer(AnimPose p,float t){
-        float b=Math.abs(sin(t*0.35f));
-        p.set(AnimPose.HEAD,-0.16f,0f,0f);
-        p.set(AnimPose.BODY,-0.04f+0.03f*b,0f,0f);
-        p.set(AnimPose.RIGHT_ARM,-2.70f,0f,0.28f);
-        p.set(AnimPose.LEFT_ARM,-2.70f,0f,-0.28f);
-        p.set(AnimPose.RIGHT_LEG,0.06f,0f,0.07f);
-        p.set(AnimPose.LEFT_LEG,0.06f,0f,-0.07f);
-        p.elbowRight=0.55f-0.35f*b;
-        p.elbowLeft=0.55f-0.35f*b;
-        p.kneeRight=0.08f+0.20f*b;
-        p.kneeLeft=0.08f+0.20f*b;
     }
 
     private static float sin(float v){return (float)Math.sin(v);}

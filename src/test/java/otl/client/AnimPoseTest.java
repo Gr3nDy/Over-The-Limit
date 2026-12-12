@@ -14,7 +14,7 @@ public class AnimPoseTest {
         }
     }
 
-    @Test public void nothingIsAppliedWithoutAnEmoteOrTheBoard(){
+    @Test public void nothingIsAppliedWithoutTheBoard(){
         // The model must stay exactly vanilla until the player asks for something: a clip that
         // quietly runs all the time is what made the whole body spin.
         AnimPose p=new AnimPose();
@@ -24,19 +24,6 @@ public class AnimPoseTest {
             assertEquals("part "+i+" not zero by default",0f,p.angle[i],1e-6f);
         }
         assertEquals(0f,p.elbowRight+p.elbowLeft+p.kneeRight+p.kneeLeft,1e-6f);
-    }
-
-    @Test public void everyEmoteReplacesTheWholeBody(){
-        for(int id=0;id<AnimClips.EMOTES;id++)for(float t=0;t<200;t+=4.7f){
-            AnimPose p=new AnimPose();
-            AnimClips.emote(p,id,t);
-            for(int i=0;i<AnimPose.PARTS;i++){
-                assertTrue("emote "+id+" left part "+i+" additive",p.replace[i]);
-                assertTrue("emote "+id+" part "+i+" = "+p.angle[i],
-                    Float.isFinite(p.angle[i])&&Math.abs(p.angle[i])<3.3f);
-            }
-            assertJointsSane("emote "+id,p);
-        }
     }
 
     /** Joints fold one way only, and never far enough to push a limb through the torso. */
@@ -49,17 +36,6 @@ public class AnimPoseTest {
 
     @Test public void everyPoseBendsItsJoints(){
         // The whole point of the split limbs: no clip may leave the elbows and knees locked straight.
-        for(int id=0;id<AnimClips.EMOTES;id++){
-            // Neither arm may be locked straight at any point, and each emote must drive one hard.
-            float strongest=0f;
-            for(float t=0f;t<40f;t+=1.7f){
-                AnimPose p=new AnimPose();
-                AnimClips.emote(p,id,t);
-                assertTrue("emote "+id+" locked an arm straight at t="+t,p.elbowRight>0.1f&&p.elbowLeft>0.1f);
-                strongest=Math.max(strongest,Math.max(p.elbowRight,p.elbowLeft));
-            }
-            assertTrue("emote "+id+" never bent an arm past a relaxed angle",strongest>0.4f);
-        }
         AnimPose skate=new AnimPose();
         AnimClips.skate(skate,-1f);
         assertTrue("the skate stance did not bend its knees",skate.kneeLeft>0.2f&&skate.kneeRight>0.2f);
@@ -278,7 +254,7 @@ public class AnimPoseTest {
     }
 
     @Test public void moduleIsRegisteredAndTogglesItsPreference(){
-        boolean animation=UtilitySettings.playerAnimation,camera=UtilitySettings.emoteCamera;
+        boolean animation=UtilitySettings.playerAnimation;
         try{
             OtlModule module=OtlModule.ALL.stream().filter(m->m.id.equals("player_animation")).findFirst().get();
             assertEquals("Player Animation",module.name);
@@ -287,7 +263,7 @@ public class AnimPoseTest {
             module.setEnabled(true);assertTrue(module.enabled());
             module.reset();assertTrue(module.enabled());
         }finally{
-            UtilitySettings.playerAnimation=animation;UtilitySettings.emoteCamera=camera;
+            UtilitySettings.playerAnimation=animation;
         }
     }
 }

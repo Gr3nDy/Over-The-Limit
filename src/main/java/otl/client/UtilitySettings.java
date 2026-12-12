@@ -59,10 +59,8 @@ public final class UtilitySettings {
         return new String[]{"Bottom Left","Bottom Right","Top Left","Top Right"}[Math.max(0,Math.min(3,tabChatPosition))];
     }
     public static boolean faceRig=true;
-    /** Limb animation: a breathing sway for everyone, plus local emotes and a skateboard. */
+    /** Limb animation: a breathing sway for everyone, plus a skateboard. */
     public static boolean playerAnimation=true;
-    /** Emotes switch to the front third-person view until a click, damage or walking. */
-    public static boolean emoteCamera=true;
     /** Show other OTL players' boards, and share your own, over the OTL Supabase project. */
     public static boolean boardShare=true;
     /** Grind sparks shown behind the board while riding a rail. */
@@ -141,6 +139,10 @@ public final class UtilitySettings {
     public static boolean ctwPickupSubtitle=true, ctwCaptureSubtitle=true;
     /** When a subtitle replaces a pickup/capture line, it is not also printed in chat. */
     public static boolean ctwHideChat=true;
+    /** Boat HUD: brightest when facing northwest, since placed boats always leave facing that way. */
+    public static boolean boatHud=false;
+    /** Boat icon opacity in percent while not facing northwest; 100 shows no difference at all. */
+    public static int boatHudOpacity=25;
     /** Auto GG: say "gg" once when the match ends. Off by default: it speaks for the player. */
     public static boolean autoGg=true;
     /** Auto GG while watching as an observer; off keeps a spectator quiet. */
@@ -211,7 +213,6 @@ public final class UtilitySettings {
         read(j,"reliable_chat",e->chat=e.getAsBoolean());
         read(j,"face_rig",e->faceRig=e.getAsBoolean());
         read(j,"player_animation",e->playerAnimation=e.getAsBoolean());
-        read(j,"emote_camera",e->emoteCamera=e.getAsBoolean());
         read(j,"board_share",e->boardShare=e.getAsBoolean());
         read(j,"skate_sparks",e->skateSparks=e.getAsBoolean());
         read(j,"skate_score",e->skateScore=e.getAsBoolean());
@@ -346,6 +347,8 @@ public final class UtilitySettings {
         read(j,"ctw_pickup_subtitle",e->ctwPickupSubtitle=e.getAsBoolean());
         read(j,"ctw_capture_subtitle",e->ctwCaptureSubtitle=e.getAsBoolean());
         read(j,"ctw_hide_chat",e->ctwHideChat=e.getAsBoolean());
+        read(j,"boat_hud",e->boatHud=e.getAsBoolean());
+        read(j,"boat_hud_opacity",e->boatHudOpacity=Math.max(0,Math.min(100,e.getAsInt())));
         read(j,"touchdown_card",e->touchdownCard=e.getAsBoolean());
         if(j.has("touchdown_card_animation"))read(j,"touchdown_card_animation",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
         else read(j,"touchdown_card_entrance",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
@@ -399,7 +402,6 @@ public final class UtilitySettings {
             JsonObject j=new JsonObject();j.addProperty("schema_version",1);j.addProperty("profile",profile);j.addProperty("reliable_chat",chat);j.addProperty("unread_counts",counts);j.addProperty("other_faces",otherFaces);j.addProperty("show_tab_chat",showTabChat);j.addProperty("tab_chat_typing_only",tabChatTypingOnly);j.addProperty("map_preview",mapPreview);j.addProperty("tab_chat_position",tabChatPosition);
             j.addProperty("face_rig",faceRig);
             j.addProperty("player_animation",playerAnimation);
-            j.addProperty("emote_camera",emoteCamera);
     j.addProperty("board_share",boardShare);
   j.addProperty("skate_sparks",skateSparks);
   j.addProperty("skate_score",skateScore);
@@ -501,6 +503,8 @@ public final class UtilitySettings {
             j.addProperty("ctw_pickup_subtitle",ctwPickupSubtitle);
             j.addProperty("ctw_capture_subtitle",ctwCaptureSubtitle);
             j.addProperty("ctw_hide_chat",ctwHideChat);
+            j.addProperty("boat_hud",boatHud);
+            j.addProperty("boat_hud_opacity",boatHudOpacity);
             j.addProperty("touchdown_card",touchdownCard);
             j.addProperty("touchdown_card_animation",touchdownCardAnimation);
             j.addProperty("auto_gg",autoGg);

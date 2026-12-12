@@ -18,14 +18,13 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /**
- * Client-side animation state: a skateboard and emotes for the local player. Nothing runs until
- * the player asks for it - no emote and no board means the model is left exactly vanilla.
- * Nothing is sent to the server. The board is shared with other OTL clients through
- * {@link BoardSync}; emotes stay local.
+ * Client-side animation state: a skateboard for the local player. Nothing runs until the player
+ * asks for it - no board means the model is left exactly vanilla. Nothing is sent to the server.
+ * The board is shared with other OTL clients through {@link BoardSync}.
  *
- * <p>The emote owns the camera until the player left-clicks, takes damage, starts moving, opens a
- * screen, changes the perspective themselves, dies or leaves the world. Every exit restores the
- * view that was saved when the emote started, and the click that ends it is swallowed.
+ * <p>Riding owns the camera until the player left-clicks, opens a screen, changes the perspective
+ * themselves, dies or leaves the world. Every exit restores the view that was saved when the
+ * board came out, and the click that ends it is swallowed.
  */
 final class PlayerAnim {
     static final PlayerAnim INSTANCE=new PlayerAnim();
@@ -36,8 +35,6 @@ final class PlayerAnim {
     /** One kick of the back leg; after it the player just balances and the board rolls. */
     private static final int PUSH_TICKS=12;
     private static final int LAND_TICKS=8;
-    /** Ticks the emote pose takes to fade in. */
-    private static final float EMOTE_FADE=4f;
     /**
      * The mesh is baked in real-world metres (0.815 x 0.217 x 0.131, wheels at Y=0). Real size is
      * tiny next to a Minecraft player, whose head alone is half a block wide, so the board is drawn
@@ -62,17 +59,12 @@ final class PlayerAnim {
         int landAt=-1;
         float landing;
         double airTop=Double.NaN;
-        /** -1 while no emote runs; emoteEnd holds the tick the last one stopped on. */
-        int emote=-1,emoteAt,emoteLast=-1,emoteEnd=-1;
-        boolean baseline;
-        float lastHealth;
-        int lastHurt;
         boolean lastGround;
     }
 
     private static final Map<Integer,State> STATES=new HashMap<>();
-    /** Two reusable poses: the base one, and the emote that blends on top of it. */
-    private static final AnimPose SCRATCH=new AnimPose(),EMOTE=new AnimPose();
+    /** The one reusable pose scratch space for building a rider's stance. */
+    private static final AnimPose SCRATCH=new AnimPose();
     private static boolean managing;
     private static int savedView,managedView;
 
@@ -98,7 +90,7 @@ final class PlayerAnim {
 
     static boolean posing(EntityPlayer p){
         State s=STATES.get(p.getEntityId());
-        return s!=null&&(s.board>0f||s.prevBoard>0f||s.emote>=0||s.emoteLast>=0)&&enabled();
+        return s!=null&&(s.board>0f||s.prevBoard>0f)&&enabled();
     }
 
     /**
@@ -161,14 +153,10 @@ final class PlayerAnim {
     }
 
     static void apply(AnimatedModelPlayer model,EntityPlayer p,float swing,float amount,float age){
-        Minecraft mc=MinecraftAccess.get();
         State s=STATES.get(p.getEntityId());
         if(s==null)return;
         float board=progress(s,age-p.ticksExisted);
-        if(board<=0f){
-            if(p==mc.thePlayer)emote(model,s,age);
-            return;
-        }
+        if(board<=0f)return;
         float partial=Math.max(0f,Math.min(1f,age-p.ticksExisted));
         float stow=s.prevStow+(s.stow-s.prevStow)*partial;
         float mount=AnimClips.mount(board);
@@ -230,51 +218,12 @@ final class PlayerAnim {
         return t>=0f&&t<=1f?t:-1f;
     }
 
-    /**
-     * The pose fades in when an emote starts and fades back out when it stops, so ending one never
-     * snaps the limbs. The stopped pose keeps playing while it fades, which hides the transition.
-     */
-    private static void emote(AnimatedModelPlayer model,State s,float age){
-        int id=s.emote>=0?s.emote:s.emoteLast;
-        if(id<0)return;
-        float weight;
-        if(s.emote>=0){
-            weight=AnimClips.smooth((age-s.emoteAt)/EMOTE_FADE);
-        }else{
-            weight=1f-AnimClips.smooth((age-s.emoteEnd)/EMOTE_FADE);
-            if(weight<=0.001f){s.emoteEnd=-1;s.emoteLast=-1;return;}
-        }
-        if(weight<=0.001f)return;
-        AnimPose pose=EMOTE;
-        pose.reset();
-        AnimClips.emote(pose,id,age-s.emoteAt);
-        blendModel(model,pose,weight);
-        blendJoints(model,pose,weight);
-    }
-
-    static void emoteKey(Minecraft mc){
-        UtilitySettings.load();
-        if(!UtilitySettings.playerAnimation||mc==null||mc.theWorld==null||mc.thePlayer==null||mc.currentScreen!=null)return;
-        EntityPlayer p=mc.thePlayer;
-        if(p.isRiding()||moving(p))return;
-        State s=state(p);
-        s.emote=(s.emote+1)%AnimClips.EMOTES;
-        s.emoteAt=p.ticksExisted;
-        s.emoteEnd=-1;
-        s.wantsBoard=false;
-        s.baseline=true;
-        s.lastHealth=health(p);
-        s.lastHurt=p.hurtTime;
-        beginCamera(mc);
-    }
-
     static void skateKey(Minecraft mc){
         UtilitySettings.load();
         if(!UtilitySettings.playerAnimation||mc==null||mc.thePlayer==null||mc.currentScreen!=null)return;
         EntityPlayer p=mc.thePlayer;
         if(p.isRiding())return;
         State s=state(p);
-        if(s.emote>=0)stopEmote(mc,p,true);
         if(s.wantsBoard){
             s.wantsBoard=false;
         }else{
@@ -290,7 +239,6 @@ final class PlayerAnim {
         EntityPlayer p=mc.thePlayer;
         if(p.isRiding())return;
         State s=state(p);
-        if(s.emote>=0)stopEmote(mc,p,true);
         if(s.wantsBoard)return;
         s.wantsBoard=true;
         beginSkateCamera(mc);
@@ -318,7 +266,7 @@ final class PlayerAnim {
             return;
         }
         for(EntityPlayer p:new java.util.ArrayList<EntityPlayer>(mc.theWorld.playerEntities))step(p);
-        checkEmote(mc);
+        checkCamera(mc);
         EntityPlayer rider=mc.thePlayer;
         State local=state(rider);
         BoardSync.tick(rider.getName(),local.wantsBoard,local.netPose,
@@ -331,14 +279,12 @@ final class PlayerAnim {
     public void mouse(MouseEvent event){
         if((event.button!=0&&event.button!=1)||!event.buttonstate)return;
         Minecraft mc=MinecraftAccess.get();
-        // A screen that takes clicks (chat) must keep them; the emote already ended on open.
+        // A screen that takes clicks (chat) must keep them; riding already ended on open.
         if(mc.thePlayer==null||mc.currentScreen!=null)return;
         State s=STATES.get(mc.thePlayer.getEntityId());
-        boolean emoting=s!=null&&s.emote>=0;
         boolean skating=s!=null&&s.wantsBoard;
-        if(!emoting&&!managing&&!skating)return;
-        if(emoting)stopEmote(mc,mc.thePlayer,true);
-        else if(managing)endCamera(mc,true);
+        if(!managing&&!skating)return;
+        if(managing)endCamera(mc,true);
         if(skating){
             exitBoard(s);
             endCamera(mc,true);
@@ -490,45 +436,13 @@ final class PlayerAnim {
         s.wasMoving=false;
     }
 
-    private static void checkEmote(Minecraft mc){
-        EntityPlayer p=mc.thePlayer;
-        State s=STATES.get(p.getEntityId());
-        if(s==null){
+    /** The ride camera ends when the player picks their own view or the board goes away. */
+    private static void checkCamera(Minecraft mc){
+        if(STATES.get(mc.thePlayer.getEntityId())==null){
             if(managing)endCamera(mc,true);
             return;
         }
-        float hp=health(p);
-        int hurt=p.hurtTime;
-        boolean damaged=s.baseline&&(hp<s.lastHealth||hurt>s.lastHurt);
-        s.baseline=true;
-        s.lastHealth=hp;
-        s.lastHurt=hurt;
-        if(s.emote<0){
-            if(managing&&(mc.gameSettings.thirdPersonView!=managedView||!skating()))endCamera(mc,true);
-            return;
-        }
-        // F5 is the player's own choice: drop the emote, but leave the view they picked.
-        boolean ownView=mc.gameSettings.thirdPersonView!=2;
-        if(damaged||p.isDead||hp<=0f||mc.currentScreen!=null||moving(p)||ownView)
-            stopEmote(mc,p,!ownView);
-    }
-
-    private static void stopEmote(Minecraft mc,EntityPlayer p,boolean restore){
-        State s=STATES.get(p.getEntityId());
-        if(s!=null&&s.emote>=0){
-            // The pose keeps fading out from here, so nothing snaps back to the vanilla stance.
-            s.emoteLast=s.emote;
-            s.emote=-1;
-            s.emoteEnd=p.ticksExisted;
-        }
-        if(managing)endCamera(mc,restore);
-    }
-
-    private static void beginCamera(Minecraft mc){
-        if(managing||!UtilitySettings.emoteCamera)return;
-        savedView=mc.gameSettings.thirdPersonView;
-        mc.gameSettings.thirdPersonView=managedView=2;
-        managing=true;
+        if(managing&&(mc.gameSettings.thirdPersonView!=managedView||!skating()))endCamera(mc,true);
     }
 
     private static void beginSkateCamera(Minecraft mc){
@@ -544,21 +458,11 @@ final class PlayerAnim {
         if(restore&&mc.gameSettings.thirdPersonView==managedView)mc.gameSettings.thirdPersonView=savedView;
     }
 
-    private static boolean moving(EntityPlayer p){
-        if(!(p instanceof net.minecraft.client.entity.EntityPlayerSP))return false;
-        net.minecraft.util.MovementInput in=((net.minecraft.client.entity.EntityPlayerSP)p).movementInput;
-        return in!=null&&(in.moveForward!=0f||in.moveStrafe!=0f||in.jump||in.sneak);
-    }
-
     /** Direction keys only: crouching or jumping must not count as a kick. */
     private static boolean walking(EntityPlayer p){
         if(!(p instanceof net.minecraft.client.entity.EntityPlayerSP))return false;
         net.minecraft.util.MovementInput in=((net.minecraft.client.entity.EntityPlayerSP)p).movementInput;
         return in!=null&&(in.moveForward!=0f||in.moveStrafe!=0f);
-    }
-
-    private static float health(EntityPlayer p){
-        return p.getHealth()+p.getAbsorptionAmount();
     }
 
     private static State state(EntityPlayer p){
@@ -599,7 +503,7 @@ final class PlayerAnim {
     }
 
     /**
-     * The joints blend with the same weight as the limbs they belong to, so an emote fades its
+     * The joints blend with the same weight as the limbs they belong to, so a pose fades its
      * elbows and knees in with the rest of the pose instead of snapping them.
      */
     private static void blendJoints(AnimatedModelPlayer m,AnimPose p,float w){
