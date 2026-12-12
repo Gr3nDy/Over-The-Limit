@@ -159,6 +159,8 @@ public final class UtilitySettings {
     public static boolean dtmOutline=true;
     /** Outline and arrow colour as RGB; the picker on the DTM page sets it, module reset restores white. */
     public static int dtmOutlineColor=0xFFFFFF;
+    /** Outline box growth in percent of the blocks' own size; 0 is exact, negative shrinks. */
+    public static int dtmOutlinePad=0;
     /** Auto GG: say "gg" once when the match ends. Off by default: it speaks for the player. */
     public static boolean autoGg=true;
     /** Auto GG while watching as an observer; off keeps a spectator quiet. */
@@ -373,6 +375,7 @@ public final class UtilitySettings {
         read(j,"dtm_arrow",e->dtmArrow=e.getAsBoolean());
         read(j,"dtm_outline",e->dtmOutline=e.getAsBoolean());
         read(j,"dtm_outline_color",e->dtmOutlineColor=Math.max(0,Math.min(0xFFFFFF,e.getAsInt())));
+        read(j,"dtm_outline_pad",e->dtmOutlinePad=Math.max(-50,Math.min(200,e.getAsInt())));
         read(j,"touchdown_card",e->touchdownCard=e.getAsBoolean());
         if(j.has("touchdown_card_animation"))read(j,"touchdown_card_animation",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
         else read(j,"touchdown_card_entrance",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
@@ -537,6 +540,7 @@ public final class UtilitySettings {
             j.addProperty("dtm_arrow",dtmArrow);
             j.addProperty("dtm_outline",dtmOutline);
             j.addProperty("dtm_outline_color",dtmOutlineColor);
+            j.addProperty("dtm_outline_pad",dtmOutlinePad);
             j.addProperty("touchdown_card",touchdownCard);
             j.addProperty("touchdown_card_animation",touchdownCardAnimation);
             j.addProperty("auto_gg",autoGg);

@@ -20,6 +20,8 @@ final class PresetSlider extends GuiSlider {
     static final int[] DELAY=step(0,5000,100);
     /** Autovote's unvote gap, in milliseconds; never 0 so the server counts the vote first. */
     static final int[] UNVOTE=step(500,10000,500);
+    /** DTM outline growth in percent: 0 is the blocks' own bounds, negative shrinks toward their centre. */
+    static final int[] OUTLINE_PAD=step(-50,200,10);
     /** One 0-255 colour channel for the RGB picker. */
     static final int[] CHANNEL=step(0,255,1);
     private static int[] step(int from,int to,int by){int[] values=new int[(to-from)/by+1];for(int i=0;i<values.length;i++)values[i]=from+i*by;return values;}

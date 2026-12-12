@@ -165,6 +165,7 @@
   "dtm_arrow": true,
   "dtm_outline": true,
   "dtm_outline_color": 16777215,
+  "dtm_outline_pad": 0,
   "auto_gg": true,
   "auto_gg_observer": true,
   "auto_gg_delay": 3600,

@@ -12,13 +12,29 @@ public class DtmMonumentsTest {
     }
 
     /** The arrow sits over the blocks themselves, wherever they stand inside their region. */
-    @Test public void theArrowBoundsCoverOnlyTheBlocks(){
-        java.util.List<int[]> cells=java.util.Arrays.asList(
+    @Test public void theArrowBoundsCoverOnlyTheBlocks(){        java.util.List<int[]> cells=java.util.Arrays.asList(
             new int[]{5,10,5,1,1,1},new int[]{6,10,5,1,1,1},new int[]{5,11,6,1,1,1});
         double[] bounds=DtmMonuments.blockBounds(cells);
         assertArrayEquals(new double[]{5,10,5,7,12,7},bounds,1E-9);
         double[] c=DtmMonuments.center(bounds);
         assertEquals(6.0,c[0],1E-9);assertEquals(12.0,bounds[4],1E-9);
+    }
+
+    /** Outline growth is a percent of the blocks' own size per side, and never inverts the box. */
+    @Test public void outlineGrowthScalesTheBounds(){
+        double[] box={0,0,0,2,2,2};
+        assertArrayEquals(new double[]{0,0,0,2,2,2},DtmMonuments.expanded(box,0),1E-9);
+        assertArrayEquals(new double[]{-1,-1,-1,3,3,3},DtmMonuments.expanded(box,100),1E-9);
+        assertArrayEquals(new double[]{0.5,0.5,0.5,1.5,1.5,1.5},DtmMonuments.expanded(box,-50),1E-9);
+    }
+
+    /** The arrow is full strength at range and a faint sixth of it on top of the monument. */
+    @Test public void theArrowFadesAsYouApproach(){
+        assertEquals(0.9F,DtmMonuments.arrowAlpha(100),1E-6);
+        assertEquals(0.9F,DtmMonuments.arrowAlpha(14),1E-6);
+        assertEquals(0.45F,DtmMonuments.arrowAlpha(7),1E-6);
+        assertEquals(0.9F*0.18F,DtmMonuments.arrowAlpha(0),1E-6);
+        assertEquals(0.9F*0.18F,DtmMonuments.arrowAlpha(-3),1E-6);
     }
 
     /** Declared monument materials are read from the XML so only real targets get outlined. */

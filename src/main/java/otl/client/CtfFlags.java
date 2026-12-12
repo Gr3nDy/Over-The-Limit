@@ -75,7 +75,9 @@ final class CtfFlags {
     }
 
     /** One downward arrow at x/y/z; the phase comes from the entity's age so every arrow bobs on its own. Shared by CTF and DTM. */
-    static void arrow(Minecraft mc,double x,double y,double z,int rgb,float phase){
+    static void arrow(Minecraft mc,double x,double y,double z,int rgb,float phase){arrow(mc,x,y,z,rgb,phase,0.9F);}
+
+    static void arrow(Minecraft mc,double x,double y,double z,int rgb,float phase,float alpha){
         RenderManager view=mc.getRenderManager();
         // Two hops per second: enough to catch the eye without becoming noise.
         float bob=(float)Math.sin(phase)*0.12F;
@@ -95,7 +97,7 @@ final class CtfFlags {
             GlStateManager.tryBlendFuncSeparate(770,771,1,0);
             // Through walls: a carrier is exactly what you cannot see behind cover.
             GlStateManager.disableDepth();GlStateManager.depthMask(false);
-            GlStateManager.color((rgb>>16&255)/255F,(rgb>>8&255)/255F,(rgb&255)/255F,0.9F);
+            GlStateManager.color((rgb>>16&255)/255F,(rgb>>8&255)/255F,(rgb&255)/255F,alpha);
             GL11.glBegin(GL11.GL_TRIANGLES);
             GL11.glVertex3d(-0.18,0.08,0);
             GL11.glVertex3d(0.18,0.08,0);

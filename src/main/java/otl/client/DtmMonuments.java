@@ -24,9 +24,30 @@ final class DtmMonuments {
     static final DtmMonuments INSTANCE=new DtmMonuments();
     private DtmMonuments(){}
 
+    /** Arrow alpha by distance: full beyond 14 blocks, fading to a sixth of it point blank. */
+    static float arrowAlpha(double distance){
+        return 0.9F*(float)Math.max(0.18,Math.min(1,distance/14D));
+    }
+
     /** Centre of a box in the MapInfo format {minx,miny,minz,maxx,maxy,maxz} with exclusive max. */
     static double[] center(double[] box){
         return new double[]{(box[0]+box[3])/2D,(box[1]+box[4])/2D,(box[2]+box[5])/2D};
+    }
+
+    /** The blocks' bounds grown (or shrunk) by a percent of their own size on every side. */
+    static double[] expanded(double[] bounds,int percent){
+        double[] out=bounds.clone();
+        for(int axis=0;axis<3;axis++){
+            double size=bounds[axis+3]-bounds[axis];
+            double grow=size*percent/200D;
+            out[axis]=bounds[axis]-grow;
+            out[axis+3]=bounds[axis+3]+grow;
+            if(out[axis+3]<out[axis]+0.05){
+                double mid=(bounds[axis]+bounds[axis+3])/2D;
+                out[axis]=mid-0.025;out[axis+3]=mid+0.025;
+            }
+        }
+        return out;
     }
 
     /** Blocks matching the materials the XML declares; empty when it declares none we know. */
@@ -105,10 +126,12 @@ final class DtmMonuments {
             java.util.List<int[]> cells=blocks(mc,box,materials);
             if(cells.isEmpty())continue;
             double[] bounds=blockBounds(cells);
-            if(UtilitySettings.dtmOutline)outline(bounds,cx,cy,cz,rgb);
+            if(UtilitySettings.dtmOutline)outline(expanded(bounds,UtilitySettings.dtmOutlinePad),cx,cy,cz,rgb);
             if(UtilitySettings.dtmArrow){
                 double[] c=center(bounds);
-                CtfFlags.arrow(mc,c[0]-cx,bounds[4]+0.55-cy,c[2]-cz,rgb,(mc.thePlayer.ticksExisted+partial)*0.2F);
+                double dx=mc.thePlayer.posX-c[0],dy=mc.thePlayer.posY-c[1],dz=mc.thePlayer.posZ-c[2];
+                float alpha=arrowAlpha(Math.sqrt(dx*dx+dy*dy+dz*dz));
+                CtfFlags.arrow(mc,c[0]-cx,bounds[4]+0.55-cy,c[2]-cz,rgb,(mc.thePlayer.ticksExisted+partial)*0.2F,alpha);
             }
         }
     }
