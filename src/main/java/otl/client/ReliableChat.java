@@ -212,7 +212,6 @@ public final class ReliableChat {
         Session s=session();
         if(ChatRules.TEAM.equals(key)&&!ChatRules.TEAM.equals(s.selected))s.temporaryReturn=s.selected;
         s.select(key);
-        Minecraft mc=MinecraftAccess.get();
         if(mc.currentScreen==null)mc.displayGuiScreen(new ReliableChatScreen(""));
     }
     /** Opens (or creates) this player's private-message tab, so the next line is sent to them. */
