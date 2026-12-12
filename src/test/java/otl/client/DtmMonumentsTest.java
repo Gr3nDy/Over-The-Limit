@@ -12,6 +12,16 @@ public class DtmMonumentsTest {
         assertEquals(11.0,c[0],1E-9);assertEquals(20.5,c[1],1E-9);assertEquals(31.0,c[2],1E-9);
     }
 
+    /** The arrow sits over the blocks themselves, wherever they stand inside their region. */
+    @Test public void theArrowBoundsCoverOnlyTheBlocks(){
+        java.util.List<int[]> cells=java.util.Arrays.asList(
+            new int[]{5,10,5,1,1,1},new int[]{6,10,5,1,1,1},new int[]{5,11,6,1,1,1});
+        double[] bounds=DtmMonuments.blockBounds(cells);
+        assertArrayEquals(new double[]{5,10,5,7,12,7},bounds,1E-9);
+        double[] c=DtmMonuments.center(bounds);
+        assertEquals(6.0,c[0],1E-9);assertEquals(12.0,bounds[4],1E-9);
+    }
+
     /** acear_ii wraps its monument cuboid in a region inside a destroyable. */
     @Test public void bundledDtmMonumentsAreParsed(){
         MapInfo map=MapInfo.read("dtm/acear_ii",true,null,id->null);
