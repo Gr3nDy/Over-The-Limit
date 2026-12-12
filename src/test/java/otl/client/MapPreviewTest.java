@@ -124,6 +124,12 @@ public class MapPreviewTest {
         MapInfo info=MapInfo.findLocal("Dark Nebula: Snowball RAGE");
         assertNotNull(info);assertEquals("arcade/standard/bn_dark_nebula",info.dir);
     }
+    /** Both 101 Rooms and Player Blender carry a Lifesteal variant; the full name must win. */
+    @Test public void lifestealVariantResolvesTo101RoomsNotPlayerBlender() throws Exception {
+        awaitNames();
+        MapPreview.Entry entry=MapPreview.resolveEntry("101 Rooms: Lifesteal");
+        assertNotNull(entry);assertEquals("blitz/101_rooms",entry.path);
+    }
     @Test public void voteBookVariantLineUsesTheVariantPreview() throws Exception {
         awaitNames();
         MapPreview.Entry variant=MapPreview.resolveEntry("Turf Warz Christmas");

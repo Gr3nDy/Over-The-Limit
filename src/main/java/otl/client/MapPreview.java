@@ -473,17 +473,24 @@ final class MapPreview {
         return hit==null?null:hit.entry.path;
     }
 
-    /** Longest map or variant name found in the text; aliases beat shorter variants of other maps. */
+    /**
+     * Longest map or variant name found in the text; aliases beat shorter variants of other maps.
+     * An entry scores for every name it matches, so "101 Rooms: Lifesteal" beats a map that only
+     * shares the Lifesteal variant name instead of losing the tie to index order.
+     */
     private static Hover match(Normalized normalized,List<Entry>... sources){
-        Hover best=null;
+        Hover best=null;int bestScore=-1;
         for(List<Entry> source:sources)for(Entry entry:source){
             Iterable<String> keys=entry.lowerNames.isEmpty()?Collections.singletonList(entry.lowerFolder):entry.lowerNames;
+            Hover entryBest=null;int score=0;
             for(String key:keys){
                 int[] range=normalized.rangeNorm(key);
                 if(range==null)continue;
                 int len=range[1]-range[0];
-                if(best==null||len>best.len)best=new Hover(entry,normalized.raw.substring(range[0],range[1]),range[0],len);
+                score+=len;
+                if(entryBest==null||len>entryBest.len)entryBest=new Hover(entry,normalized.raw.substring(range[0],range[1]),range[0],len);
             }
+            if(entryBest!=null&&(score>bestScore||score==bestScore&&entryBest.len>best.len)){best=entryBest;bestScore=score;}
         }
         return best;
     }
