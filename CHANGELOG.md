@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.11.2
+
+- DTM markers polish: an outline size slider (−50% to +200%), arrows that fade out as you approach the monument, and team colours — each monument's arrow and outline now take its owning team's colour (picked colour is the fallback). The same markers cover DTC core maps. Arrows and beams everywhere are depth-tested now, so terrain hides them.
+- CTF/KOTF: the carrier marker now also detects the flag worn on the head slot (how PGM actually carries it), and both modules gained an optional sky beam over the carrier and a dropped flag, fading on approach.
+- Reliable Chat fixes: your own team/party lines are attributed back to their tab even when the echo arrives without the channel prefix; sends interrupted by a welcome/transfer no longer eat your typed text; your channel survives reconnects instead of resetting to All; and the channel key opens chat even when tabs are off. The tab-list selection offset (header/footer fields read in swapped order on remapped clients) and the hint painting over the server footer are fixed. The colour picker's saturation square was being culled and is visible again.
+
 ## v0.11.1
 
 - DTM outline reworked: one depth-tested box around the monument blocks as a group (walls hide it, no more per-block edges), filtered to the monument's declared material so blocks you place inside the region are not outlined. The bobbing arrow still shows through walls over the blocks.
