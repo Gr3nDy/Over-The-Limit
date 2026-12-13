@@ -63,6 +63,20 @@ public class DtmMonumentsTest {
         assertEquals(0x123456,DtmMonuments.colorFor("mystery",0x123456));
     }
 
+    /** Separated blocks get separate outline boxes; touching blocks share one. */
+    @Test public void clustersSplitOnAirGaps(){
+        java.util.List<int[]> cells=java.util.Arrays.asList(
+            new int[]{0,0,0,1,1,1},new int[]{1,0,0,1,1,1},new int[]{5,0,0,1,1,1});
+        java.util.List<double[]> clusters=DtmMonuments.clusterBounds(cells);
+        assertEquals(2,clusters.size());
+        boolean joined=false,separate=false;
+        for(double[] b:clusters){
+            if(java.util.Arrays.equals(b,new double[]{0,0,0,2,1,1}))joined=true;
+            if(java.util.Arrays.equals(b,new double[]{5,0,0,6,1,1}))separate=true;
+        }
+        assertTrue(joined);assertTrue(separate);
+    }
+
     /** acear_ii wraps its monument cuboid in a region inside a destroyable. */
     @Test public void bundledDtmMonumentsAreParsed(){        MapInfo map=MapInfo.read("dtm/acear_ii",true,null,id->null);
         assertFalse(map.monuments.isEmpty());

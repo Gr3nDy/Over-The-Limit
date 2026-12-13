@@ -128,6 +128,30 @@ final class DtmMonuments {
         return bounds;
     }
 
+    /** One bounds box per contiguous cluster of blocks, so air between separated blocks is never outlined. */
+    static java.util.List<double[]> clusterBounds(java.util.List<int[]> cells){
+        java.util.List<double[]> out=new ArrayList<>();
+        java.util.Set<String> remaining=new java.util.HashSet<>();
+        java.util.Map<String,int[]> byKey=new java.util.HashMap<>();
+        for(int[] c:cells){String key=c[0]+","+c[1]+","+c[2];remaining.add(key);byKey.put(key,c);}
+        int[][] dirs={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+        while(!remaining.isEmpty()){
+            String seed=remaining.iterator().next();
+            java.util.List<int[]> cluster=new ArrayList<>();
+            java.util.ArrayDeque<int[]> queue=new java.util.ArrayDeque<>();
+            queue.add(byKey.get(seed));remaining.remove(seed);
+            while(!queue.isEmpty()){
+                int[] c=queue.removeFirst();cluster.add(c);
+                for(int[] d:dirs){
+                    String key=(c[0]+d[0])+","+(c[1]+d[1])+","+(c[2]+d[2]);
+                    if(remaining.remove(key))queue.add(byKey.get(key));
+                }
+            }
+            out.add(blockBounds(cluster));
+        }
+        return out;
+    }
+
     private static Block block(Minecraft mc,int x,int y,int z){
         return mc.theWorld.getBlockState(new BlockPos(x,y,z)).getBlock();
     }
@@ -152,7 +176,7 @@ final class DtmMonuments {
             java.util.List<int[]> cells=blocks(mc,box,materials);
             if(cells.isEmpty())continue;
             double[] bounds=blockBounds(cells);
-            if(UtilitySettings.dtmOutline)outline(expanded(bounds,UtilitySettings.dtmOutlinePad),cx,cy,cz,rgb);
+            if(UtilitySettings.dtmOutline)for(double[] cluster:clusterBounds(cells))outline(expanded(cluster,UtilitySettings.dtmOutlinePad),cx,cy,cz,rgb);
             double[] c=center(bounds);
             double dx=mc.thePlayer.posX-c[0],dy=mc.thePlayer.posY-c[1],dz=mc.thePlayer.posZ-c[2];
             float alpha=arrowAlpha(Math.sqrt(dx*dx+dy*dy+dz*dz));
