@@ -90,6 +90,10 @@ final class AnimatedModelPlayer extends ModelPlayer {
         bend(lowerArmL,elbowLeft,elbowLeftZ);
         bend(lowerLegR,kneeRight,kneeRightZ);
         bend(lowerLegL,kneeLeft,kneeLeftZ);
+        // The straight shells only line up while the limbs are straight, so they come back
+        // whenever no board pose is bending them out of shape.
+        if(!skatePose)bipedHeadwear.isHidden=bipedBodyWear.isHidden=bipedRightArmwear.isHidden=bipedLeftArmwear.isHidden=false;
+        if(!skatePose)bipedRightLegwear.isHidden=bipedLeftLegwear.isHidden=false;
         lowerLegR.reachScale=1f;
         net.minecraft.item.ItemStack boots=entity instanceof EntityPlayer?((EntityPlayer)entity).getCurrentArmor(0):null;
         net.minecraft.item.ItemStack leggings=entity instanceof EntityPlayer?((EntityPlayer)entity).getCurrentArmor(1):null;
