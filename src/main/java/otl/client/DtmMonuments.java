@@ -176,10 +176,10 @@ final class DtmMonuments {
             java.util.List<int[]> cells=blocks(mc,box,materials);
             if(cells.isEmpty())continue;
             double[] bounds=blockBounds(cells);
-            if(UtilitySettings.dtmOutline)for(double[] cluster:clusterBounds(cells))outline(expanded(cluster,UtilitySettings.dtmOutlinePad),cx,cy,cz,rgb);
             double[] c=center(bounds);
             double dx=mc.thePlayer.posX-c[0],dy=mc.thePlayer.posY-c[1],dz=mc.thePlayer.posZ-c[2];
             float alpha=arrowAlpha(Math.sqrt(dx*dx+dy*dy+dz*dz));
+            if(UtilitySettings.dtmOutline)for(double[] cluster:clusterBounds(cells))outline(expanded(cluster,UtilitySettings.dtmOutlinePad),cx,cy,cz,rgb,alpha);
             if(UtilitySettings.dtmArrow)
                 CtfFlags.arrow(mc,c[0]-cx,bounds[4]+0.55-cy,c[2]-cz,rgb,(mc.thePlayer.ticksExisted+partial)*0.2F,alpha);
         }
@@ -190,7 +190,7 @@ final class DtmMonuments {
     }
 
     /** The twelve edges of the monument blocks as one box, depth-tested so terrain hides it. */
-    private static void outline(double[] bounds,double cx,double cy,double cz,int rgb){
+    private static void outline(double[] bounds,double cx,double cy,double cz,int rgb,float opacity){
         double x0=bounds[0]-cx,x1=bounds[3]-cx,y0=bounds[1]-cy,y1=bounds[4]-cy,z0=bounds[2]-cz,z1=bounds[5]-cz;
         boolean blend=GL11.glIsEnabled(GL11.GL_BLEND),depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE),texture=GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
@@ -204,7 +204,7 @@ final class DtmMonuments {
             GlStateManager.disableTexture2D();GlStateManager.disableLighting();GlStateManager.disableCull();
             GlStateManager.disableAlpha();GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(770,771,1,0);
-            GlStateManager.color((rgb>>16&255)/255F,(rgb>>8&255)/255F,(rgb&255)/255F,0.9F);
+            GlStateManager.color((rgb>>16&255)/255F,(rgb>>8&255)/255F,(rgb&255)/255F,opacity);
             GL11.glLineWidth(2.5F);
             GL11.glBegin(GL11.GL_LINES);
             edge(x0,y0,z0,x1,y0,z0);edge(x1,y0,z0,x1,y0,z1);edge(x1,y0,z1,x0,y0,z1);edge(x0,y0,z1,x0,y0,z0);
