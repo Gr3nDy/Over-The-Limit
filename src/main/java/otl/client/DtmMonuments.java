@@ -17,8 +17,8 @@ import org.lwjgl.opengl.GL14;
  * from its XML like the region borders. Only blocks of the declared monument materials count,
  * so blocks a player placed inside the region are not targets. Each monument gets the CTF-style
  * bobbing arrow centred over its blocks (the middle of a 2x2 included) and, optionally, one
- * outline box around them in the picked colour. The arrow draws through walls; the outline is
- * depth-tested, so walls hide it. A block that is gone stops being marked.
+ * outline box around them. Both take the monument's team colour when its owner names one, are
+ * depth-tested so walls hide them, and a block that is gone stops being marked.
  */
 final class DtmMonuments {
     static final DtmMonuments INSTANCE=new DtmMonuments();
@@ -27,6 +27,30 @@ final class DtmMonuments {
     /** Arrow alpha by distance: full beyond 14 blocks, fading to a sixth of it point blank. */
     static float arrowAlpha(double distance){
         return 0.9F*(float)Math.max(0.18,Math.min(1,distance/14D));
+    }
+
+    /** The monument's team colour from its owner id/name, or the picked colour when unnamed. */
+    static int colorFor(String owner,int fallback){
+        if(owner==null||owner.isEmpty())return fallback;
+        String name=MapInfo.norm(owner);
+        if(name.contains("darkred"))return 0xAA0000;
+        if(name.contains("darkblue"))return 0x0000AA;
+        if(name.contains("darkgreen"))return 0x00AA00;
+        if(name.contains("darkaqua"))return 0x00AAAA;
+        if(name.contains("darkpurple"))return 0xAA00AA;
+        if(name.contains("lightpurple")||name.contains("pink")||name.contains("magenta"))return 0xFF55FF;
+        if(name.contains("lightblue")||name.contains("blue"))return 0x5555FF;
+        if(name.contains("aqua")||name.contains("cyan"))return 0x55FFFF;
+        if(name.contains("lime")||name.contains("green"))return 0x55FF55;
+        if(name.contains("orange")||name.contains("gold"))return 0xFFAA00;
+        if(name.contains("yellow"))return 0xFFFF55;
+        if(name.contains("purple"))return 0xAA00AA;
+        if(name.contains("brown"))return 0xA0522D;
+        if(name.contains("red"))return 0xFF5555;
+        if(name.contains("white"))return 0xFFFFFF;
+        if(name.contains("gray")||name.contains("grey"))return 0xAAAAAA;
+        if(name.contains("black"))return 0x555555;
+        return fallback;
     }
 
     /** Centre of a box in the MapInfo format {minx,miny,minz,maxx,maxy,maxz} with exclusive max. */
@@ -109,7 +133,7 @@ final class DtmMonuments {
     }
 
     @SubscribeEvent public void render(RenderWorldLastEvent event){
-        if(!UtilitySettings.dtm||(!UtilitySettings.dtmArrow&&!UtilitySettings.dtmOutline&&!UtilitySettings.dtmBeam)||FaceDoll.preview)return;
+        if(!UtilitySettings.dtm||(!UtilitySettings.dtmArrow&&!UtilitySettings.dtmOutline)||FaceDoll.preview)return;
         MapInfo map=Regions.currentMap();
         // Having parsed monument boxes is the gate: gamemode labels vary (dtm, dtc, dtcm, none).
         if(map==null||map.monuments.isEmpty())return;
@@ -120,18 +144,18 @@ final class DtmMonuments {
         double cx=lerpm(camera.lastTickPosX,camera.posX,partial);
         double cy=lerpm(camera.lastTickPosY,camera.posY,partial);
         double cz=lerpm(camera.lastTickPosZ,camera.posZ,partial);
-        int rgb=UtilitySettings.dtmOutlineColor&0xFFFFFF;
+        int picked=UtilitySettings.dtmOutlineColor&0xFFFFFF;
         java.util.Set<Block> materials=materialBlocks(map.monumentMaterials);
-        for(double[] box:map.monuments){
+        for(int i=0;i<map.monuments.size();i++){
+            double[] box=map.monuments.get(i);
+            int rgb=colorFor(i<map.monumentOwners.size()?map.monumentOwners.get(i):"",picked);
             java.util.List<int[]> cells=blocks(mc,box,materials);
             if(cells.isEmpty())continue;
             double[] bounds=blockBounds(cells);
             if(UtilitySettings.dtmOutline)outline(expanded(bounds,UtilitySettings.dtmOutlinePad),cx,cy,cz,rgb);
             double[] c=center(bounds);
             double dx=mc.thePlayer.posX-c[0],dy=mc.thePlayer.posY-c[1],dz=mc.thePlayer.posZ-c[2];
-            float alpha=0.9F;
-            if(UtilitySettings.dtmArrow||UtilitySettings.dtmBeam)alpha=arrowAlpha(Math.sqrt(dx*dx+dy*dy+dz*dz));
-            if(UtilitySettings.dtmBeam)beam(beamBox(bounds),cx,cy,cz,rgb,alpha);
+            float alpha=arrowAlpha(Math.sqrt(dx*dx+dy*dy+dz*dz));
             if(UtilitySettings.dtmArrow)
                 CtfFlags.arrow(mc,c[0]-cx,bounds[4]+0.55-cy,c[2]-cz,rgb,(mc.thePlayer.ticksExisted+partial)*0.2F,alpha);
         }

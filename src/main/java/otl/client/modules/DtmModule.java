@@ -10,6 +10,6 @@ public final class DtmModule extends OtlModule {
     public DtmModule(){super("dtm","DTM","VISUAL",19);}
     public boolean enabled(){return UtilitySettings.dtm;}
     public void setEnabled(boolean on){UtilitySettings.dtm=on;}
-    public void reset(){UtilitySettings.restore("dtm","dtm_arrow","dtm_beam","dtm_outline","dtm_outline_color","dtm_outline_pad");}
+    public void reset(){UtilitySettings.restore("dtm","dtm_arrow","dtm_outline","dtm_outline_color","dtm_outline_pad");}
     public GuiScreen settings(GuiScreen back){return new DtmSettings(back);}
 }

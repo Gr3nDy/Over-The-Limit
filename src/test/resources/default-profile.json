@@ -163,7 +163,6 @@
   "boat_hud_arrow": true,
   "dtm": false,
   "dtm_arrow": true,
-  "dtm_beam": true,
   "dtm_outline": true,
   "dtm_outline_color": 16777215,
   "dtm_outline_pad": 0,

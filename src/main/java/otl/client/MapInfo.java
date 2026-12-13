@@ -31,6 +31,8 @@ final class MapInfo {
     Region buildable;
     /** Destroyable monument block boxes from the map's <monuments>/<destroyables>; empty on other maps. */
     java.util.List<double[]> monuments=java.util.Collections.emptyList();
+    /** Owning team per monument box, aligned with monuments; "" when the XML does not say. */
+    java.util.List<String> monumentOwners=java.util.Collections.emptyList();
     /** The materials those blocks are made of, as written in the XML; empty when undeclared. */
     java.util.List<String> monumentMaterials=java.util.Collections.emptyList();
     boolean freeForAll;
@@ -195,7 +197,8 @@ final class MapInfo {
                     nvl(metadata.value("gamemode"),gamemode),metadata.people("authors","author"),metadata.people("contributors","contributor"),
                     String.join(", ",labels),dir,players,bundled,cache,String.join(", ",variants),incomplete,maxBuildHeight,kitBlocks,regions,teamOrder);
             result.buildable=buildableRegion(metadata,maxBuildHeight);
-            result.monuments=monumentBoxes(metadata,regions,maxBuildHeight);
+            result.monumentOwners=new ArrayList<>();
+            result.monuments=monumentBoxes(metadata,regions,maxBuildHeight,result.monumentOwners);
             result.monumentMaterials=monumentMaterials(metadata);
             result.freeForAll=ffa!=null&&teams==null&&!metadata.incomplete;
             return result;
@@ -207,54 +210,55 @@ final class MapInfo {
     }
 
     /** Monument block boxes: listed blocks, shapes and referenced regions; monument-named regions as fallback. */
-    static java.util.List<double[]> monumentBoxes(MapXml meta,List<Region> regions,int height){
+    static java.util.List<double[]> monumentBoxes(MapXml meta,List<Region> regions,int height,List<String> owners){
         java.util.List<double[]> out=new ArrayList<>();
         for(String containerName:new String[]{"monuments","destroyables"}){
             Element container=meta.first(containerName);
-            if(container!=null)collectGoals(container,meta,regions,height,out);
+            if(container!=null)collectGoals(container,meta,regions,height,out,owners);
         }
         if(out.isEmpty())for(Region r:regions)if(norm(r.name).contains("monument"))
-            addBox(out,new double[]{r.min[0],r.min[1],r.min[2],r.max[0],r.max[1],r.max[2]});
+            addBox(out,owners,new double[]{r.min[0],r.min[1],r.min[2],r.max[0],r.max[1],r.max[2]},"");
         return out;
     }
 
     /** Goals nest (<destroyables> inside <destroyables>), and a goal's region may wrap its shape. */
-    private static void collectGoals(Element container,MapXml meta,List<Region> regions,int height,List<double[]> out){
+    private static void collectGoals(Element container,MapXml meta,List<Region> regions,int height,List<double[]> out,List<String> owners){
         for(Element goal:MapXml.children(container)){
             String tag=goal.getTagName();
-            if(tag.equals("monuments")||tag.equals("destroyables")){collectGoals(goal,meta,regions,height,out);continue;}
-            addRegionBox(goal.getAttribute("region"),regions,out);
-            for(Element child:MapXml.children(goal))goalChild(child,meta,regions,height,out);
+            if(tag.equals("monuments")||tag.equals("destroyables")){collectGoals(goal,meta,regions,height,out,owners);continue;}
+            String owner=goal.getAttribute("owner");
+            addRegionBox(goal.getAttribute("region"),regions,out,owners,owner);
+            for(Element child:MapXml.children(goal))goalChild(child,meta,regions,height,out,owners,owner);
         }
     }
 
-    private static void goalChild(Element child,MapXml meta,List<Region> regions,int height,List<double[]> out){
+    private static void goalChild(Element child,MapXml meta,List<Region> regions,int height,List<double[]> out,List<String> owners,String owner){
         String tag=child.getTagName();
         if(tag.equals("block")){
             double[] p=p3(meta.expand(child.getTextContent()));
             if(p==null)p=p3(meta.expand(child.getAttribute("location")));
-            if(p!=null)addBox(out,new double[]{p[0],p[1],p[2],p[0]+1,p[1]+1,p[2]+1});
+            if(p!=null)addBox(out,owners,new double[]{p[0],p[1],p[2],p[0]+1,p[1]+1,p[2]+1},owner);
         }else if(tag.equals("region")){
             String id=child.getAttribute("id");
             if(id.isEmpty())id=child.getAttribute("region");
             if(id.isEmpty())id=child.getTextContent().trim();
-            addRegionBox(meta.expand(id),regions,out);
-            for(Element shape:MapXml.children(child))goalChild(shape,meta,regions,height,out);
+            addRegionBox(meta.expand(id),regions,out,owners,owner);
+            for(Element shape:MapXml.children(child))goalChild(shape,meta,regions,height,out,owners,owner);
         }else{
             double[] box=regionBox(child,meta,height);
-            if(box!=null)addBox(out,box);
+            if(box!=null)addBox(out,owners,box,owner);
         }
     }
 
-    private static void addRegionBox(String id,List<Region> regions,List<double[]> out){
+    private static void addRegionBox(String id,List<Region> regions,List<double[]> out,List<String> owners,String owner){
         if(id==null||id.isEmpty())return;
         for(Region r:regions)if(r.name.equals(id))
-            addBox(out,new double[]{r.min[0],r.min[1],r.min[2],r.max[0],r.max[1],r.max[2]});
+            addBox(out,owners,new double[]{r.min[0],r.min[1],r.min[2],r.max[0],r.max[1],r.max[2]},owner);
     }
 
-    private static void addBox(List<double[]> out,double[] box){
+    private static void addBox(List<double[]> out,List<String> owners,double[] box,String owner){
         for(double[] existing:out)if(java.util.Arrays.equals(existing,box))return;
-        out.add(box);
+        out.add(box);owners.add(owner==null?"":owner);
     }
 
     /** Every materials= declaration on monument containers and goals, kept as written. */

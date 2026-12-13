@@ -51,9 +51,22 @@ public class DtmMonumentsTest {
             DtmMonuments.beamBox(new double[]{8,10,18,12,13,22}),1E-9);
     }
 
+    /** Monuments take their owning team's colour; anything unnamed keeps the picked colour. */
+    @Test public void teamColoursComeFromTheOwner(){
+        assertEquals(0xFF5555,DtmMonuments.colorFor("red-team",0x123456));
+        assertEquals(0x5555FF,DtmMonuments.colorFor("blue",0x123456));
+        assertEquals(0x55FF55,DtmMonuments.colorFor("Green Team",0x123456));
+        assertEquals(0xFF55FF,DtmMonuments.colorFor("pink",0x123456));
+        assertEquals(0xAA0000,DtmMonuments.colorFor("darkred",0x123456));
+        assertEquals(0x123456,DtmMonuments.colorFor("",0x123456));
+        assertEquals(0x123456,DtmMonuments.colorFor(null,0x123456));
+        assertEquals(0x123456,DtmMonuments.colorFor("mystery",0x123456));
+    }
+
     /** acear_ii wraps its monument cuboid in a region inside a destroyable. */
     @Test public void bundledDtmMonumentsAreParsed(){        MapInfo map=MapInfo.read("dtm/acear_ii",true,null,id->null);
         assertFalse(map.monuments.isEmpty());
+        assertEquals(map.monuments.size(),map.monumentOwners.size());
         boolean pillar=false;
         for(double[] box:map.monuments)if(box[0]==88&&box[3]==91&&box[1]==5&&box[4]==13)pillar=true;
         assertTrue("expected the acear monument pillar, got "+boxes(map.monuments),pillar);
