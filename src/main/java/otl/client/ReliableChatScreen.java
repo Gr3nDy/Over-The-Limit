@@ -18,6 +18,8 @@ final class ReliableChatScreen extends GuiChat {
     private long boundContext=-1;
     private ReliableChat.View draggingScroll;
     private int scrollGrab;
+    /** First PM tab shown in the strip window; the wheel over the strip scrolls it. */
+    private int tabScroll,drawnPmStart,drawnPmEnd;
     private static final class Tab {String key;int x,w;Tab(String k,int x,int w){key=k;this.x=x;this.w=w;}}
     private static final class MenuItem {String label;Runnable action;int y;MenuItem(String l,Runnable a,int y){label=l;action=a;this.y=y;}}
     ReliableChatScreen(String initial){super(initial);this.initial=initial;}
@@ -124,7 +126,21 @@ final class ReliableChatScreen extends GuiChat {
         if(UtilitySettings.showTabChat){
         List<String> keys=ReliableChat.tabKeys();
         int channelWidth=52,fixed=channelWidth*3+48,pmWidth=Math.max(30,Math.min(96,(width-fixed-10)/Math.max(1,s.visible.size())));
-        for(String key:keys){
+        // PM tabs form a windowed strip: the wheel over it scrolls, and the selected tab is kept in view.
+        java.util.List<String> pms=new ArrayList<>();int channels=0;
+        for(String key:keys){if(key.startsWith("pm:"))pms.add(key);else channels++;}
+        int fit=Math.max(1,(width-2-channels*channelWidth-30)/Math.max(1,pmWidth));
+        tabScroll=Math.max(0,Math.min(tabScroll,Math.max(0,pms.size()-fit)));
+        int selectedPm=pms.indexOf(s.selected);
+        if(selectedPm>=0){
+            if(selectedPm<tabScroll)tabScroll=selectedPm;
+            else if(selectedPm>=tabScroll+fit)tabScroll=selectedPm-fit+1;
+        }
+        drawnPmStart=tabScroll;drawnPmEnd=Math.min(pms.size(),tabScroll+fit);
+        java.util.List<String> window=new ArrayList<>();
+        for(String key:keys)if(!key.startsWith("pm:"))window.add(key);
+        window.addAll(pms.subList(drawnPmStart,drawnPmEnd));
+        for(String key:window){
             ReliableChat.View v=s.views.get(key);if(v==null)continue;boolean pm=key.startsWith("pm:");int w=pm?pmWidth:channelWidth;
             Tab tab=new Tab(key,left,w);tabs.add(tab);
             drawRect(left,top,left+w-2,top+17,ChatAppearance.tabColor(key.equals(s.selected)?0x3B404040:0x33202020,UtilitySettings.chatBackgroundOpacity));
@@ -136,6 +152,8 @@ final class ReliableChatScreen extends GuiChat {
         }
         if(ReliableChat.fullChat()){
         int hiddenUnread=0;for(ReliableChat.View v:s.views.values())if(v.key.startsWith("pm:")&&!s.visible.contains(v.key))hiddenUnread+=v.unread;
+        for(int i=0;i<drawnPmStart;i++)hiddenUnread+=s.views.get(pms.get(i)).unread;
+        for(int i=drawnPmEnd;i<pms.size();i++)hiddenUnread+=s.views.get(pms.get(i)).unread;
         String more=UtilitySettings.counts&&hiddenUnread>0?"... "+hiddenUnread:"...";
         int moreW=Math.min(width-left-2,Math.max(26,fontRendererObj.getStringWidth(more)+8));
         tabs.add(new Tab("overflow",left,moreW));drawRect(left,top,left+moreW,top+17,ChatAppearance.tabColor(0x37252525,UtilitySettings.chatBackgroundOpacity));drawString(fontRendererObj,more,left+4,top+5,FaceUi.TEXT);
@@ -200,7 +218,7 @@ final class ReliableChatScreen extends GuiChat {
         if((overflow||context!=null)&&button==0)for(MenuItem item:new ArrayList<>(items))if(x>=menuX&&x<menuX+Math.min(210,width-8)&&y>=item.y&&y<item.y+18){item.action.run();return;}
         if(y>=height-34&&y<height-17){
             for(Tab tab:tabs)if(x>=tab.x&&x<tab.x+tab.w){
-                if(tab.key.equals("overflow")){overflow=!overflow;context=null;menuX=Math.min(tab.x,width-214);menuScroll=0;confirm=null;overflowKeys.clear();for(ReliableChat.View view:ReliableChat.session().views.values())if(view.key.startsWith("pm:")&&!ReliableChat.session().visible.contains(view.key))overflowKeys.add(view.key);return;}
+                if(tab.key.equals("overflow")){overflow=!overflow;context=null;menuX=Math.min(tab.x,width-214);menuScroll=0;confirm=null;overflowKeys.clear();for(ReliableChat.View view:ReliableChat.session().views.values())if(view.key.startsWith("pm:")){boolean drawn=false;for(Tab t:tabs)if(t.key.equals(view.key))drawn=true;if(!drawn)overflowKeys.add(view.key);}return;}
                 if(tab.key.startsWith("pm:")&&(button==1||(button==0&&x>=tab.x+tab.w-14))){
                     if(button==1){context=tab.key;overflow=false;menuX=tab.x;confirm=null;}
                     else{boolean selected=ReliableChat.session().selected.equals(tab.key);storeDraft();ReliableChat.session().close(tab.key);if(selected)restoreDraft();}return;
@@ -224,6 +242,15 @@ final class ReliableChatScreen extends GuiChat {
     @Override public void handleMouseInput()throws IOException{
         if(overflow){int wheel=Mouse.getEventDWheel();superHandleMouse();if(wheel!=0)menuScroll=Math.max(0,menuScroll+(wheel>0?-1:1));}
         else{
+            // The wheel over the tab strip scrolls the PM window instead of the chat history.
+            int stripWheel=Mouse.getEventDWheel();
+            int stripY=height-Mouse.getEventY()*height/mc.displayHeight-1;
+            if(stripWheel!=0&&UtilitySettings.showTabChat&&stripY>=height-34&&stripY<height-17
+                    &&ReliableChat.session().visible.size()>Math.max(0,drawnPmEnd-drawnPmStart)){
+                tabScroll=Math.max(0,tabScroll+(stripWheel>0?-1:1));
+                Mouse.next();
+                return;
+            }
             // The wheel scrolls whatever object the client's chat field holds.
             GuiNewChat client=ReliableChat.borrowView();
             try{super.handleMouseInput();}finally{ReliableChat.returnChat(client);}

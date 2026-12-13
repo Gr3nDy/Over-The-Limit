@@ -166,7 +166,7 @@ public final class ReliableChat {
         View view(){return views.get(selected);}
         View pm(String key,String name){
             View v=views.get(key);if(v==null){v=new View(key,name);views.put(key,v);}v.closed=false;
-            if(!visible.contains(key)&&visible.size()<3)visible.add(key);return v;
+            if(!visible.contains(key)&&visible.size()<24)visible.add(key);return v;
         }
         void select(String key){
             View v=views.get(key);if(v==null)return;
@@ -175,7 +175,7 @@ public final class ReliableChat {
             if(!ChatRules.ALL.equals(key))welcomeGate.confirm();
             v.closed=false;
             if(key.startsWith("pm:")&&!visible.contains(key)){
-                if(visible.size()==3){String replace=null;long oldest=Long.MAX_VALUE;for(String k:visible)if(!k.equals(selected)&&views.get(k).used<oldest){oldest=views.get(k).used;replace=k;}if(replace!=null)visible.remove(replace);}
+                if(visible.size()==24){String replace=null;long oldest=Long.MAX_VALUE;for(String k:visible)if(!k.equals(selected)&&views.get(k).used<oldest){oldest=views.get(k).used;replace=k;}if(replace!=null)visible.remove(replace);}
                 visible.add(key);
             }
             selected=key;v.used=++clock;v.unread=0;

@@ -118,7 +118,7 @@ def hazard():
     for _ in range(90):
         x, y, length = rng.randrange(WORK_W), rng.randrange(WORK_H), rng.randrange(10, 70)
         d.line((x, y, x + length, y + rng.randrange(-6, 7)), fill=(16, 16, 18, 170), width=3)
-    return im, (242, 196, 40, 255), (120, 124, 132, 255)
+    return im, (24, 24, 26, 255), (120, 124, 132, 255)
 
 
 def tide():

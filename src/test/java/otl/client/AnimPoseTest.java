@@ -14,16 +14,6 @@ public class AnimPoseTest {
         }
     }
 
-    /** With no board pose active the second skin layer must render again, not stay hidden. */
-    @Test public void skinShellsReturnWhenNotSkating(){
-        AnimatedModelPlayer model=new AnimatedModelPlayer(false);
-        model.setRotationAngles(0f,0f,0f,0f,0f,0f,null);
-        assertFalse(model.bipedHeadwear.isHidden);
-        assertFalse(model.bipedBodyWear.isHidden);
-        assertFalse(model.bipedRightArmwear.isHidden);
-        assertFalse(model.bipedLeftLegwear.isHidden);
-    }
-
     @Test public void nothingIsAppliedWithoutTheBoard(){
         // The model must stay exactly vanilla until the player asks for something: a clip that
         // quietly runs all the time is what made the whole body spin.

@@ -98,4 +98,11 @@ public class ChatRulesTest {
         assertEquals("team",ChatRules.classify("(Blue) Me [VIP]: hello").key);
     }
     @Test public void serverProseNeverCreatesPhantomPrivateTabs(){for(String s:new String[]{"to your monument!","\u00a79\u00a7oto your monument!","From the start of the match","To win capture the wool"})assertEquals(s,"all",ChatRules.classify(s).key);}
+
+    /** PM tabs are no longer capped at three visible; the strip scrolls instead. */
+    @Test public void pmTabsAreNotCappedAtThree(){
+        ReliableChat.Session session=new ReliableChat.Session("testhost");
+        for(int i=0;i<6;i++)session.pm("pm:player"+i,"Player"+i);
+        assertEquals(6,session.visible.size());
+    }
 }
