@@ -1,5 +1,15 @@
 package otl.client;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.ZipFile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.event.ClickEvent;
 import net.minecraft.event.HoverEvent;
@@ -26,6 +36,7 @@ final class UpdateNotice {
     private static volatile String latestTag;
     /** A newer release waiting for a world to be loaded; null when there is nothing to say. */
     private static volatile String pendingTag;
+    private static final AtomicBoolean updating=new AtomicBoolean();
 
     private UpdateNotice(){}
 
@@ -60,6 +71,142 @@ final class UpdateNotice {
             pendingTag=newer(tag,Otl.VERSION)?tag:null;
         }
         checkedAt=System.currentTimeMillis();
+    }
+
+    /** /otl update: check, download and verify the newest release, then swap it in on exit. */
+    static void update(){
+        if(!updating.compareAndSet(false,true)){
+            say("\u00a77OTL update already in progress.");
+            return;
+        }
+        Thread worker=new Thread(UpdateNotice::updateInBackground,"OTL Update");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private static void updateInBackground(){
+        File tmp=null;
+        try{
+            check();
+            String tag=latestTag;
+            if(tag==null||tag.isEmpty()){say("\u00a7cOTL update check failed (offline?).");return;}
+            if(!newer(tag,Otl.VERSION)){say("\u00a7aOTL is up to date ("+Otl.VERSION+").");return;}
+            File self=ownJar();
+            if(self==null||self.getParentFile()==null){say("\u00a7cOTL update: could not locate the running jar.");return;}
+            say("\u00a7bUpdating OTL to "+tag+" ...");
+            tmp=new File(self.getParentFile(),"OTL-update.tmp");
+            download(BASE+"/download/"+tag+"/OTL.jar",tmp);
+            String expected=expectedDigest(tag);
+            if(expected==null||!expected.equalsIgnoreCase(sha256(tmp))||!verifies(tmp,tag)){
+                say("\u00a7cOTL update failed verification; keeping "+Otl.VERSION+".");
+                tmp.delete();
+                return;
+            }
+            File backup=new File(self.getParentFile(),"OTL-old.jar");
+            File script=new File(self.getParentFile(),"OTL-update.bat");
+            try(OutputStream out=new FileOutputStream(script)){
+                out.write(updaterScript(tmp,self,backup).getBytes("UTF-8"));
+            }
+            new ProcessBuilder("cmd","/c","start","\"\"","/min",script.getAbsolutePath()).start();
+            tmp=null; // the batch file owns it now
+            say("\u00a7aOTL "+tag+" downloaded. Restart the game to finish updating.");
+        }catch(Exception e){
+            say("\u00a7cOTL update failed: "+e.getMessage());
+        }finally{
+            if(tmp!=null)tmp.delete();
+            updating.set(false);
+        }
+    }
+
+    /** The batch that waits for the game to exit, then swaps the new jar over the running one. */
+    static String updaterScript(File tmp,File target,File backup){
+        return "@echo off\r\n"
+            +"copy /y \""+target.getAbsolutePath()+"\" \""+backup.getAbsolutePath()+"\" >nul 2>&1\r\n"
+            +":wait\r\n"
+            +"move /y \""+tmp.getAbsolutePath()+"\" \""+target.getAbsolutePath()+"\" >nul 2>&1\r\n"
+            +"if not errorlevel 1 goto done\r\n"
+            +"ping -n 2 127.0.0.1 >nul\r\n"
+            +"goto wait\r\n"
+            +":done\r\n"
+            +"del \"%~f0\"\r\n";
+    }
+
+    private static File ownJar(){
+        try{
+            java.net.URL url=Otl.class.getProtectionDomain().getCodeSource().getLocation();
+            if(url==null)return null;
+            if("file".equals(url.getProtocol()))return new File(url.toURI());
+            String text=url.toString();
+            int bang=text.indexOf('!');
+            return bang>0&&text.startsWith("jar:")?new File(new java.net.URI(text.substring(4,bang))):null;
+        }catch(Exception unavailable){return null;}
+    }
+
+    private static void download(String url,File file)throws Exception{
+        HttpURLConnection connection=(HttpURLConnection)new URL(url).openConnection();
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(30000);
+        connection.setRequestProperty("User-Agent","OTL-Updater");
+        try(InputStream in=connection.getInputStream();OutputStream out=new FileOutputStream(file)){
+            byte[] buffer=new byte[65536];
+            int read;
+            while((read=in.read(buffer))>=0)out.write(buffer,0,read);
+        }
+    }
+
+    /** The sha256 GitHub publishes for the release's OTL.jar asset, or null when unparseable. */
+    private static String expectedDigest(String tag){
+        try{
+            return digestOf(MapRemote.downloadText("https://api.github.com/repos/Gr3nDy/Over-The-Limit/releases/tags/"+tag,10000),"OTL.jar");
+        }catch(Exception unavailable){return null;}
+    }
+
+    static String digestOf(String json,String asset){
+        if(json==null)return null;
+        String marker="\"name\":\""+asset+"\"";
+        int at=json.indexOf(marker);
+        if(at<0)return null;
+        int digest=json.indexOf("\"digest\":\"sha256:",at);
+        if(digest<0)return null;
+        digest+="\"digest\":\"sha256:".length();
+        int end=json.indexOf('"',digest);
+        return end>digest?json.substring(digest,end):null;
+    }
+
+    private static String sha256(File file)throws Exception{
+        MessageDigest digest=MessageDigest.getInstance("SHA-256");
+        try(InputStream in=new FileInputStream(file)){
+            byte[] buffer=new byte[65536];
+            int read;
+            while((read=in.read(buffer))>=0)digest.update(buffer,0,read);
+        }
+        StringBuilder out=new StringBuilder();
+        for(byte b:digest.digest())out.append(String.format("%02x",b));
+        return out.toString();
+    }
+
+    /** A downloaded jar only counts when it opens, holds the mod class, and names the target version. */
+    private static boolean verifies(File file,String tag){
+        try(ZipFile zip=new ZipFile(file)){
+            if(zip.getEntry("otl/client/Otl.class")==null)return false;
+            java.util.zip.ZipEntry version=zip.getEntry("version.txt");
+            if(version==null)return false;
+            try(InputStream in=zip.getInputStream(version)){
+                java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+                byte[] buffer=new byte[4096];
+                int read;
+                while((read=in.read(buffer))>=0)out.write(buffer,0,read);
+                return out.toString("UTF-8").trim().equals(tag);
+            }
+        }catch(Exception broken){return false;}
+    }
+
+    private static void say(String message){
+        Minecraft mc=MinecraftAccess.get();
+        if(mc==null)return;
+        mc.addScheduledTask(()->{
+            if(mc.thePlayer!=null)mc.thePlayer.addChatMessage(new ChatComponentText(message));
+        });
     }
 
     /** The exact release page for a tag, so the link lands on the version being reported. */

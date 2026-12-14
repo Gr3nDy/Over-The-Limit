@@ -28,6 +28,7 @@ public final class Otl {
         public String getCommandUsage(ICommandSender sender){return "/otl";}
         public int getRequiredPermissionLevel(){return 0;}
         public void processCommand(ICommandSender sender,String[] args){
+            if(args.length>0&&"update".equalsIgnoreCase(args[0])){UpdateNotice.update();return;}
             sender.addChatMessage(versionComponent());
             UpdateNotice.refresh();
         }
