@@ -9,10 +9,11 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import java.util.Locale;
 
 /**
- * Auto GG: says "gg" once per match when the server announces the end.
+ * Auto GG: says "gg" once per match when the match-end sound plays.
  *
  * Only a match this client saw start can produce a gg, and map-start lines are matched before
- * end lines, so the leftovers PGM broadcasts while cycling maps can never trigger one.
+ * anything else, so the leftovers PGM broadcasts while cycling maps can never trigger one.
+ * Chat lines never trigger it: alert text like "Last bed standing wins!" is not a match ending.
  *
  * The chat event fires on the netty thread, so the message itself is sent from the client
  * tick - which also carries the optional delay. Reliable Chat cancels server chat at LOWEST,
@@ -50,15 +51,10 @@ final class AutoGg {
         if(ChatRules.playerMessage(event.message.getFormattedText()))return;
         for(String line:ChatRules.plain(event.message.getUnformattedText()).split("[\\r\\n]+")){
             String text=line.trim();
-            // Start lines come first: one of them can look like a result and must never say gg.
             if(shouldArm(text)){
                 sendAt=0;sent=false;armed=true;startedAt=System.nanoTime();
-                continue;
             }
-            if(!MatchEnd.is(text))continue;
-            if(!armed)continue; // joined mid-match, or a result left over from before this match
-            if(System.nanoTime()-startedAt<settle)continue; // the map start, not its end
-            if(!sent){sent=true;sendAt=System.nanoTime()+delayNanos();}
+            // End lines in chat never trigger the gg; only the match-end sound does.
         }
     }
 
