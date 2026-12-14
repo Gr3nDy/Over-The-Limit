@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.12.0
+
+- **Autoupdater:** type `/otl update` in chat to update in place. It checks for a newer release, downloads the jar, verifies it (sha256 against GitHub's published digest, plus jar contents and embedded version), backs up your current jar as `OTL-old.jar`, and swaps the new one in when you quit — then tells you in chat to restart the game to finish. Nothing downloads until you run the command.
+- Auto GG now triggers **only** on the match-end sound. Chat lines (alerts like “Last bed standing wins!”, player messages ending in “wins!”) can no longer fire it.
+- DTM outlines are one box per contiguous cluster of monument blocks (air gaps excluded), fade out as you approach like the arrow, and take the monument's team colour from its owner in the XML (picked colour is the fallback). The same markers cover DTC core maps.
+- CTF/KOTF gained the sky beam over the carrier and a dropped flag, and the carrier marker now detects the flag worn on the head slot, which is how PGM actually carries it.
+- Reliable Chat: your own team/party lines are shown in their tab even when the echo arrives unprefixed; sends interrupted by a welcome/transfer keep your typed text instead of eating it; your channel survives reconnects; the channel key always opens chat; PM tabs scroll horizontally instead of capping at three. The tab-list selection offset (header/footer read in swapped order on remapped clients) and the colour picker's culled saturation square are fixed.
+- The skin overlay layer (jacket/hat/sleeves) renders again whenever no board pose is active; it only hides while a ride pose bends the limbs. Hazard deck wheels are black.
+
 ## v0.11.2
 
 - DTM markers polish: an outline size slider (−50% to +200%), arrows that fade out as you approach the monument, and team colours — each monument's arrow and outline now take its owning team's colour (picked colour is the fallback). The same markers cover DTC core maps. Arrows and beams everywhere are depth-tested now, so terrain hides them.
