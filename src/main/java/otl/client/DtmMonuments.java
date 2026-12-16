@@ -53,6 +53,28 @@ final class DtmMonuments {
         return fallback;
     }
 
+    private static final java.util.Map<String,java.util.Set<String>> SNAPSHOTS=new java.util.HashMap<>();
+    private static MapInfo snapshotMap;
+
+    /**
+     * The blocks that were there when this map was first seen. Anything placed later matches the
+     * material but was never a monument block, so it drops out of the markers for good.
+     */
+    private static java.util.List<int[]> originalsOnly(MapInfo map,int index,double[] box,java.util.List<int[]> cells){
+        if(map!=snapshotMap){SNAPSHOTS.clear();snapshotMap=map;}
+        String key=index+"@"+box[0]+","+box[1]+","+box[2];
+        java.util.Set<String> original=SNAPSHOTS.get(key);
+        if(original==null){
+            original=new java.util.HashSet<>();
+            for(int[] c:cells)if(c[3]==1&&c[4]==1&&c[5]==1)original.add(c[0]+","+c[1]+","+c[2]);
+            SNAPSHOTS.put(key,original);
+            return cells;
+        }
+        java.util.List<int[]> kept=new ArrayList<>();
+        for(int[] c:cells)if(c[3]!=1||c[4]!=1||c[5]!=1||original.contains(c[0]+","+c[1]+","+c[2]))kept.add(c);
+        return kept;
+    }
+
     /** Centre of a box in the MapInfo format {minx,miny,minz,maxx,maxy,maxz} with exclusive max. */
     static double[] center(double[] box){
         return new double[]{(box[0]+box[3])/2D,(box[1]+box[4])/2D,(box[2]+box[5])/2D};
@@ -119,13 +141,49 @@ final class DtmMonuments {
     }
 
     /** Bounds of the blocks themselves (exclusive max), so the arrow centres on them, not the region. */
-    static double[] blockBounds(java.util.List<int[]> cells){
-        double[] bounds={Double.MAX_VALUE,Double.MAX_VALUE,Double.MAX_VALUE,-Double.MAX_VALUE,-Double.MAX_VALUE,-Double.MAX_VALUE};
+    static double[] blockBounds(java.util.List<int[]> cells){        double[] bounds={Double.MAX_VALUE,Double.MAX_VALUE,Double.MAX_VALUE,-Double.MAX_VALUE,-Double.MAX_VALUE,-Double.MAX_VALUE};
         for(int[] c:cells){
             bounds[0]=Math.min(bounds[0],c[0]);bounds[1]=Math.min(bounds[1],c[1]);bounds[2]=Math.min(bounds[2],c[2]);
             bounds[3]=Math.max(bounds[3],c[0]+c[3]);bounds[4]=Math.max(bounds[4],c[1]+c[4]);bounds[5]=Math.max(bounds[5],c[2]+c[5]);
         }
         return bounds;
+    }
+
+    /**
+     * The surface contour edges of a set of blocks: every face border that touches air, deduped
+     * to unit segments. The outline hugs the blocks' actual shape instead of a bounding cube.
+     */
+    static java.util.List<int[]> contourEdges(java.util.List<int[]> cells){
+        java.util.Set<String> present=new java.util.HashSet<>();
+        for(int[] c:cells)present.add(c[0]+","+c[1]+","+c[2]);
+        java.util.Set<String> seen=new java.util.HashSet<>();
+        java.util.List<int[]> edges=new ArrayList<>();
+        int[][] corners={
+            {1,0,0, 1,1,0, 1,1,1, 1,0,1},
+            {0,0,0, 0,1,0, 0,1,1, 0,0,1},
+            {0,1,0, 1,1,0, 1,1,1, 0,1,1},
+            {0,0,0, 1,0,0, 1,0,1, 0,0,1},
+            {0,0,1, 1,0,1, 1,1,1, 0,1,1},
+            {0,0,0, 1,0,0, 1,1,0, 0,1,0},
+        };
+        int[][] dirs={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+        for(int[] c:cells){
+            if(c[3]!=1||c[4]!=1||c[5]!=1)continue;
+            for(int f=0;f<6;f++){
+                int[] d=dirs[f];
+                if(present.contains((c[0]+d[0])+","+(c[1]+d[1])+","+(c[2]+d[2])))continue;
+                int[] face=corners[f];
+                for(int e=0;e<4;e++){
+                    int a=e*3,b=(e+1)%4*3;
+                    int x1=c[0]+face[a],y1=c[1]+face[a+1],z1=c[2]+face[a+2];
+                    int x2=c[0]+face[b],y2=c[1]+face[b+1],z2=c[2]+face[b+2];
+                    String k1=x1+","+y1+","+z1,k2=x2+","+y2+","+z2;
+                    String key=k1.compareTo(k2)<0?k1+"-"+k2:k2+"-"+k1;
+                    if(seen.add(key))edges.add(new int[]{x1,y1,z1,x2,y2,z2});
+                }
+            }
+        }
+        return edges;
     }
 
     /** One bounds box per contiguous cluster of blocks, so air between separated blocks is never outlined. */
@@ -173,13 +231,13 @@ final class DtmMonuments {
         for(int i=0;i<map.monuments.size();i++){
             double[] box=map.monuments.get(i);
             int rgb=colorFor(i<map.monumentOwners.size()?map.monumentOwners.get(i):"",picked);
-            java.util.List<int[]> cells=blocks(mc,box,materials);
+            java.util.List<int[]> cells=originalsOnly(map,i,box,blocks(mc,box,materials));
             if(cells.isEmpty())continue;
             double[] bounds=blockBounds(cells);
             double[] c=center(bounds);
             double dx=mc.thePlayer.posX-c[0],dy=mc.thePlayer.posY-c[1],dz=mc.thePlayer.posZ-c[2];
             float alpha=arrowAlpha(Math.sqrt(dx*dx+dy*dy+dz*dz));
-            if(UtilitySettings.dtmOutline)for(double[] cluster:clusterBounds(cells))outline(expanded(cluster,UtilitySettings.dtmOutlinePad),cx,cy,cz,rgb,alpha);
+            if(UtilitySettings.dtmOutline)outline(contourEdges(cells),c,1f+UtilitySettings.dtmOutlinePad/100f,cx,cy,cz,rgb,alpha);
             if(UtilitySettings.dtmArrow)
                 CtfFlags.arrow(mc,c[0]-cx,bounds[4]+0.55-cy,c[2]-cz,rgb,(mc.thePlayer.ticksExisted+partial)*0.2F,alpha);
         }
@@ -189,9 +247,8 @@ final class DtmMonuments {
         return last+(now-last)*partial;
     }
 
-    /** The twelve edges of the monument blocks as one box, depth-tested so terrain hides it. */
-    private static void outline(double[] bounds,double cx,double cy,double cz,int rgb,float opacity){
-        double x0=bounds[0]-cx,x1=bounds[3]-cx,y0=bounds[1]-cy,y1=bounds[4]-cy,z0=bounds[2]-cz,z1=bounds[5]-cz;
+    /** The contour edges of the monument blocks, scaled from their centre by the pad percent. */
+    private static void outline(java.util.List<int[]> edges,double[] center,float scale,double cx,double cy,double cz,int rgb,float opacity){
         boolean blend=GL11.glIsEnabled(GL11.GL_BLEND),depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE),texture=GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
         boolean lighting=GL11.glIsEnabled(GL11.GL_LIGHTING),alpha=GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
@@ -207,9 +264,11 @@ final class DtmMonuments {
             GlStateManager.color((rgb>>16&255)/255F,(rgb>>8&255)/255F,(rgb&255)/255F,opacity);
             GL11.glLineWidth(2.5F);
             GL11.glBegin(GL11.GL_LINES);
-            edge(x0,y0,z0,x1,y0,z0);edge(x1,y0,z0,x1,y0,z1);edge(x1,y0,z1,x0,y0,z1);edge(x0,y0,z1,x0,y0,z0);
-            edge(x0,y1,z0,x1,y1,z0);edge(x1,y1,z0,x1,y1,z1);edge(x1,y1,z1,x0,y1,z1);edge(x0,y1,z1,x0,y1,z0);
-            edge(x0,y0,z0,x0,y1,z0);edge(x1,y0,z0,x1,y1,z0);edge(x1,y0,z1,x1,y1,z1);edge(x0,y0,z1,x0,y1,z1);
+            for(int[] e:edges){
+                double ax=center[0]+(e[0]-center[0])*scale-cx,ay=center[1]+(e[1]-center[1])*scale-cy,az=center[2]+(e[2]-center[2])*scale-cz;
+                double bx=center[0]+(e[3]-center[0])*scale-cx,by=center[1]+(e[4]-center[1])*scale-cy,bz=center[2]+(e[5]-center[2])*scale-cz;
+                edge(ax,ay,az,bx,by,bz);
+            }
             GL11.glEnd();
         }finally{
             GlStateManager.popMatrix();GlStateManager.depthMask(mask);
