@@ -89,6 +89,18 @@ public class ChatRulesTest {
         // The tab decides the channel: All is always bare text, and a typed command is never rewritten.
         assertEquals("/t",ChatRules.outgoing("all","/t"));assertEquals("/g",ChatRules.outgoing("team","/g"));
     }
+    @Test public void typedChannelCommandsNameTheirTab(){
+        assertEquals("all",ChatRules.commandChannel("/g hi"));
+        assertEquals("all",ChatRules.commandChannel("/global"));
+        assertEquals("team",ChatRules.commandChannel("/t"));
+        assertEquals("team",ChatRules.commandChannel("/team push"));
+        assertEquals("party",ChatRules.commandChannel("/party chat hello"));
+        assertNull(ChatRules.commandChannel("/party Alex"));
+        assertNull(ChatRules.commandChannel("hello"));
+        assertEquals("Alex",ChatRules.commandPrivate("/msg Alex hello"));
+        assertEquals("Alex",ChatRules.commandPrivate("/tell Alex"));
+        assertNull(ChatRules.commandPrivate("/t Alex"));
+    }
     @Test public void ownMessagesDoNotCountUnread(){
         assertTrue(ChatRules.authoredBy("To: Alex hello","Me"));assertTrue(ChatRules.authoredBy("(Blue) Me: hello","Me"));assertTrue(ChatRules.authoredBy("\u00a7e(Party) Me: hello","Me"));
         assertFalse(ChatRules.authoredBy("From: Alex hello","Me"));assertFalse(ChatRules.authoredBy("(Blue) Alex: hello","Me"));

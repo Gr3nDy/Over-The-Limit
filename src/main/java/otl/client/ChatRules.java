@@ -88,5 +88,20 @@ final class ChatRules {
         if(text.startsWith("/")||ALL.equals(selected))return text;
         return (selected.startsWith("pm:")?"/msg "+selected.substring(3):TEAM.equals(selected)?"/t":"/party chat")+" "+text;
     }
+    private static final Pattern COMMAND_PM=Pattern.compile("^/(?:msg|message|tell|w)\\s+([A-Za-z0-9_]{1,16})(?:\\s+.*)?$",Pattern.CASE_INSENSITIVE);
+    /** The tab a typed channel command switches PGM to, or null when it is not a channel switch. */
+    static String commandChannel(String text){
+        if(text==null||!text.startsWith("/"))return null;
+        String lower=text.trim().toLowerCase(Locale.ROOT);
+        if(lower.equals("/g")||lower.startsWith("/g ")||lower.equals("/global")||lower.startsWith("/global "))return ALL;
+        if(lower.equals("/t")||lower.startsWith("/t ")||lower.equals("/team")||lower.startsWith("/team "))return TEAM;
+        if(lower.equals("/party chat")||lower.startsWith("/party chat "))return PARTY;
+        return null;
+    }
+    static String commandPrivate(String text){
+        if(text==null)return null;
+        Matcher m=COMMAND_PM.matcher(text.trim());
+        return m.matches()?m.group(1):null;
+    }
     static int inputLimit(String selected,String text,boolean fullChat){return !fullChat||text.startsWith("/")?100:100-outgoing(selected,"").length();}
 }

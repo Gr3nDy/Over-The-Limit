@@ -280,6 +280,16 @@ public final class ReliableChat {
             }
         }
     }
+    /** A typed /g, /t, /party chat or /msg switches the visible tab to match PGM's channel. */
+    private static void followChannelCommand(Session s,String text){
+        if(!UtilitySettings.showTabChat)return;
+        String key=ChatRules.commandChannel(text);
+        String pm=key==null?ChatRules.commandPrivate(text):null;
+        if(key==null&&pm==null)return;
+        s.temporaryReturn=null;
+        if(pm!=null){key="pm:"+pm.toLowerCase(Locale.ROOT);s.pm(key,pm);}
+        if(s.views.containsKey(key))s.select(key);
+    }
     static final class SendContext {final String host=ServerScope.current(),key;final long time=System.nanoTime();SendContext(String key){this.key=key;}}
     static volatile SendContext recentSend;
     static volatile SendContext recentCommand;
@@ -296,13 +306,11 @@ public final class ReliableChat {
     static String send(String text){
         if(!fullChat()){noteSend(null);recentCommand=null;return text;}
         Session s=session();String result=ChatRules.outgoing(s.selected,text);
+        followChannelCommand(s,text);
         // A tab that turns plain text into /t or /party chat is still the tab that spoke, so its
         // warnings belong there. Without this the warning fell through to All and vanished from
         // the channel the user was typing in.
         recentCommand=text.startsWith("/")||!result.equals(text)?new SendContext(s.selected):null;
-        // The tab decides the channel, and only the tab. A typed "/t" is PGM's to interpret; OTL
-        // used to move the visible tab as well, so the next message went somewhere the user had
-        // not chosen while the strip still said All.
         noteSend(!text.startsWith("/")?s.selected:null);
         // The routed form is what the server sees, so a tab send counts as its channel command.
         AutoGg.INSTANCE.noteCommand(result);
