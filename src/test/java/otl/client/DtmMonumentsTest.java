@@ -77,6 +77,36 @@ public class DtmMonumentsTest {
         assertTrue(joined);assertTrue(separate);
     }
 
+    /** A flat slab is outlined by its outer edges only: no grid lines between the individual blocks. */
+    @Test public void theOutlineHasNoPerBlockGrid(){
+        java.util.List<int[]> cells=new java.util.ArrayList<>();
+        for(int x=0;x<3;x++)for(int z=0;z<3;z++)cells.add(new int[]{x,0,z,1,1,1});
+        java.util.List<int[]> edges=DtmMonuments.contourEdges(cells);
+        assertFalse("interior top seam must not be drawn",hasEdge(edges,1,1,0,1,1,1));
+        assertFalse("interior side seam must not be drawn",hasEdge(edges,0,0,1,0,1,1));
+        assertTrue("outer top edge is part of the silhouette",hasEdge(edges,0,1,0,0,1,1));
+        assertTrue("outer corner is part of the silhouette",hasEdge(edges,0,0,0,0,1,0));
+    }
+
+    /** Blocks placed after the snapshot never join the monument. */
+    @Test public void onlyOriginalBlocksSurviveTheSnapshot(){
+        java.util.Set<String> original=new java.util.HashSet<>();
+        original.add("0,0,0");
+        java.util.List<int[]> kept=DtmMonuments.originalCells(original,java.util.Arrays.asList(
+            new int[]{0,0,0,1,1,1},new int[]{1,0,0,1,1,1},new int[]{50,60,70,4,4,4}));
+        assertEquals(2,kept.size());
+        assertEquals(0,kept.get(0)[0]);
+        assertEquals(50,kept.get(1)[0]); // large fallback boxes pass through unfiltered
+    }
+
+    private static boolean hasEdge(List<int[]> edges,int x1,int y1,int z1,int x2,int y2,int z2){
+        for(int[] e:edges){
+            if((e[0]==x1&&e[1]==y1&&e[2]==z1&&e[3]==x2&&e[4]==y2&&e[5]==z2)
+                ||(e[0]==x2&&e[1]==y2&&e[2]==z2&&e[3]==x1&&e[4]==y1&&e[5]==z1))return true;
+        }
+        return false;
+    }
+
     /** acear_ii wraps its monument cuboid in a region inside a destroyable. */
     @Test public void bundledDtmMonumentsAreParsed(){        MapInfo map=MapInfo.read("dtm/acear_ii",true,null,id->null);
         assertFalse(map.monuments.isEmpty());

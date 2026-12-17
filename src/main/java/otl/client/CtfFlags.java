@@ -35,9 +35,13 @@ final class CtfFlags {
     }
 
     @SubscribeEvent public void render(RenderWorldLastEvent event){
-        if(!UtilitySettings.ctf||FaceDoll.preview)return;
-        boolean carriers=UtilitySettings.ctfCarrierMarker,loose=UtilitySettings.ctfLooseFlagMarker,beam=UtilitySettings.ctfBeam;
-        if(!carriers&&!loose&&!beam)return;
+        if(FaceDoll.preview)return;
+        boolean ctf=UtilitySettings.ctf,touchdown=Touchdown.active();
+        boolean carriers=ctf&&UtilitySettings.ctfCarrierMarker;
+        boolean loose=ctf&&UtilitySettings.ctfLooseFlagMarker;
+        boolean ctfBeam=ctf&&UtilitySettings.ctfBeam&&!touchdown;
+        boolean tdBeam=touchdown&&UtilitySettings.touchdownBeam;
+        if(!carriers&&!loose&&!ctfBeam&&!tdBeam)return;
         Minecraft mc=MinecraftAccess.get();
         if(mc.theWorld==null||mc.getRenderViewEntity()==null)return;
         float partial=event.partialTicks;
@@ -45,37 +49,42 @@ final class CtfFlags {
         double cx=lerp(camera.lastTickPosX,camera.posX,partial);
         double cy=lerp(camera.lastTickPosY,camera.posY,partial);
         double cz=lerp(camera.lastTickPosZ,camera.posZ,partial);
-        if(carriers||beam)for(EntityPlayer player:mc.theWorld.playerEntities){
+        if(carriers||ctfBeam||tdBeam)for(EntityPlayer player:mc.theWorld.playerEntities){
             if(player==mc.thePlayer)continue;
             // PGM wears the carried flag as the helmet; some maps hand it over in the hand instead.
+            ItemStack head=player.getEquipmentInSlot(4);
+            boolean headFlag=flagItem(head);
             ItemStack held=player.getHeldItem();
-            ItemStack flag=flagItem(held)?held:player.getEquipmentInSlot(4);
+            ItemStack flag=headFlag?head:held;
             if(!flagItem(flag))continue;
             double px=lerp(player.lastTickPosX,player.posX,partial),py=lerp(player.lastTickPosY,player.posY,partial),pz=lerp(player.lastTickPosZ,player.posZ,partial);
             int rgb=bannerColor(flag.getMetadata());
             if(carriers)arrow(mc,px-cx,py-cy+player.height+0.55,pz-cz,rgb,(player.ticksExisted+partial)*0.2F);
-            if(beam){
+            // The beam only marks a flag actually worn on the head, in the carrier's nametag colour.
+            if(headFlag&&(ctfBeam||tdBeam)){
                 double dx=mc.thePlayer.posX-px,dy=mc.thePlayer.posY-py,dz=mc.thePlayer.posZ-pz;
-                DtmMonuments.beam(new double[]{px-0.25,py,pz-0.25,px+0.25,py+32,pz+0.25},cx,cy,cz,rgb,
+                DtmMonuments.beam(new double[]{px-0.25,py,pz-0.25,px+0.25,py+32,pz+0.25},cx,cy,cz,nameColor(mc,player),
                     DtmMonuments.arrowAlpha(Math.sqrt(dx*dx+dy*dy+dz*dz)));
             }
         }
         // A dropped flag lies on the ground as a banner item. On a Touchdown map every dropped
         // banner is the Football or a post flag, which belongs to that module instead.
-        if((loose||beam)&&!Touchdown.active())for(Object o:mc.theWorld.loadedEntityList){
+        if(loose&&!touchdown)for(Object o:mc.theWorld.loadedEntityList){
             if(!(o instanceof EntityItem))continue;
             ItemStack stack=((EntityItem)o).getEntityItem();
             if(!flagItem(stack))continue;
             Entity item=(EntityItem)o;
             double ix=lerp(item.lastTickPosX,item.posX,partial),iy=lerp(item.lastTickPosY,item.posY,partial),iz=lerp(item.lastTickPosZ,item.posZ,partial);
             int rgb=bannerColor(stack.getMetadata());
-            if(loose)arrow(mc,ix-cx,iy-cy+0.9,iz-cz,rgb,(item.ticksExisted+partial)*0.2F);
-            if(beam){
-                double dx=mc.thePlayer.posX-ix,dy=mc.thePlayer.posY-iy,dz=mc.thePlayer.posZ-iz;
-                DtmMonuments.beam(new double[]{ix-0.25,iy,iz-0.25,ix+0.25,iy+32,iz+0.25},cx,cy,cz,rgb,
-                    DtmMonuments.arrowAlpha(Math.sqrt(dx*dx+dy*dy+dz*dz)));
-            }
+            arrow(mc,ix-cx,iy-cy+0.9,iz-cz,rgb,(item.ticksExisted+partial)*0.2F);
         }
+    }
+
+    /** The colour of a player's nametag, the same source the bow trail uses. */
+    static int nameColor(Minecraft mc,EntityPlayer player){
+        String formatted=player.getDisplayName()==null?player.getName():player.getDisplayName().getFormattedText();
+        char code=BallTrail.nameColorCode(formatted,player.getName());
+        return code=='r'?0xFFFFFF:mc.fontRendererObj.getColorCode(code);
     }
 
     private static double lerp(double last,double now,float partial){

@@ -129,6 +129,8 @@ public final class UtilitySettings {
     public static int touchdownCardAnimation=2;
     /** A contrail behind the thrown ball, drawn as a line strip instead of particles. */
     public static boolean touchdownTrail=true;
+    /** A sky beam over whoever wears the flag on a Touchdown map, coloured like their nametag. */
+    public static boolean touchdownBeam=true;
     /** Capture the flag: flag carrier helpers. Off until the player asks for them. */
     public static boolean ctf=false;
     /** A bobbing arrow in the flag's colour above whoever carries a flag, and over a dropped one. */
@@ -360,6 +362,7 @@ public final class UtilitySettings {
         read(j,"touchdown_football_3d",e->touchdownFootball3d=e.getAsBoolean());
         read(j,"touchdown_hide_ball_particles",e->touchdownHideBallParticles=e.getAsBoolean());
         read(j,"touchdown_trail",e->touchdownTrail=e.getAsBoolean());
+        read(j,"touchdown_beam",e->touchdownBeam=e.getAsBoolean());
         read(j,"ctf",e->ctf=e.getAsBoolean());
         read(j,"ctf_carrier_marker",e->ctfCarrierMarker=e.getAsBoolean());
         read(j,"ctf_loose_flag_marker",e->ctfLooseFlagMarker=e.getAsBoolean());
@@ -526,9 +529,11 @@ public final class UtilitySettings {
             j.addProperty("touchdown_football_3d",touchdownFootball3d);
             j.addProperty("touchdown_hide_ball_particles",touchdownHideBallParticles);
             j.addProperty("touchdown_trail",touchdownTrail);
+            j.addProperty("touchdown_beam",touchdownBeam);
             j.addProperty("ctf",ctf);
             j.addProperty("ctf_carrier_marker",ctfCarrierMarker);
             j.addProperty("ctf_loose_flag_marker",ctfLooseFlagMarker);
+            j.addProperty("ctf_beam",ctfBeam);
             j.addProperty("ctw",ctw);
             j.addProperty("ctw_pickup_subtitle",ctwPickupSubtitle);
             j.addProperty("ctw_capture_subtitle",ctwCaptureSubtitle);

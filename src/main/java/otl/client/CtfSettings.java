@@ -16,7 +16,7 @@ public final class CtfSettings extends SettingsScreen {
         buttonList.add(new NeutralButton(1,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Carrier marker: "+(UtilitySettings.ctfCarrierMarker?"ON":"OFF"),false));
         buttonList.add(new NeutralButton(3,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Loose flag marker: "+(UtilitySettings.ctfLooseFlagMarker?"ON":"OFF"),false));
         buttonList.add(new NeutralButton(4,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Sky beam: "+(UtilitySettings.ctfBeam?"ON":"OFF"),false));
-        panel.note("A bobbing arrow in the flag's colour over a carrier and over a flag lying on the ground, plus a beam up to the sky over both that fades as you approach. Terrain hides all three.");
+        panel.note("A bobbing arrow in the flag's colour over a carrier and over a flag lying on the ground. The sky beam marks only a flag worn on the carrier's head, in their nametag colour. Terrain hides all of them.");
         back(2);
     }
     protected void actionPerformed(GuiButton b){

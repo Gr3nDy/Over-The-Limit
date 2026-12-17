@@ -20,6 +20,8 @@ public final class TouchdownSettings extends SettingsScreen {
         buttonList.add(new NeutralButton(1,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"3D football: "+(UtilitySettings.touchdownFootball3d?"ON":"OFF"),false));
         buttonList.add(new NeutralButton(0,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Ball trail: "+(UtilitySettings.touchdownTrail?"ON":"OFF"),false));
         panel.note("Draws a fading contrail behind the thrown Football, so long passes are easy to follow. A line, not particles.");
+        buttonList.add(new NeutralButton(6,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Flag carrier beam: "+(UtilitySettings.touchdownBeam?"ON":"OFF"),false));
+        panel.note("A sky beam over whoever wears the flag on their head, coloured like their nametag. Separate from the CTF beam.");
         buttonList.add(new NeutralButton(2,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Hide ball particles: "+(UtilitySettings.touchdownHideBallParticles?"ON":"OFF"),false));
         panel.note("Hides the server's particle trail near the ball; the contrail setting above is separate.");
         }else{
@@ -39,6 +41,7 @@ public final class TouchdownSettings extends SettingsScreen {
         if(b.id==1)UtilitySettings.touchdownFootball3d=!UtilitySettings.touchdownFootball3d;
         if(b.id==2)UtilitySettings.touchdownHideBallParticles=!UtilitySettings.touchdownHideBallParticles;
         if(b.id==3)UtilitySettings.touchdownCard=!UtilitySettings.touchdownCard;
+        if(b.id==6)UtilitySettings.touchdownBeam=!UtilitySettings.touchdownBeam;
         UtilitySettings.save();initGui();
     }
     public void onGuiClosed(){UtilitySettings.save();}

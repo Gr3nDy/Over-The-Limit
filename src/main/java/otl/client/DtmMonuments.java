@@ -53,26 +53,48 @@ final class DtmMonuments {
         return fallback;
     }
 
-    private static final java.util.Map<String,java.util.Set<String>> SNAPSHOTS=new java.util.HashMap<>();
-    private static MapInfo snapshotMap;
+    private static final java.util.Map<String,java.util.Set<String>> SNAPSHOTS=
+        new java.util.LinkedHashMap<String,java.util.Set<String>>(32,0.75F,true){
+            @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,java.util.Set<String>> eldest){return size()>64;}
+        };
 
     /**
      * The blocks that were there when this map was first seen. Anything placed later matches the
-     * material but was never a monument block, so it drops out of the markers for good.
+     * material but was never a monument block, so it drops out of the markers for good. The
+     * snapshot is keyed by the map folder rather than the MapInfo object, so an asynchronous map
+     * reload never re-snapshots a monument that already has player blocks in it.
      */
-    private static java.util.List<int[]> originalsOnly(MapInfo map,int index,double[] box,java.util.List<int[]> cells){
-        if(map!=snapshotMap){SNAPSHOTS.clear();snapshotMap=map;}
-        String key=index+"@"+box[0]+","+box[1]+","+box[2];
+    private static java.util.List<int[]> originalsOnly(Minecraft mc,MapInfo map,double[] box,java.util.List<int[]> cells){
+        boolean unit=true;
+        for(int[] c:cells)if(c[3]!=1||c[4]!=1||c[5]!=1){unit=false;break;}
+        if(!unit)return cells;
+        String key=(map.dir==null?"":map.dir)+"|"+box[0]+","+box[1]+","+box[2]+","+box[3]+","+box[4]+","+box[5];
         java.util.Set<String> original=SNAPSHOTS.get(key);
         if(original==null){
+            // Wait for every chunk of the region before sealing the snapshot, or the first frame
+            // would record only the blocks that happened to be loaded.
+            if(!boxLoaded(mc,box))return java.util.Collections.emptyList();
             original=new java.util.HashSet<>();
-            for(int[] c:cells)if(c[3]==1&&c[4]==1&&c[5]==1)original.add(c[0]+","+c[1]+","+c[2]);
+            for(int[] c:cells)original.add(c[0]+","+c[1]+","+c[2]);
             SNAPSHOTS.put(key,original);
             return cells;
         }
+        return originalCells(original,cells);
+    }
+
+    /** Keeps only cells whose coordinate was present in the first snapshot; large fallback boxes pass through. */
+    static java.util.List<int[]> originalCells(java.util.Set<String> original,java.util.List<int[]> cells){
         java.util.List<int[]> kept=new ArrayList<>();
         for(int[] c:cells)if(c[3]!=1||c[4]!=1||c[5]!=1||original.contains(c[0]+","+c[1]+","+c[2]))kept.add(c);
         return kept;
+    }
+
+    private static boolean boxLoaded(Minecraft mc,double[] box){
+        int x0=(int)Math.floor(box[0])>>4,x1=(int)Math.floor(box[3]-1E-9)>>4;
+        int z0=(int)Math.floor(box[2])>>4,z1=(int)Math.floor(box[5]-1E-9)>>4;
+        for(int x=x0;x<=x1;x++)for(int z=z0;z<=z1;z++)
+            if(!mc.theWorld.getChunkProvider().chunkExists(x,z))return false;
+        return true;
     }
 
     /** Centre of a box in the MapInfo format {minx,miny,minz,maxx,maxy,maxz} with exclusive max. */
@@ -150,14 +172,14 @@ final class DtmMonuments {
     }
 
     /**
-     * The surface contour edges of a set of blocks: every face border that touches air, deduped
-     * to unit segments. The outline hugs the blocks' actual shape instead of a bounding cube.
+     * The crease edges of the blocks: every segment where an exposed face meets another exposed
+     * face at a corner. Coplanar neighbours along a flat surface are skipped, so the outline
+     * traces the monument's shape as one object with no grid of lines across each block.
      */
     static java.util.List<int[]> contourEdges(java.util.List<int[]> cells){
         java.util.Set<String> present=new java.util.HashSet<>();
-        for(int[] c:cells)present.add(c[0]+","+c[1]+","+c[2]);
-        java.util.Set<String> seen=new java.util.HashSet<>();
-        java.util.List<int[]> edges=new ArrayList<>();
+        for(int[] c:cells)if(c[3]==1&&c[4]==1&&c[5]==1)present.add(c[0]+","+c[1]+","+c[2]);
+        java.util.Map<String,int[]> edges=new java.util.HashMap<>();
         int[][] corners={
             {1,0,0, 1,1,0, 1,1,1, 1,0,1},
             {0,0,0, 0,1,0, 0,1,1, 0,0,1},
@@ -179,11 +201,27 @@ final class DtmMonuments {
                     int x2=c[0]+face[b],y2=c[1]+face[b+1],z2=c[2]+face[b+2];
                     String k1=x1+","+y1+","+z1,k2=x2+","+y2+","+z2;
                     String key=k1.compareTo(k2)<0?k1+"-"+k2:k2+"-"+k1;
-                    if(seen.add(key))edges.add(new int[]{x1,y1,z1,x2,y2,z2});
+                    int[] mark=edges.get(key);
+                    if(mark==null)edges.put(key,new int[]{x1,y1,z1,x2,y2,z2,f});
+                    else if(mark[6]!=f)mark[6]=-1; // two faces meet here at an angle: a real edge
                 }
             }
         }
-        return edges;
+        java.util.List<int[]> out=new ArrayList<>();
+        for(int[] e:edges.values())if(e[6]==-1)out.add(new int[]{e[0],e[1],e[2],e[3],e[4],e[5]});
+        return out;
+    }
+
+    /** The twelve edges of a box, for the large-region fallback where blocks are not scanned individually. */
+    static java.util.List<int[]> boxEdges(double[] b){
+        java.util.List<int[]> out=new ArrayList<>();
+        double x0=b[0],x1=b[3],y0=b[1],y1=b[4],z0=b[2],z1=b[5];
+        int[][] pairs={{0,0,0, 1,0,0},{1,0,0, 1,0,1},{1,0,1, 0,0,1},{0,0,1, 0,0,0},
+            {0,1,0, 1,1,0},{1,1,0, 1,1,1},{1,1,1, 0,1,1},{0,1,1, 0,1,0},
+            {0,0,0, 0,1,0},{1,0,0, 1,1,0},{1,0,1, 1,1,1},{0,0,1, 0,1,1}};
+        for(int[] p:pairs)out.add(new int[]{(int)(p[0]==0?x0:x1),(int)(p[1]==0?y0:y1),(int)(p[2]==0?z0:z1),
+            (int)(p[3]==0?x0:x1),(int)(p[4]==0?y0:y1),(int)(p[5]==0?z0:z1)});
+        return out;
     }
 
     /** One bounds box per contiguous cluster of blocks, so air between separated blocks is never outlined. */
@@ -231,13 +269,17 @@ final class DtmMonuments {
         for(int i=0;i<map.monuments.size();i++){
             double[] box=map.monuments.get(i);
             int rgb=colorFor(i<map.monumentOwners.size()?map.monumentOwners.get(i):"",picked);
-            java.util.List<int[]> cells=originalsOnly(map,i,box,blocks(mc,box,materials));
+            java.util.List<int[]> cells=originalsOnly(mc,map,box,blocks(mc,box,materials));
             if(cells.isEmpty())continue;
             double[] bounds=blockBounds(cells);
             double[] c=center(bounds);
             double dx=mc.thePlayer.posX-c[0],dy=mc.thePlayer.posY-c[1],dz=mc.thePlayer.posZ-c[2];
             float alpha=arrowAlpha(Math.sqrt(dx*dx+dy*dy+dz*dz));
-            if(UtilitySettings.dtmOutline)outline(contourEdges(cells),c,1f+UtilitySettings.dtmOutlinePad/100f,cx,cy,cz,rgb,alpha);
+            if(UtilitySettings.dtmOutline){
+                java.util.List<int[]> edges=contourEdges(cells);
+                if(edges.isEmpty())edges=boxEdges(bounds);
+                outline(edges,c,1f+UtilitySettings.dtmOutlinePad/100f,cx,cy,cz,rgb,alpha);
+            }
             if(UtilitySettings.dtmArrow)
                 CtfFlags.arrow(mc,c[0]-cx,bounds[4]+0.55-cy,c[2]-cz,rgb,(mc.thePlayer.ticksExisted+partial)*0.2F,alpha);
         }
