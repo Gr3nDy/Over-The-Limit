@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.12.1
+
+- DTM outline now traces the monument blocks' real silhouette: only outer edges and corner creases are drawn, so there is no grid line between individual blocks or across a flat face. The original-block snapshot is keyed to the map folder and waits for every chunk of the monument to load, so blocks placed after the map loads never join the outline.
+- CTF/KOTF sky beam marks only a flag actually worn on the carrier's head (not a flag lying on the ground), and its colour follows that carrier's nametag colour. The bobbing arrow markers are unchanged.
+- Reliable Chat: typing a channel command now switches the active channel tab to match it — `/g` or `/global` to All, `/t` or `/team` to Team, `/party chat` to Party, and `/msg`, `/tell` or `/w <player>` to that player's PM tab.
+- Touchdown gained its own **Flag carrier beam** toggle in Touchdown settings (Football page), separate from the CTF beam.
+
 ## v0.12.0
 
 - **Autoupdater:** type `/otl update` in chat to update in place. It checks for a newer release, downloads the jar, verifies it (sha256 against GitHub's published digest, plus jar contents and embedded version), backs up your current jar as `OTL-old.jar`, and swaps the new one in when you quit — then tells you in chat to restart the game to finish. Nothing downloads until you run the command.
