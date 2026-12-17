@@ -109,6 +109,20 @@ public class ChatRulesTest {
         assertTrue(ChatRules.authoredBy("(Blue) [VIP] Me [MOD]: hello","Me"));
         assertEquals("team",ChatRules.classify("(Blue) Me [VIP]: hello").key);
     }
+    @Test public void flairedNamesStillLandInTheirChannel(){
+        // Rank flairs (*, +, **) sit in front of the name in PGM's VERBOSE style; they are not part of it.
+        assertEquals("team",ChatRules.classify("\u00a7c(Red) \u00a7f*Alex\u00a7f: hello").key);
+        assertEquals("Alex",ChatRules.classify("(Red) *Alex: hello").name);
+        assertEquals("team",ChatRules.classify("(Obs) +Alex: hi").key);
+        assertEquals("party",ChatRules.classify("\u00a7e(Party) \u00a7b*Alex\u00a7f: hi").key);
+        assertEquals("pm:alex",ChatRules.classify("From **Alex: hello").key);
+        ChatRules.Route out=ChatRules.classify("To **Alex: hello");assertEquals("pm:alex",out.key);assertTrue(out.outgoing);
+        assertEquals("hello",ChatRules.privateBody("From **Alex: hello"));
+        assertEquals("Red",ChatRules.groupTeam("(Red) *Alex: hello"));assertEquals("hello",ChatRules.groupBody("(Red) *Alex: hello"));
+        assertTrue(ChatRules.authoredBy("(Red) *Me: hello","Me"));
+        assertTrue(ChatRules.authoredBy("<*Me>: hello","Me"));
+        assertFalse(ChatRules.authoredBy("(Red) *Alex: hello","Me"));
+    }
     @Test public void serverProseNeverCreatesPhantomPrivateTabs(){for(String s:new String[]{"to your monument!","\u00a79\u00a7oto your monument!","From the start of the match","To win capture the wool"})assertEquals(s,"all",ChatRules.classify(s).key);}
 
     /** PM tabs are no longer capped at three visible; the strip scrolls instead. */

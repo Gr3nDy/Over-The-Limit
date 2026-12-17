@@ -18,6 +18,8 @@ public class TeamBubbleRulesTest {
         assertEquals("hello",TeamBubbleRules.chat("\u00a7b(Blue Team) \u00a7cAlex\u00a7r: hello").body);
         assertEquals("Alex",TeamBubbleRules.chat("(Unknown Team) <Alex>: hello").name);
         assertEquals("observer hello",TeamBubbleRules.chat("(Observers) Alex: observer hello").body);
+        assertEquals("Alex",TeamBubbleRules.chat("(Red) *Alex: defend").name);
+        assertEquals("defend",TeamBubbleRules.chat("\u00a7c(Red) \u00a7f**Alex\u00a7f: defend").body);
     }
     @Test public void ignoresGlobalPrivatePartyAndSystemMessages(){
         assertNull(TeamBubbleRules.chat("\u00a7b<Alex>: hello observers"));
@@ -32,6 +34,7 @@ public class TeamBubbleRulesTest {
         assertEquals(0,TeamBubbleRules.joinColor("\u00a7eYou joined \u00a77Observers"));
         assertEquals(0,TeamBubbleRules.joinColor("You joined Blue"));
         assertEquals("hello",TeamBubbleRules.global("\u00a79<BubbleMate>\u00a7r: hello",'9').body);
+        assertEquals("hello",TeamBubbleRules.global("\u00a79<*BubbleMate>\u00a7r: hello",'9').body);
         assertNull(TeamBubbleRules.global("\u00a7c<BubbleOther>: hello",'9'));
         assertNull(TeamBubbleRules.global("\u00a79(Blue) BubbleMate: team chat",'9'));
         assertNull(TeamBubbleRules.global("\u00a79<Server>: hello",'c'));

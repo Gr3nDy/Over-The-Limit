@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 /** Fail closed: a connection/world has no channel commands until its own welcome arrives. */
 final class ChatWelcomeGate {
     private static final Pattern WELCOME=Pattern.compile("^Welcome\\s+to\\s+Overcast\\s+Community\\b.*$",Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CHARACTER_CLASS);
-    private static final Pattern PLAYER_LINE=Pattern.compile("^(?:<[A-Za-z0-9_]{1,16}>\\s*|[A-Za-z0-9_]{1,16}\\s*[:>\\u00bb]\\s*).*$",Pattern.DOTALL);
+    private static final Pattern PLAYER_LINE=Pattern.compile("^(?:<(?:[^\\w\\s\\[\\]<>:]{0,4})?[A-Za-z0-9_]{1,16}(?:[^\\w\\s\\[\\]<>:]{0,4})?>\\s*|(?:[^\\w\\s\\[\\]<>:]{0,4})?[A-Za-z0-9_]{1,16}(?:[^\\w\\s\\[\\]<>:]{0,4})?\\s*[:>\\u00bb]\\s*).*$",Pattern.DOTALL);
     private boolean enabled=true,confirmed,title,description;
     boolean enabled(){return enabled;}
     /** Something proved channels are live (a team/party line, or the player picking a tab). */
