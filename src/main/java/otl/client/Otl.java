@@ -50,6 +50,7 @@ public final class Otl {
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(GALLERY_COMMAND);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(RainDrops.COMMAND);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(SkateboardSkins.COMMAND);
+        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(PlayerStats.COMMAND);
         FMLCommonHandler.instance().bus().register(SkateboardSkins.INSTANCE);
         UpdateNotice.request();
     }

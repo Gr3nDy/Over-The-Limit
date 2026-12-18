@@ -1,0 +1,138 @@
+package otl.client;
+
+import com.google.gson.*;
+import java.io.*;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import net.minecraft.client.Minecraft;
+import net.minecraft.command.CommandBase;
+import net.minecraft.command.ICommandSender;
+import net.minecraft.util.ChatComponentText;
+
+/**
+ * oc.tc player profiles: the page server-renders its stats as JSON (__NEXT_DATA__), so one GET
+ * gives the overall numbers plus the UUID the skin manager needs. No account or API key involved.
+ */
+final class PlayerStats {
+    private PlayerStats(){}
+
+    static final class Stats {
+        String name,created,server;
+        UUID uuid;
+        boolean online;
+        int level;
+        long matches,wins,ties,kills,deaths,assists,killstreak,winstreak;
+        long wools,woolsTouched,flags,flagsPicked,cores,monuments;
+        long arrowsHit,arrowsShot,raindropsSeason,raindropsLifetime;
+        double damageDealt,damageDealtBow,damageReceived,damageReceivedBow;
+        long losses(){return Math.max(0,matches-wins-ties);}
+    }
+
+    static boolean validName(String name){
+        return name!=null&&name.matches("[A-Za-z0-9_]{1,16}");
+    }
+
+    static final CommandBase COMMAND=new CommandBase(){
+        public String getCommandName(){return "stats";}
+        public String getCommandUsage(ICommandSender sender){return "/stats [player]";}
+        public int getRequiredPermissionLevel(){return 0;}
+        public void processCommand(ICommandSender sender,String[] args){
+            Minecraft mc=MinecraftAccess.get();
+            String name=args.length>0?args[0]:(mc.thePlayer==null?"":mc.thePlayer.getName());
+            if(!validName(name)){
+                sender.addChatMessage(new ChatComponentText("\u00a7cUsage: /stats [player]"));
+                return;
+            }
+            mc.displayGuiScreen(new PlayerStatsScreen(name));
+        }
+    };
+
+    /** Fetches and parses one profile; the exception message is safe to show the player. */
+    static Stats fetch(String name)throws Exception{
+        HttpURLConnection connection=(HttpURLConnection)new URL("https://oc.tc/"+name).openConnection();
+        connection.setConnectTimeout(10000);
+        connection.setReadTimeout(20000);
+        connection.setRequestProperty("User-Agent","OTL-Stats");
+        connection.setRequestProperty("Accept","text/html");
+        int code=connection.getResponseCode();
+        if(code==404)throw new Exception("Player not found: "+name);
+        if(code!=200)throw new Exception("oc.tc returned HTTP "+code);
+        String html;
+        try(InputStream in=connection.getInputStream()){
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            byte[] buffer=new byte[8192];int read,total=0;
+            while((read=in.read(buffer))>=0){
+                total+=read;
+                if(total>4*1024*1024)throw new Exception("oc.tc response too large");
+                out.write(buffer,0,read);
+            }
+            html=new String(out.toByteArray(),StandardCharsets.UTF_8);
+        }
+        Stats stats=parse(html);
+        if(stats==null)throw new Exception("No stats found for "+name);
+        return stats;
+    }
+
+    /** The pageProps of the embedded Next.js data, or null when the page carries none. */
+    static Stats parse(String html){
+        if(html==null)return null;
+        int marker=html.indexOf("__NEXT_DATA__");
+        if(marker<0)return null;
+        int start=html.indexOf('>',marker);
+        int end=start<0?-1:html.indexOf("</script>",start);
+        if(start<0||end<0)return null;
+        JsonObject root;
+        try{root=new JsonParser().parse(html.substring(start+1,end)).getAsJsonObject();}
+        catch(Exception e){return null;}
+        JsonObject props=child(child(root,"props"),"pageProps");
+        JsonObject profile=child(props,"profile"),overall=child(props,"overallStats");
+        JsonObject user=child(profile,"user");
+        if(user==null||overall==null)return null;
+        Stats stats=new Stats();
+        stats.name=text(user,"username");
+        try{stats.uuid=UUID.fromString(text(user,"userUuid"));}
+        catch(Exception ignored){}
+        String created=text(user,"createdAt");
+        stats.created=created!=null&&created.length()>=10?created.substring(0,10):created;
+        JsonObject battlepass=child(profile,"battlepass");
+        stats.level=number(battlepass,"level");
+        JsonObject raindrops=child(profile,"raindrops");
+        stats.raindropsSeason=number(raindrops,"season");
+        stats.raindropsLifetime=number(raindrops,"lifetime");
+        JsonObject session=child(profile,"session");
+        JsonElement endTime=session==null?null:session.get("endTime");
+        stats.online=session!=null&&(endTime==null||endTime.isJsonNull());
+        stats.server=stats.online?text(session,"serverName"):null;
+        stats.matches=number(overall,"matches");stats.wins=number(overall,"wins");stats.ties=number(overall,"ties");
+        stats.kills=number(overall,"kills");stats.deaths=number(overall,"deaths");stats.assists=number(overall,"assists");
+        stats.killstreak=number(overall,"killstreak");stats.winstreak=number(overall,"winstreak");
+        stats.wools=number(overall,"wools");stats.woolsTouched=number(overall,"woolsTouched");
+        stats.flags=number(overall,"flags");stats.flagsPicked=number(overall,"flagsPicked");
+        stats.cores=number(overall,"cores");stats.monuments=number(overall,"monuments");
+        stats.arrowsHit=number(overall,"arrowsHit");stats.arrowsShot=number(overall,"arrowsShot");
+        stats.damageDealt=decimal(overall,"damageDealt");stats.damageDealtBow=decimal(overall,"damageDealtBow");
+        stats.damageReceived=decimal(overall,"damageReceived");stats.damageReceivedBow=decimal(overall,"damageReceivedBow");
+        return stats;
+    }
+
+    private static JsonObject child(JsonObject parent,String key){
+        if(parent==null||!parent.has(key)||parent.get(key).isJsonNull())return null;
+        JsonElement value=parent.get(key);
+        return value.isJsonObject()?value.getAsJsonObject():null;
+    }
+    private static String text(JsonObject object,String key){
+        if(object==null||!object.has(key)||object.get(key).isJsonNull())return null;
+        return object.get(key).getAsString();
+    }
+    private static int number(JsonObject object,String key){return (int)longNumber(object,key);}
+    private static long longNumber(JsonObject object,String key){
+        if(object==null||!object.has(key)||object.get(key).isJsonNull())return 0;
+        try{return object.get(key).getAsLong();}catch(Exception e){return 0;}
+    }
+    private static double decimal(JsonObject object,String key){
+        if(object==null||!object.has(key)||object.get(key).isJsonNull())return 0;
+        try{return object.get(key).getAsDouble();}catch(Exception e){return 0;}
+    }
+}
