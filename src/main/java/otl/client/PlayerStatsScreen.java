@@ -25,7 +25,7 @@ final class PlayerStatsScreen extends GuiScreen {
     private final String queried;
     private volatile PlayerStats.Stats stats;
     private volatile PlayerStats.Skin skinData;
-    private ResourceLocation skinLocation;
+    private ResourceLocation skinLocation,blackSkin;
     private volatile String error;
     private boolean started;
     private EntityPlayer preview;
@@ -177,6 +177,18 @@ final class PlayerStatsScreen extends GuiScreen {
         }
     }
 
+    /** Solid black shown while the real skin is still downloading. */
+    private ResourceLocation blackSkin(){
+        if(blackSkin==null){
+            java.awt.image.BufferedImage image=new java.awt.image.BufferedImage(16,16,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            java.awt.Graphics2D graphics=image.createGraphics();
+            try{graphics.setColor(java.awt.Color.BLACK);graphics.fillRect(0,0,16,16);}
+            finally{graphics.dispose();}
+            blackSkin=mc.getTextureManager().getDynamicTextureLocation("otl-stats-black",new DynamicTexture(image));
+        }
+        return blackSkin;
+    }
+
     /** Registers the downloaded skin once, on the render thread that draws the preview. */
     private void registerSkin(){
         if(skinLocation==null&&skinData!=null)
@@ -193,7 +205,7 @@ final class PlayerStatsScreen extends GuiScreen {
                 preview=new EntityOtherPlayerMP(mc.theWorld,profile){
                     @Override public ResourceLocation getLocationSkin(){
                         registerSkin();
-                        return skinLocation!=null?skinLocation:STEVE;
+                        return skinLocation!=null?skinLocation:blackSkin();
                     }
                     @Override public String getSkinType(){return skinData!=null&&skinData.slim?"slim":"default";}
                     @Override public int getBrightnessForRender(float partialTicks){return 15728880;}
@@ -206,7 +218,7 @@ final class PlayerStatsScreen extends GuiScreen {
         if(preview==null||preview.worldObj!=mc.theWorld){
             GameProfile profile=new GameProfile(UUID.nameUUIDFromBytes("otl-stats-loading".getBytes(StandardCharsets.UTF_8)),"Loading...");
             preview=new EntityOtherPlayerMP(mc.theWorld,profile){
-                @Override public ResourceLocation getLocationSkin(){return STEVE;}
+                @Override public ResourceLocation getLocationSkin(){return blackSkin();}
                 @Override public int getBrightnessForRender(float partialTicks){return 15728880;}
             };
             preview.setAlwaysRenderNameTag(false);
