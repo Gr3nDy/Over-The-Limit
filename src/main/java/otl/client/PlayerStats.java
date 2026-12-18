@@ -15,6 +15,8 @@ import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.ChatComponentText;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /**
  * oc.tc player profiles: the page server-renders its stats as JSON (__NEXT_DATA__), so one GET
@@ -39,6 +41,19 @@ final class PlayerStats {
         return name!=null&&name.matches("[A-Za-z0-9_]{1,16}");
     }
 
+    static final PlayerStats INSTANCE=new PlayerStats();
+    /** Set by the command, opened on the next tick: GuiChat closes the chat screen right after
+     *  sending, and addScheduledTask on the main thread runs inline, so both would open the GUI
+     *  just for chat to shut it again in the same call. */
+    private static volatile String pending;
+
+    @SubscribeEvent public void tick(TickEvent.ClientTickEvent event){
+        if(event.phase!=TickEvent.Phase.END||pending==null)return;
+        String name=pending;pending=null;
+        Minecraft mc=MinecraftAccess.get();
+        if(mc.theWorld!=null)mc.displayGuiScreen(new PlayerStatsScreen(name));
+    }
+
     static final CommandBase COMMAND=new CommandBase(){
         public String getCommandName(){return "stats";}
         public String getCommandUsage(ICommandSender sender){return "/stats [player]";}
@@ -50,10 +65,7 @@ final class PlayerStats {
                 sender.addChatMessage(new ChatComponentText("\u00a7cUsage: /stats [player]"));
                 return;
             }
-            // GuiChat closes the chat screen right after sending, which would instantly close a
-            // GUI opened here; open it on the next tick instead.
-            final String player=name;
-            mc.addScheduledTask(()->mc.displayGuiScreen(new PlayerStatsScreen(player)));
+            pending=name;
         }
         public List<String> addTabCompletionOptions(ICommandSender sender,String[] args,BlockPos pos){
             List<String> names=new ArrayList<>();
