@@ -23,6 +23,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -39,7 +40,9 @@ final class PlayerStatsScreen extends GuiScreen {
     private boolean started;
     private GuiTextField search;
     private int serviceIdx,seriesIdx,formatIdx;
+    private int openMenu=-1,menuScroll;
     private final int[][] selBoxes=new int[3][4];
+    private final java.util.List<int[]> menuRows=new java.util.ArrayList<>();
     private final List<Object[]> suggestionBoxes=new ArrayList<>();
     private EntityPlayer preview;
     private boolean realPreview;
@@ -130,7 +133,9 @@ final class PlayerStatsScreen extends GuiScreen {
         drawCenteredString(fontRendererObj,"\u00a77oc.tc/"+queried,px+pw/2,py+ph-10,BedrockUi.MUTED);
         if(search!=null){
             search.drawTextBox();
+            if(search.getText().isEmpty()&&!search.isFocused())drawSearchHint();
             drawSuggestions(mx,my);
+            drawMenu(mx,my);
         }
         super.drawScreen(mx,my,f);
     }
@@ -196,23 +201,75 @@ final class PlayerStatsScreen extends GuiScreen {
         return "Ranked: Unranked";
     }
 
-    private static int wrap(int value,int count){
-        int mod=(count+1);
-        return ((value%mod)+mod)%mod;
+    /** Option labels for one selector menu; index 0 is always the "any" choice. */
+    private java.util.List<String> menuOptions(int which){
+        java.util.List<String> out=new ArrayList<>();
+        if(stats==null)return out;
+        if(which==0){
+            out.add("Global");
+            for(String service:stats.services)out.add(titleCase(service));
+        }else if(which==1){
+            out.add("Any Series");
+            for(PlayerStats.SeriesOption option:seriesChoices())out.add(option.name);
+        }else{
+            out.add("Any Format");
+            PlayerStats.SeriesOption option=selectedSeries();
+            if(option!=null)out.addAll(option.formats);
+        }
+        return out;
     }
 
-    private void cycle(int which,int dir){
-        if(stats==null)return;
-        if(which==0){serviceIdx=wrap(serviceIdx+dir,stats.services.size());seriesIdx=0;formatIdx=0;}
-        else if(which==1){
-            int count=seriesChoices().size();if(count==0)return;
-            seriesIdx=wrap(seriesIdx+dir,count);formatIdx=0;
-        }else{
-            PlayerStats.SeriesOption option=selectedSeries();
-            if(option==null||option.formats.isEmpty())return;
-            formatIdx=wrap(formatIdx+dir,option.formats.size());
-        }
+    private int menuSelected(int which){return which==0?serviceIdx:which==1?seriesIdx:formatIdx;}
+
+    private void selectOption(int which,int index){
+        if(which==0){serviceIdx=index;seriesIdx=0;formatIdx=0;}
+        else if(which==1){seriesIdx=index;formatIdx=0;}
+        else formatIdx=index;
+        openMenu=-1;
         refresh();
+    }
+
+    private static final String[] MAGNIFIER={
+        ".###....",
+        "#...#...",
+        "#...#...",
+        "#...#...",
+        ".###....",
+        "...##...",
+        "....##..",
+        ".....##."};
+
+    /** Magnifying glass and hint shown while the search box is empty and unfocused. */
+    private void drawSearchHint(){
+        int x=search.xPosition+3,y=search.yPosition+3;
+        for(int row=0;row<MAGNIFIER.length;row++)for(int col=0;col<MAGNIFIER[row].length();col++)
+            if(MAGNIFIER[row].charAt(col)=='#')drawRect(x+col,y+row,x+col+1,y+row+1,0xFF9AA0A6);
+        drawString(fontRendererObj,"Search Player...",search.xPosition+15,search.yPosition+3,BedrockUi.MUTED);
+    }
+
+    /** The open selector dropdown, drawn over the stats; at most eight rows with wheel scrolling. */
+    private void drawMenu(int mx,int my){
+        menuRows.clear();
+        if(openMenu<0||openMenu>2)return;
+        java.util.List<String> options=menuOptions(openMenu);
+        if(options.isEmpty())return;
+        int[] box=selBoxes[openMenu];
+        int maxRows=8;
+        menuScroll=Math.max(0,Math.min(menuScroll,Math.max(0,options.size()-maxRows)));
+        int visible=Math.min(maxRows,options.size()-menuScroll);
+        int x=box[0],y=box[1]+box[3]+2,w=Math.max(box[2],84),h=visible*12+2;
+        if(x+w>search.xPosition+search.width&&search!=null)x=search.xPosition+search.width-w;
+        BedrockUi.rounded(x,y,w,h,3,BedrockUi.PANEL);
+        BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
+        int selected=menuSelected(openMenu);
+        for(int i=0;i<visible;i++){
+            int index=menuScroll+i,rowY=y+1+i*12;
+            if(mx>=x&&mx<x+w&&my>=rowY&&my<rowY+12)drawRect(x+1,rowY,x+w-1,rowY+12,BedrockUi.SLOT);
+            drawString(fontRendererObj,trim(options.get(index),w-10),x+5,rowY+2,
+                index==selected?BedrockUi.ACCENT:BedrockUi.TEXT);
+            menuRows.add(new int[]{x,rowY,w,index});
+        }
+        GlStateManager.color(1,1,1,1);
     }
 
     /** Refetches the numbers for the current selection from the v2 API, like the website. */
@@ -288,15 +345,13 @@ final class PlayerStatsScreen extends GuiScreen {
             Suggestion s=list.get(i);
             int rowY=y+1+i*16;
             if(mx>=x&&mx<x+w&&my>=rowY&&my<rowY+16)drawRect(x+1,rowY,x+w-1,rowY+16,BedrockUi.SLOT);
-            if(s.info!=null&&s.info.getLocationSkin()!=null){
-                mc.getTextureManager().bindTexture(s.info.getLocationSkin());
-                Gui.drawModalRectWithCustomSizedTexture(x+2,rowY+2,8,8,12,12,64,64);
-                Gui.drawModalRectWithCustomSizedTexture(x+2,rowY+2,40,8,12,12,64,64);
+            if(s.info!=null){
+                KillFeed.head(s.name,x+1,rowY,1f);
             }else{
-                drawRect(x+2,rowY+2,x+14,rowY+14,0xFF555555);
-                drawCenteredString(fontRendererObj,"?",x+8,rowY+4,0xFFFFFFFF);
+                drawRect(x+1,rowY,x+17,rowY+16,0xFF555555);
+                drawCenteredString(fontRendererObj,"?",x+9,rowY+4,0xFFFFFFFF);
             }
-            drawString(fontRendererObj,s.name,x+18,rowY+4,BedrockUi.TEXT);
+            drawString(fontRendererObj,s.name,x+20,rowY+4,BedrockUi.TEXT);
             suggestionBoxes.add(new Object[]{x,rowY,w,s.name});
         }
         GlStateManager.color(1,1,1,1);
@@ -305,6 +360,7 @@ final class PlayerStatsScreen extends GuiScreen {
     private void openPlayer(String name){mc.displayGuiScreen(new PlayerStatsScreen(name));}
 
     @Override protected void keyTyped(char typed,int key)throws java.io.IOException{
+        if(key==Keyboard.KEY_ESCAPE&&openMenu>=0){openMenu=-1;return;}
         if(search!=null&&search.isFocused()){
             if(key==Keyboard.KEY_ESCAPE){search.setFocused(false);return;}
             if(key==Keyboard.KEY_RETURN||key==Keyboard.KEY_NUMPADENTER){
@@ -322,15 +378,34 @@ final class PlayerStatsScreen extends GuiScreen {
             int x=(Integer)box[0],y=(Integer)box[1],w=(Integer)box[2];
             if(mx>=x&&mx<x+w&&my>=y&&my<y+16){openPlayer((String)box[3]);return;}
         }
-        search.mouseClicked(mx,my,button);
-        if(search.isFocused())return;
-        if(button==0||button==1)for(int i=0;i<3;i++){
+        if(button==0&&openMenu>=0)for(int[] row:menuRows)
+            if(mx>=row[0]&&mx<row[0]+row[2]&&my>=row[1]&&my<row[1]+12){selectOption(openMenu,row[3]);return;}
+        if(button==0)for(int i=0;i<3;i++){
             int[] box=selBoxes[i];
             if(box[2]>0&&mx>=box[0]&&mx<box[0]+box[2]&&my>=box[1]&&my<box[1]+box[3]){
-                cycle(i,button==0?1:-1);return;
+                openMenu=openMenu==i?-1:i;
+                int selected=menuSelected(i);
+                menuScroll=selected>=8?selected-7:0;
+                if(search!=null)search.setFocused(false);
+                return;
             }
         }
+        openMenu=-1;
+        search.mouseClicked(mx,my,button);
+        if(search.isFocused())return;
         super.mouseClicked(mx,my,button);
+    }
+
+    @Override public void handleMouseInput()throws java.io.IOException{
+        if(openMenu>=0){
+            int wheel=Mouse.getEventDWheel();
+            if(wheel!=0){
+                menuScroll=Math.max(0,menuScroll+(wheel>0?-1:1));
+                Mouse.next();
+                return;
+            }
+        }
+        super.handleMouseInput();
     }
 
     private ModelPlayer classicModel,slimModel;
