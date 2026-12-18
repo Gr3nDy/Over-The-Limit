@@ -53,7 +53,7 @@ final class DtmMonuments {
         return fallback;
     }
 
-    private static final java.util.Map<String,java.util.Set<String>> SNAPSHOTS=
+    static final java.util.Map<String,java.util.Set<String>> SNAPSHOTS=
         new java.util.LinkedHashMap<String,java.util.Set<String>>(32,0.75F,true){
             @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,java.util.Set<String>> eldest){return size()>64;}
         };
@@ -68,18 +68,32 @@ final class DtmMonuments {
         boolean unit=true;
         for(int[] c:cells)if(c[3]!=1||c[4]!=1||c[5]!=1){unit=false;break;}
         if(!unit)return cells;
+        scopeToWorld(mc.theWorld);
         String key=(map.dir==null?"":map.dir)+"|"+box[0]+","+box[1]+","+box[2]+","+box[3]+","+box[4]+","+box[5];
         java.util.Set<String> original=SNAPSHOTS.get(key);
         if(original==null){
             // Wait for every chunk of the region before sealing the snapshot, or the first frame
-            // would record only the blocks that happened to be loaded.
-            if(!boxLoaded(mc,box))return java.util.Collections.emptyList();
+            // would record only the blocks that happened to be loaded. An empty scan seals nothing:
+            // a chunk can exist before its blocks arrive, and a sealed empty set hides the
+            // monument for the rest of the session.
+            if(!boxLoaded(mc,box)||cells.isEmpty())return java.util.Collections.emptyList();
             original=new java.util.HashSet<>();
             for(int[] c:cells)original.add(c[0]+","+c[1]+","+c[2]);
             SNAPSHOTS.put(key,original);
             return cells;
         }
         return originalCells(original,cells);
+    }
+
+    private static Object snapshotWorld;
+
+    /**
+     * Snapshots belong to one world: the map resolves in the lobby before the teleport, and a
+     * box sealed against lobby chunks (loaded, but the wrong blocks) would stay wrong all match.
+     * Within a world the folder key still survives an asynchronous MapInfo reload.
+     */
+    static void scopeToWorld(Object world){
+        if(snapshotWorld!=world){SNAPSHOTS.clear();snapshotWorld=world;}
     }
 
     /** Keeps only cells whose coordinate was present in the first snapshot; large fallback boxes pass through. */

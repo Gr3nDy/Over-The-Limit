@@ -122,6 +122,29 @@ public class DtmMonumentsTest {
         assertFalse(map.monuments.isEmpty());
     }
 
+    /** Ancient writes both monument cuboids with swapped min/max corners; both must survive. */
+    @Test public void ancientMonumentsAreBothParsed(){
+        MapInfo map=MapInfo.read("dtcm/ancient",true,null,id->null);
+        assertEquals(2,map.monuments.size());
+        assertEquals("red-team",map.monumentOwners.get(0));assertEquals("blue-team",map.monumentOwners.get(1));
+        assertArrayEquals(new double[]{0,12,-45,2,15,-42},map.monuments.get(0),1E-9);
+        assertArrayEquals(new double[]{0,12,44,2,15,47},map.monuments.get(1),1E-9);
+    }
+
+    /** A snapshot sealed in the lobby must not survive the teleport into the match world. */
+    @Test public void snapshotsAreScopedToOneWorld(){
+        Object lobby=new Object(),match=new Object();
+        DtmMonuments.scopeToWorld(lobby);
+        DtmMonuments.SNAPSHOTS.put("ancient|blue",new java.util.HashSet<String>());
+        DtmMonuments.scopeToWorld(lobby);
+        assertFalse(DtmMonuments.SNAPSHOTS.isEmpty());
+        DtmMonuments.scopeToWorld(match);
+        assertTrue(DtmMonuments.SNAPSHOTS.isEmpty());
+        DtmMonuments.SNAPSHOTS.put("ancient|blue",new java.util.HashSet<String>());
+        DtmMonuments.scopeToWorld(match);
+        assertFalse(DtmMonuments.SNAPSHOTS.isEmpty());
+    }
+
     /** Diramu Valley sizes its monument cuboids with size= instead of max=, and references them by region id. */
     @Test public void sizeFormCuboidsAreParsed(){
         MapInfo map=MapInfo.read("dtm/diramu_valley_dtm",true,null,id->null);
