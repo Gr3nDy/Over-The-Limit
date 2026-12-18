@@ -37,6 +37,7 @@ final class PlayerStats {
         java.util.List<String> services=new java.util.ArrayList<>();
         java.util.List<SeriesOption> seriesList=new java.util.ArrayList<>();
         java.util.List<RankEntry> rankings=new java.util.ArrayList<>();
+        java.util.List<RankBadge> badges=new java.util.ArrayList<>();
         long losses(){return Math.max(0,matches-wins-ties);}
     }
 
@@ -46,6 +47,14 @@ final class PlayerStats {
         final java.util.List<String> formats=new java.util.ArrayList<>();
         final java.util.Map<String,Integer> formatIds=new java.util.HashMap<>();
         SeriesOption(int id,String name,String service){this.id=id;this.name=name;this.service=service;}
+    }
+
+    /** One rank badge from the site header: label plus its badge/text colours. */
+    static final class RankBadge {
+        final String label;final int background,text,badgePriority;
+        RankBadge(String label,int background,int text,int priority){
+            this.label=label;this.background=background;this.text=text;this.badgePriority=priority;
+        }
     }
 
     /** One ranked variant's standing: rank label and rating points when placed. */
@@ -117,24 +126,26 @@ final class PlayerStats {
 
     private static Skin fetchSkinMojang(UUID uuid,String name){
         try{
-            com.mojang.authlib.GameProfile profile=new com.mojang.authlib.GameProfile(uuid,name);
-            java.util.Map<com.mojang.authlib.minecraft.MinecraftProfileTexture.Type,
-                com.mojang.authlib.minecraft.MinecraftProfileTexture> textures=
-                MinecraftAccess.get().getSessionService().getTextures(profile,false);
-            com.mojang.authlib.minecraft.MinecraftProfileTexture texture=textures.get(
-                com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.SKIN);
-            if(texture==null){
-                System.err.println("OTL: no Mojang skin texture for "+name);
-                return null;
-            }
-            HttpURLConnection connection=(HttpURLConnection)new URL(texture.getUrl()).openConnection();
-            connection.setConnectTimeout(10000);
-            connection.setReadTimeout(15000);
-            connection.setRequestProperty("User-Agent","OTL-Stats");
-            try(java.io.InputStream in=connection.getInputStream()){
-                java.awt.image.BufferedImage image=javax.imageio.ImageIO.read(in);
-                return image==null?null:new Skin(image,"slim".equals(texture.getMetadata("model")));
-            }
+            // Direct unsigned session fetch: the client's session service returns an empty
+            // texture map for fabricated profiles (it only ever decodes signed tab-list data).
+            String profileUrl="https://sessionserver.mojang.com/session/minecraft/profile/"
+                +uuid.toString().replace("-","")+"?unsigned=true";
+            JsonObject profile=new JsonParser().parse(readString(profileUrl)).getAsJsonObject();
+            String texturesValue=null;
+            JsonElement properties=profile.get("properties");
+            if(properties!=null&&properties.isJsonArray())for(JsonElement p:properties.getAsJsonArray())
+                if(p.isJsonObject()&&"textures".equals(text(p.getAsJsonObject(),"name")))
+                    texturesValue=text(p.getAsJsonObject(),"value");
+            if(texturesValue==null)throw new Exception("no textures property");
+            JsonObject textures=new JsonParser().parse(new String(
+                java.util.Base64.getDecoder().decode(texturesValue),StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonObject skin=child(child(textures,"textures"),"SKIN");
+            String url=skin==null?null:text(skin,"url");
+            if(url==null)throw new Exception("no SKIN texture");
+            JsonObject metadata=child(skin,"metadata");
+            boolean slim=metadata!=null&&"slim".equals(text(metadata,"model"));
+            java.awt.image.BufferedImage image=downloadImage(url);
+            return image==null?null:new Skin(image,slim);
         }catch(Exception e){
             System.err.println("OTL: Mojang skin fetch failed for "+name+": "+e);
             return null;
@@ -144,19 +155,50 @@ final class PlayerStats {
     /** Username fallback (mc-heads mirrors the Mojang skin file) when the UUID fetch fails. */
     private static Skin fetchSkinByName(String name){
         try{
-            HttpURLConnection connection=(HttpURLConnection)new URL("https://mc-heads.net/skin/"+name).openConnection();
-            connection.setConnectTimeout(10000);
-            connection.setReadTimeout(15000);
-            connection.setRequestProperty("User-Agent","OTL-Stats");
-            if(connection.getResponseCode()!=200)return null;
-            try(java.io.InputStream in=connection.getInputStream()){
-                java.awt.image.BufferedImage image=javax.imageio.ImageIO.read(in);
-                return image==null?null:new Skin(image,isSlim(image));
-            }
+            java.awt.image.BufferedImage image=downloadImage("https://mc-heads.net/skin/"+name);
+            return image==null?null:new Skin(image,isSlim(image));
         }catch(Exception e){
             System.err.println("OTL: skin fallback failed for "+name+": "+e);
             return null;
         }
+    }
+
+    private static String readString(String url)throws Exception{
+        HttpURLConnection connection=(HttpURLConnection)new URL(url).openConnection();
+        connection.setConnectTimeout(10000);
+        connection.setReadTimeout(15000);
+        connection.setRequestProperty("User-Agent","OTL-Stats");
+        int code=connection.getResponseCode();
+        if(code!=200)throw new Exception("HTTP "+code+" for "+url);
+        try(InputStream in=connection.getInputStream()){
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            byte[] buffer=new byte[8192];int read;
+            while((read=in.read(buffer))>=0)out.write(buffer,0,read);
+            return new String(out.toByteArray(),StandardCharsets.UTF_8);
+        }
+    }
+
+    /** PNG download following redirects manually (HttpURLConnection will not cross protocols). */
+    private static java.awt.image.BufferedImage downloadImage(String url)throws Exception{
+        for(int hop=0;hop<5;hop++){
+            HttpURLConnection connection=(HttpURLConnection)new URL(url).openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(15000);
+            connection.setRequestProperty("User-Agent","OTL-Stats");
+            int code=connection.getResponseCode();
+            if(code>=300&&code<400){
+                String location=connection.getHeaderField("Location");
+                if(location==null)throw new Exception("HTTP "+code+" without Location for "+url);
+                url=location;
+                continue;
+            }
+            if(code!=200)throw new Exception("HTTP "+code+" for "+url);
+            try(InputStream in=connection.getInputStream()){
+                return javax.imageio.ImageIO.read(in);
+            }
+        }
+        throw new Exception("too many redirects for "+url);
     }
 
     /** Slim arms leave the 4th column of the arm faces transparent; classic arms are opaque there. */
@@ -227,6 +269,7 @@ final class PlayerStats {
         stats.lastSeen=!stats.online&&ended!=null&&ended.length()>=10?ended.substring(0,10):null;
         fill(stats,overall);
         parseSeries(profile,stats);
+        parseGroups(profile,stats);
         return stats;
     }
 
@@ -266,13 +309,40 @@ final class PlayerStats {
             stats.seriesList.add(option);
             if(service!=null&&!stats.services.contains(service))stats.services.add(service);
         }
-        JsonElement rankings=profile.get("rankings");
-        if(rankings!=null&&rankings.isJsonArray())for(JsonElement element:rankings.getAsJsonArray()){
+        JsonElement rankings=profile.get("rankings");        if(rankings!=null&&rankings.isJsonArray())for(JsonElement element:rankings.getAsJsonArray()){
             if(!element.isJsonObject())continue;
             JsonObject ranking=element.getAsJsonObject();
             Integer rating=ranking.has("rating")&&!ranking.get("rating").isJsonNull()?number(ranking,"rating"):null;
             stats.rankings.add(new RankEntry(number(ranking,"seriesId"),text(ranking,"rank"),rating));
         }
+    }
+
+    /** Rank badges from profile.groups, in the site's priority order; "#f55" expands per nibble. */
+    private static void parseGroups(JsonObject profile,Stats stats){
+        if(profile==null||!profile.has("groups")||!profile.get("groups").isJsonArray())return;
+        for(JsonElement element:profile.getAsJsonArray("groups")){
+            if(!element.isJsonObject())continue;
+            JsonObject group=element.getAsJsonObject();
+            String label=text(group,"displayName");
+            if(label==null||label.isEmpty())continue;
+            stats.badges.add(new RankBadge(label,
+                cssColor(text(group,"badgeColor"),0xFF00AA00),cssColor(text(group,"badgeTextColor"),0xFFFFFFFF),
+                number(group,"priority")));
+        }
+        stats.badges.sort(java.util.Comparator.comparingInt(b->b.badgePriority));
+    }
+
+    private static int cssColor(String value,int fallback){
+        if(value==null)return fallback;
+        String hex=value.startsWith("#")?value.substring(1):value;
+        try{
+            if(hex.length()==3){
+                int r=Integer.parseInt(hex.substring(0,1),16),g=Integer.parseInt(hex.substring(1,2),16),b=Integer.parseInt(hex.substring(2,3),16);
+                return 0xFF000000|(r|(r<<4))<<16|(g|(g<<4))<<8|(b|(b<<4));
+            }
+            if(hex.length()==6)return 0xFF000000|Integer.parseInt(hex,16);
+        }catch(Exception ignored){}
+        return fallback;
     }
 
     /** The v2 API stats URL for one selection; "any" picks are omitted like the website does. */

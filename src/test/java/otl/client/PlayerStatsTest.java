@@ -13,7 +13,8 @@ public class PlayerStatsTest {
         +"\"session\":{\"serverName\":\"server-2\",\"endTime\":null},"
         +"\"series\":[{\"seriesId\":73,\"name\":\"Season 40\",\"service\":\"CASUAL\",\"endedAt\":null,\"childrenSeries\":[]},"
         +"{\"seriesId\":70,\"name\":\"Season 39\",\"service\":\"RANKED\",\"endedAt\":null,\"childrenSeries\":[{\"seriesId\":701,\"name\":\"\",\"format\":\"DTM\"},{\"seriesId\":702,\"name\":\"\",\"format\":\"CTW\"}]}],"
-        +"\"rankings\":[{\"seriesId\":701,\"rating\":2400,\"rank\":\"master\"}]},"
+        +"\"rankings\":[{\"seriesId\":701,\"rating\":2400,\"rank\":\"master\"}],"
+        +"\"groups\":[{\"name\":\"donor\",\"displayName\":\"Supporter\",\"badgeColor\":\"#00AA00\",\"badgeTextColor\":\"#fff\",\"priority\":150},{\"name\":\"mod\",\"displayName\":\"Moderator\",\"badgeColor\":\"#f55\",\"badgeTextColor\":\"#fff\",\"priority\":3}]},"
         +"\"overallStats\":{\"kills\":123355,\"deaths\":107145,\"assists\":15309,\"killstreak\":93,"
         +"\"damageDealt\":128.7,\"damageDealtBow\":33.3,\"damageReceived\":99.3,\"damageReceivedBow\":34.5,"
         +"\"arrowsHit\":287327,\"arrowsShot\":1066755,\"wools\":2292,\"woolsTouched\":6482,\"monuments\":1372,"
@@ -47,6 +48,12 @@ public class PlayerStatsTest {
         assertEquals(1,stats.rankings.size());
         assertEquals("master",stats.rankings.get(0).rank);
         assertEquals(Integer.valueOf(2400),stats.rankings.get(0).rating);
+        assertEquals(2,stats.badges.size());
+        assertEquals("Moderator",stats.badges.get(0).label);
+        assertEquals(0xFFFF5555,stats.badges.get(0).background);
+        assertEquals("Supporter",stats.badges.get(1).label);
+        assertEquals(0xFF00AA00,stats.badges.get(1).background);
+        assertEquals(0xFFFFFFFF,stats.badges.get(1).text);
     }
 
     @Test public void filteredStatsUrlsOmitAnyPicks(){

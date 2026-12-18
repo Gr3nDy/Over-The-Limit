@@ -50,7 +50,7 @@ final class PlayerStatsScreen extends GuiScreen {
     PlayerStatsScreen(String queried){this.queried=queried;}
 
     public void initGui(){
-        int pw=Math.min(width-16,364);
+        int pw=Math.min(width-16,430);
         int px=(width-pw)/2,py=(height-Math.min(height-16,224))/2;
         String text=search==null?"":search.getText();
         search=new GuiTextField(0,fontRendererObj,px+pw-120,py+4,112,14);
@@ -73,13 +73,38 @@ final class PlayerStatsScreen extends GuiScreen {
 
     public void drawScreen(int mx,int my,float f){
         drawRect(0,0,width,height,0x80101010);
-        int pw=Math.min(width-16,364),ph=Math.min(height-16,224);
+        int pw=Math.min(width-16,430),ph=Math.min(height-16,224);
         int px=(width-pw)/2,py=(height-ph)/2;
         BedrockUi.rounded(px,py,pw,ph,4,BedrockUi.PANEL);
         BedrockUi.outline(px,py,pw,ph,BedrockUi.EDGE);
         String title=stats!=null&&stats.name!=null?stats.name:queried;
-        drawString(fontRendererObj,title,px+8,py+7,BedrockUi.TEXT);
+        if(skinLocation!=null){
+            mc.getTextureManager().bindTexture(skinLocation);
+            Gui.drawModalRectWithCustomSizedTexture(px+8,py+3,8,8,16,16,64,64);
+            Gui.drawModalRectWithCustomSizedTexture(px+8,py+3,40,8,16,16,64,64);
+            GlStateManager.color(1,1,1,1);
+        }else KillFeed.head(title,px+8,py+3,1f);
+        drawString(fontRendererObj,title,px+26,py+7,BedrockUi.TEXT);
+        if(stats!=null){
+            int badgeX=px+26+fontRendererObj.getStringWidth(title)+6;
+            int limit=search==null?px+pw-8:search.xPosition-4;
+            for(PlayerStats.RankBadge badge:stats.badges){
+                int w=fontRendererObj.getStringWidth(badge.label)+8;
+                if(badgeX+w>limit)break;
+                BedrockUi.rounded(badgeX,py+4,w,11,3,badge.background);
+                drawString(fontRendererObj,badge.label,badgeX+4,py+5,badge.text);
+                badgeX+=w+4;
+            }
+        }
         drawRect(px+8,py+20,px+pw-8,py+21,BedrockUi.EDGE);
+        if(stats!=null&&stats.online){
+            int cxp=px+22,cyp=py+17;
+            for(int dy=-4;dy<=4;dy++)for(int dx=-4;dx<=4;dx++){
+                int d=dx*dx+dy*dy;
+                if(d<=9)drawRect(cxp+dx,cyp+dy,cxp+dx+1,cyp+dy+1,0xFF43B02A);
+                else if(d<=16)drawRect(cxp+dx,cyp+dy,cxp+dx+1,cyp+dy+1,0xFFE8E8E8);
+            }
+        }
 
         int leftW=104;
         int topY=py+24,feetLimit=py+ph-36;
@@ -125,9 +150,10 @@ final class PlayerStatsScreen extends GuiScreen {
                 pair(rows[i+1][0],rows[i+1][1],rx+colW+2,y,colW-6);
             }
             int footY=rowsY+(rows.length/2)*11+4;
-            String detail=(stats.created!=null?"First join: "+stats.created+"   ":"")
-                +(stats.online?"Last seen: now on "+stats.server
-                    :stats.lastSeen!=null?"Last seen: "+stats.lastSeen:"Offline");
+            String last=stats.online?"Last seen: now on "+stats.server
+                :stats.lastSeen!=null?"Last seen: "+stats.lastSeen:"Offline";
+            String detail=stats.created!=null?"First join: "+stats.created+" \u00b7 "+last:last;
+            if(fontRendererObj.getStringWidth(detail)>rw)detail=last; // last seen is never the cut part
             drawString(fontRendererObj,trim("\u00a77"+detail,rw),rx,footY,BedrockUi.MUTED);
         }
         drawCenteredString(fontRendererObj,"\u00a77oc.tc/"+queried,px+pw/2,py+ph-10,BedrockUi.MUTED);
