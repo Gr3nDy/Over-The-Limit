@@ -5,10 +5,15 @@ import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
+import net.minecraft.util.BlockPos;
 import net.minecraft.util.ChatComponentText;
 
 /**
@@ -45,7 +50,22 @@ final class PlayerStats {
                 sender.addChatMessage(new ChatComponentText("\u00a7cUsage: /stats [player]"));
                 return;
             }
-            mc.displayGuiScreen(new PlayerStatsScreen(name));
+            // GuiChat closes the chat screen right after sending, which would instantly close a
+            // GUI opened here; open it on the next tick instead.
+            final String player=name;
+            mc.addScheduledTask(()->mc.displayGuiScreen(new PlayerStatsScreen(player)));
+        }
+        public List<String> addTabCompletionOptions(ICommandSender sender,String[] args,BlockPos pos){
+            List<String> names=new ArrayList<>();
+            if(args.length!=1)return names;
+            Minecraft mc=MinecraftAccess.get();
+            if(mc.getNetHandler()==null)return names;
+            String prefix=args[0].toLowerCase(Locale.ROOT);
+            for(NetworkPlayerInfo info:mc.getNetHandler().getPlayerInfoMap()){
+                String name=info.getGameProfile().getName();
+                if(name.toLowerCase(Locale.ROOT).startsWith(prefix))names.add(name);
+            }
+            return names;
         }
     };
 
