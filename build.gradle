@@ -20,7 +20,7 @@ minecraft {
 }
 repositories { mavenCentral() }
 dependencies { testCompile 'junit:junit:4.13.2' }
-jar { archiveName = 'OTL.jar'; from project(':').file('license/LICENSE'), { into 'META-INF'; rename { 'LICENSE' } }; from project(':').file('license/NOTICE.md'), { into 'META-INF' }; from project(':').file('license/LICENSE-CC-BY-SA-4.0.txt'), { into 'META-INF' }; exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA', 'module-info.class', 'META-INF/versions/**' }
+jar { archiveName = 'OTL.jar'; from project(':').file('license/LICENSE'), { into 'META-INF'; rename { 'LICENSE' } }; from project(':').file('license/NOTICE.md'), { into 'META-INF' }; from project(':').file('license/LICENSE-CC-BY-SA-4.0.txt'), { into 'META-INF' }; from project(':').file('version.txt'); exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA', 'module-info.class', 'META-INF/versions/**' }
 tasks.withType(JavaCompile) { options.encoding = 'UTF-8' }
 processResources {
     exclude '**/*.part'
@@ -89,6 +89,12 @@ task releaseJar(dependsOn: ['test', 'checkVersion', 'reobfJar']) {
                 throw new GradleException("${jarFile} is not reobfuscated (MCP name getRenderManager); rebuild with reobfJar")
             if (zip.entries().find { it.name.startsWith('otl/client/OtlSmoke') })
                 throw new GradleException("${jarFile} contains the smoke harness; rebuild without -PotlSmoke")
+            // /otl update verifies the downloaded jar by matching this entry against the release tag.
+            def versionEntry = zip.getEntry('version.txt')
+            if (versionEntry == null) throw new GradleException("version.txt missing from ${jarFile}")
+            def versionText = zip.getInputStream(versionEntry).getText('UTF-8').trim()
+            if (versionText != "v${project.version}")
+                throw new GradleException("jar version.txt is '${versionText}', expected v${project.version}")
         } finally { zip.close() }
         copy { from jarFile; into "${buildDir}/libs" }
         println "Verified release: ${buildDir}/libs/OTL.jar (${jarFile.length()} bytes). Copy it manually."

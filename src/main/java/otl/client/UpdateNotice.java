@@ -186,7 +186,7 @@ final class UpdateNotice {
     }
 
     /** A downloaded jar only counts when it opens, holds the mod class, and names the target version. */
-    private static boolean verifies(File file,String tag){
+    static boolean verifies(File file,String tag){
         try(ZipFile zip=new ZipFile(file)){
             if(zip.getEntry("otl/client/Otl.class")==null)return false;
             java.util.zip.ZipEntry version=zip.getEntry("version.txt");

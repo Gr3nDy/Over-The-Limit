@@ -24,4 +24,20 @@ public class UpdateNoticeTest {
         assertTrue(script.contains(":wait"));
         assertTrue(script.contains("del \"%~f0\""));
     }
+
+    /** The release jar must carry version.txt naming the tag, or /otl update rejects it. */
+    @Test public void downloadedJarMustCarryMatchingVersionEntry()throws Exception{
+        File jar=File.createTempFile("otl-verify",".jar");
+        jar.deleteOnExit();
+        try(java.util.zip.ZipOutputStream out=new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(jar))){
+            out.putNextEntry(new java.util.zip.ZipEntry("otl/client/Otl.class"));
+            out.write(new byte[]{1});
+            out.closeEntry();
+            out.putNextEntry(new java.util.zip.ZipEntry("version.txt"));
+            out.write("v0.12.2\n".getBytes("UTF-8"));
+            out.closeEntry();
+        }
+        assertTrue(UpdateNotice.verifies(jar,"v0.12.2"));
+        assertFalse(UpdateNotice.verifies(jar,"v0.12.3"));
+    }
 }
