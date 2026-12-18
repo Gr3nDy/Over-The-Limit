@@ -145,7 +145,7 @@ final class PlayerStats {
             JsonObject metadata=child(skin,"metadata");
             boolean slim=metadata!=null&&"slim".equals(text(metadata,"model"));
             java.awt.image.BufferedImage image=downloadImage(url);
-            return image==null?null:new Skin(image,slim);
+            return image==null?null:new Skin(normalizeSkin(image),slim);
         }catch(Exception e){
             System.err.println("OTL: Mojang skin fetch failed for "+name+": "+e);
             return null;
@@ -156,11 +156,21 @@ final class PlayerStats {
     private static Skin fetchSkinByName(String name){
         try{
             java.awt.image.BufferedImage image=downloadImage("https://mc-heads.net/skin/"+name);
-            return image==null?null:new Skin(image,isSlim(image));
+            return image==null?null:new Skin(normalizeSkin(image),isSlim(image));
         }catch(Exception e){
             System.err.println("OTL: skin fallback failed for "+name+": "+e);
             return null;
         }
+    }
+
+    /** HD skins arrive at 128x128; the player model UVs assume 64x64, so scale those down. */
+    static java.awt.image.BufferedImage normalizeSkin(java.awt.image.BufferedImage image){
+        if(image.getWidth()==64&&image.getHeight()==64)return image;
+        if(image.getWidth()!=128||image.getHeight()!=128)return image;
+        java.awt.image.BufferedImage scaled=new java.awt.image.BufferedImage(64,64,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D graphics=scaled.createGraphics();
+        try{graphics.drawImage(image,0,0,64,64,null);}finally{graphics.dispose();}
+        return scaled;
     }
 
     private static String readString(String url)throws Exception{

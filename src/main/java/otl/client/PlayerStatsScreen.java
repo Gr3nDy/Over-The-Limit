@@ -78,12 +78,8 @@ final class PlayerStatsScreen extends GuiScreen {
         BedrockUi.rounded(px,py,pw,ph,4,BedrockUi.PANEL);
         BedrockUi.outline(px,py,pw,ph,BedrockUi.EDGE);
         String title=stats!=null&&stats.name!=null?stats.name:queried;
-        if(skinLocation!=null){
-            mc.getTextureManager().bindTexture(skinLocation);
-            Gui.drawModalRectWithCustomSizedTexture(px+8,py+3,8,8,16,16,64,64);
-            Gui.drawModalRectWithCustomSizedTexture(px+8,py+3,40,8,16,16,64,64);
-            GlStateManager.color(1,1,1,1);
-        }else KillFeed.head(title,px+8,py+3,1f);
+        if(skinData!=null)drawSkinHead(skinData.image,px+8,py+3);
+        else KillFeed.head(title,px+8,py+3,1f);
         drawString(fontRendererObj,title,px+26,py+7,BedrockUi.TEXT);
         if(stats!=null){
             int badgeX=px+26+fontRendererObj.getStringWidth(title)+6;
@@ -156,7 +152,6 @@ final class PlayerStatsScreen extends GuiScreen {
             if(fontRendererObj.getStringWidth(detail)>rw)detail=last; // last seen is never the cut part
             drawString(fontRendererObj,trim("\u00a77"+detail,rw),rx,footY,BedrockUi.MUTED);
         }
-        drawCenteredString(fontRendererObj,"\u00a77oc.tc/"+queried,px+pw/2,py+ph-10,BedrockUi.MUTED);
         if(search!=null){
             search.drawTextBox();
             if(search.getText().isEmpty()&&!search.isFocused())drawSearchHint();
@@ -480,6 +475,24 @@ final class PlayerStatsScreen extends GuiScreen {
             if(depth)GlStateManager.enableDepth();else GlStateManager.disableDepth();
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,lx,ly);
             GlStateManager.color(1,1,1,1);GlStateManager.popMatrix();
+        }
+    }
+
+    /** A proper player head from the downloaded skin image: face texels with the hat layer over. */
+    private void drawSkinHead(java.awt.image.BufferedImage image,int x,int y){
+        if(image==null){drawRect(x,y,x+16,y+16,0xFF8A8A8A);return;}
+        float factor=image.getWidth()/64f;
+        boolean hat=image.getHeight()>=64;
+        for(int row=0;row<8;row++)for(int col=0;col<8;col++){
+            int pixel=image.getRGB(Math.min(image.getWidth()-1,(int)((8+col)*factor+factor/2)),
+                Math.min(image.getHeight()-1,(int)((8+row)*factor+factor/2)));
+            if(hat){
+                int hatPixel=image.getRGB(Math.min(image.getWidth()-1,(int)((40+col)*factor+factor/2)),
+                    Math.min(image.getHeight()-1,(int)((8+row)*factor+factor/2)));
+                if((hatPixel>>>24)>=16)pixel=hatPixel;
+            }
+            if((pixel>>>24)<16)continue;
+            drawRect(x+col*2,y+row*2,x+col*2+2,y+row*2+2,pixel|0xFF000000);
         }
     }
 
