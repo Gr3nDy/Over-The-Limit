@@ -75,6 +75,7 @@ final class PlayerStats {
             String prefix=args[0].toLowerCase(Locale.ROOT);
             for(NetworkPlayerInfo info:mc.getNetHandler().getPlayerInfoMap()){
                 String name=info.getGameProfile().getName();
+                if(name.startsWith("|"))continue; // PGM fake players (|bb-…) are not real accounts.
                 if(name.toLowerCase(Locale.ROOT).startsWith(prefix))names.add(name);
             }
             return names;

@@ -22,6 +22,7 @@ final class PlayerStatsScreen extends GuiScreen {
     private volatile String error;
     private boolean started;
     private EntityPlayer preview;
+    private boolean realPreview;
 
     PlayerStatsScreen(String queried){this.queried=queried;}
 
@@ -49,8 +50,10 @@ final class PlayerStatsScreen extends GuiScreen {
         drawRect(px+8,py+16,px+pw-8,py+17,BedrockUi.EDGE);
 
         int leftW=104;
-        int feetY=py+ph-30;
-        int scale=Math.max(24,Math.min(56,(ph-66)*5/9));
+        int topY=py+24,feetLimit=py+ph-36;
+        int scale=Math.max(24,Math.min(64,(feetLimit-topY)*5/9));
+        // Centre the model (about scale*9/5 px tall, as in VoteScreen) in the space above the name.
+        int feetY=topY+((feetLimit-topY)+scale*9/5)/2;
         EntityPlayer model=model();
         if(model!=null)GuiInventory.drawEntityOnScreen(px+leftW/2,feetY,scale,0,0,model);
         drawCenteredString(fontRendererObj,trim(title,leftW-4),px+leftW/2,feetY+4,BedrockUi.TEXT);
@@ -119,15 +122,19 @@ final class PlayerStatsScreen extends GuiScreen {
     private EntityPlayer model(){
         if(mc.theWorld==null)return null;
         if(stats!=null&&stats.uuid!=null){
-            if(preview==null||preview.worldObj!=mc.theWorld){
+            if(preview==null||preview.worldObj!=mc.theWorld||!realPreview){
                 final GameProfile profile=new GameProfile(stats.uuid,stats.name!=null?stats.name:queried);
                 final NetworkPlayerInfo info=new NetworkPlayerInfo(profile);
                 preview=new EntityOtherPlayerMP(mc.theWorld,profile){
-                    @Override public ResourceLocation getLocationSkin(){return info.getLocationSkin();}
+                    @Override public ResourceLocation getLocationSkin(){
+                        ResourceLocation skin=info.getLocationSkin();
+                        return skin!=null?skin:STEVE;
+                    }
                     @Override public String getSkinType(){return info.getSkinType();}
                     @Override public int getBrightnessForRender(float partialTicks){return 15728880;}
                 };
                 preview.setAlwaysRenderNameTag(false);
+                realPreview=true;
             }
             return preview;
         }
@@ -138,6 +145,7 @@ final class PlayerStatsScreen extends GuiScreen {
                 @Override public int getBrightnessForRender(float partialTicks){return 15728880;}
             };
             preview.setAlwaysRenderNameTag(false);
+            realPreview=false;
         }
         return preview;
     }
