@@ -4,12 +4,17 @@ import com.mojang.authlib.GameProfile;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.UUID;
+import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.inventory.GuiInventory;
+import net.minecraft.client.model.ModelPlayer;
 import net.minecraft.client.network.NetworkPlayerInfo;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
+import org.lwjgl.opengl.GL11;
 
 /**
  * /stats [player]: the player's full body on the left, their oc.tc overall stats on the right.
@@ -55,7 +60,7 @@ final class PlayerStatsScreen extends GuiScreen {
         // Centre the model (about scale*9/5 px tall, as in VoteScreen) in the space above the name.
         int feetY=topY+((feetLimit-topY)+scale*9/5)/2;
         EntityPlayer model=model();
-        if(model!=null)GuiInventory.drawEntityOnScreen(px+leftW/2,feetY,scale,0,0,model);
+        if(model!=null)drawModel(model,px+leftW/2,feetY,scale);
         drawCenteredString(fontRendererObj,trim(title,leftW-4),px+leftW/2,feetY+4,BedrockUi.TEXT);
         if(stats!=null&&stats.level>0)
             drawCenteredString(fontRendererObj,"\u00a77Level \u00a7f"+stats.level,px+leftW/2,feetY+14,BedrockUi.MUTED);
@@ -117,6 +122,55 @@ final class PlayerStatsScreen extends GuiScreen {
     private static String num(long value){return String.format(Locale.US,"%,d",value);}
     private static String ratio(long top,long bottom){return String.format(Locale.US,"%.2f",(double)top/Math.max(1,bottom));}
     private static String oneDecimal(double value){return String.format(Locale.US,"%.1f",value);}
+
+    private ModelPlayer classicModel,slimModel;
+
+    /**
+     * Full-body preview on its own vanilla model, FaceDoll-style fully lit. The shared ingame
+     * model (AnimatedModelPlayer) hides the outer-layer shells and re-bakes the skin through the
+     * skate flattening, which made previews dark and layerless; a plain ModelPlayer shows the
+     * real skin as-is, online or not.
+     */
+    private void drawModel(EntityPlayer entity,int cx,int feetY,int scale){
+        AbstractClientPlayer player=(AbstractClientPlayer)entity;
+        boolean slim="slim".equals(player.getSkinType());
+        ModelPlayer model=slim?slimModel:classicModel;
+        if(model==null){
+            model=new ModelPlayer(0f,slim);
+            if(slim)slimModel=model;else classicModel=model;
+        }
+        model.setRotationAngles(0,0,0,0,0,0.0625F,player);
+        model.bipedHead.rotateAngleZ=0;model.bipedBody.rotateAngleX=0;model.bipedBody.rotateAngleZ=0;
+        model.bipedHeadwear.showModel=model.bipedBodyWear.showModel=true;
+        model.bipedRightArmwear.showModel=model.bipedLeftArmwear.showModel=true;
+        model.bipedRightLegwear.showModel=model.bipedLeftLegwear.showModel=true;
+        int modelH=scale*9/5;
+        float k=modelH/2F;
+        float lx=OpenGlHelper.lastBrightnessX,ly=OpenGlHelper.lastBrightnessY;
+        boolean lighting=GL11.glIsEnabled(GL11.GL_LIGHTING),depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        GlStateManager.pushMatrix();
+        try{
+            GlStateManager.translate(cx,feetY-modelH*3/4F,100);
+            GlStateManager.scale(k,k,-k);
+            GlStateManager.rotate(20,0,1,0);
+            RenderHelper.enableStandardItemLighting();GlStateManager.enableRescaleNormal();GlStateManager.color(1,1,1,1);
+            GlStateManager.enableDepth();
+            mc.entityRenderer.enableLightmap();OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,240,240);
+            mc.getTextureManager().bindTexture(player.getLocationSkin());
+            model.bipedHead.render(0.0625F);model.bipedHeadwear.render(0.0625F);
+            model.bipedBody.render(0.0625F);model.bipedBodyWear.render(0.0625F);
+            model.bipedRightArm.render(0.0625F);model.bipedRightArmwear.render(0.0625F);
+            model.bipedLeftArm.render(0.0625F);model.bipedLeftArmwear.render(0.0625F);
+            model.bipedRightLeg.render(0.0625F);model.bipedRightLegwear.render(0.0625F);
+            model.bipedLeftLeg.render(0.0625F);model.bipedLeftLegwear.render(0.0625F);
+        }finally{
+            RenderHelper.disableStandardItemLighting();if(lighting)GlStateManager.enableLighting();else GlStateManager.disableLighting();
+            GlStateManager.disableRescaleNormal();
+            if(depth)GlStateManager.enableDepth();else GlStateManager.disableDepth();
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,lx,ly);
+            GlStateManager.color(1,1,1,1);GlStateManager.popMatrix();
+        }
+    }
 
     /** Fabricated preview entity in the player's real skin once the page gave us their UUID. */
     private EntityPlayer model(){
