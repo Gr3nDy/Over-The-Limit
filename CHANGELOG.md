@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.12.2
+
+- New **`/stats [player]`** screen: shows the player's full-body skin model (real skin, outer layer, lit) next to their oc.tc overall stats — matches, wins, win rate, kills, deaths, K/D, assists, killstreak, winstreak, wools, flags, cores, monuments, arrows, damage, raindrops, battlepass level and ranked placements. `/stats` opens your own; `/stats <player>` or the search bar opens anyone's.
+- The stats screen has a search bar with a magnifier and "Search Player..." hint. Click it to get up to three online player suggestions (proper player head plus name, fake `|` players excluded); type any name and press Enter for offline players too. Service, Series and Format are real dropdown menus (click to open, wheel to scroll, Esc or clicking outside closes) that filter the stats through the site's own stats API.
+- The header shows the player's head next to their name, with a green-ringed online dot when they are online, and rank pills from their profile (Moderator, Supporter, Sponsor, etc.) in the site's colours. The footer shows First join and Last seen, and Last seen always stays readable. Skins are fetched for any player, online or offline, with a fallback source; HD skins are handled.
+- Reliable Chat: flaired names (`*`, `+`, `**` and similar prefix/suffix decorations, up to 4 characters) are now recognised in PM, group, team, party and authored-by lines, so those messages land in the right tab again.
+- DTM monument snapshots are scoped to one world, so a sealed capture in a lobby can no longer hide a monument outline on the next map.
+- Auto GG and Autovote no longer fire for observers; the observer Auto GG setting is gone.
+
 ## v0.12.1
 
 - DTM outline now traces the monument blocks' real silhouette: only outer edges and corner creases are drawn, so there is no grid line between individual blocks or across a flat face. The original-block snapshot is keyed to the map folder and waits for every chunk of the monument to load, so blocks placed after the map loads never join the outline.
