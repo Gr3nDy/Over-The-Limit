@@ -26,7 +26,7 @@ final class PlayerStats {
     private PlayerStats(){}
 
     static final class Stats {
-        String name,created,server;
+        String name,created,server,lastSeen;
         UUID uuid;
         boolean online;
         int level;
@@ -34,7 +34,24 @@ final class PlayerStats {
         long wools,woolsTouched,flags,flagsPicked,cores,monuments;
         long arrowsHit,arrowsShot,raindropsSeason,raindropsLifetime;
         double damageDealt,damageDealtBow,damageReceived,damageReceivedBow;
+        java.util.List<String> services=new java.util.ArrayList<>();
+        java.util.List<SeriesOption> seriesList=new java.util.ArrayList<>();
+        java.util.List<RankEntry> rankings=new java.util.ArrayList<>();
         long losses(){return Math.max(0,matches-wins-ties);}
+    }
+
+    /** One parent series (a season) with the formats its child variants declare. */
+    static final class SeriesOption {
+        final int id;final String name,service;
+        final java.util.List<String> formats=new java.util.ArrayList<>();
+        final java.util.Map<String,Integer> formatIds=new java.util.HashMap<>();
+        SeriesOption(int id,String name,String service){this.id=id;this.name=name;this.service=service;}
+    }
+
+    /** One ranked variant's standing: rank label and rating points when placed. */
+    static final class RankEntry {
+        final int seriesId;final String rank;final Integer rating;
+        RankEntry(int seriesId,String rank,Integer rating){this.seriesId=seriesId;this.rank=rank;this.rating=rating;}
     }
 
     static boolean validName(String name){
@@ -206,6 +223,15 @@ final class PlayerStats {
         JsonElement endTime=session==null?null:session.get("endTime");
         stats.online=session!=null&&(endTime==null||endTime.isJsonNull());
         stats.server=stats.online?text(session,"serverName"):null;
+        String ended=stats.online?null:text(session,"endTime");
+        stats.lastSeen=!stats.online&&ended!=null&&ended.length()>=10?ended.substring(0,10):null;
+        fill(stats,overall);
+        parseSeries(profile,stats);
+        return stats;
+    }
+
+    /** The numeric fields shared by the page's overallStats and the API's filtered stats. */
+    static void fill(Stats stats,JsonObject overall){
         stats.matches=number(overall,"matches");stats.wins=number(overall,"wins");stats.ties=number(overall,"ties");
         stats.kills=number(overall,"kills");stats.deaths=number(overall,"deaths");stats.assists=number(overall,"assists");
         stats.killstreak=number(overall,"killstreak");stats.winstreak=number(overall,"winstreak");
@@ -215,7 +241,68 @@ final class PlayerStats {
         stats.arrowsHit=number(overall,"arrowsHit");stats.arrowsShot=number(overall,"arrowsShot");
         stats.damageDealt=decimal(overall,"damageDealt");stats.damageDealtBow=decimal(overall,"damageDealtBow");
         stats.damageReceived=decimal(overall,"damageReceived");stats.damageReceivedBow=decimal(overall,"damageReceivedBow");
-        return stats;
+    }
+
+    /** Series (seasons) with their variant formats, plus this player's ranked standings. */
+    private static void parseSeries(JsonObject profile,Stats stats){
+        if(profile==null||!profile.has("series")||!profile.get("series").isJsonArray())return;
+        for(JsonElement element:profile.getAsJsonArray("series")){
+            if(!element.isJsonObject())continue;
+            JsonObject series=element.getAsJsonObject();
+            String service=text(series,"service");
+            String name=text(series,"name");
+            if(name==null||name.trim().isEmpty())name=text(series,"format");
+            SeriesOption option=new SeriesOption(number(series,"seriesId"),name!=null?name.trim():"",service);
+            JsonElement children=series.get("childrenSeries");
+            if(children!=null&&children.isJsonArray())for(JsonElement childElement:children.getAsJsonArray()){
+                if(!childElement.isJsonObject())continue;
+                JsonObject child=childElement.getAsJsonObject();
+                String format=text(child,"format");
+                if(format!=null&&!format.isEmpty()){
+                    if(!option.formats.contains(format))option.formats.add(format);
+                    option.formatIds.put(format,number(child,"seriesId"));
+                }
+            }
+            stats.seriesList.add(option);
+            if(service!=null&&!stats.services.contains(service))stats.services.add(service);
+        }
+        JsonElement rankings=profile.get("rankings");
+        if(rankings!=null&&rankings.isJsonArray())for(JsonElement element:rankings.getAsJsonArray()){
+            if(!element.isJsonObject())continue;
+            JsonObject ranking=element.getAsJsonObject();
+            Integer rating=ranking.has("rating")&&!ranking.get("rating").isJsonNull()?number(ranking,"rating"):null;
+            stats.rankings.add(new RankEntry(number(ranking,"seriesId"),text(ranking,"rank"),rating));
+        }
+    }
+
+    /** The v2 API stats URL for one selection; "any" picks are omitted like the website does. */
+    static String statsUrl(String name,String service,int seriesId,String format){
+        StringBuilder url=new StringBuilder("https://api.oc.tc/api/v2/users/").append(name)
+            .append("/stats?status=ENDED");
+        if(service!=null&&!service.isEmpty()&&!service.equalsIgnoreCase("any"))url.append("&service=").append(service);
+        if(seriesId>0)url.append("&seriesId=").append(seriesId);
+        if(format!=null&&!format.isEmpty()&&!format.equalsIgnoreCase("any"))url.append("&format=")
+            .append(format.replace(" ","%20"));
+        return url.toString();
+    }
+
+    /** Filtered stats for one service/series/format selection, numbers only (identity fields kept). */
+    static void fetchFiltered(Stats into,String service,int seriesId,String format)throws Exception{
+        HttpURLConnection connection=(HttpURLConnection)new URL(statsUrl(into.name,service,seriesId,format)).openConnection();
+        connection.setConnectTimeout(10000);
+        connection.setReadTimeout(20000);
+        connection.setRequestProperty("User-Agent","OTL-Stats");
+        connection.setRequestProperty("Accept","application/json");
+        if(connection.getResponseCode()!=200)throw new Exception("oc.tc API returned HTTP "+connection.getResponseCode());
+        String body;
+        try(InputStream in=connection.getInputStream()){
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            byte[] buffer=new byte[8192];int read;
+            while((read=in.read(buffer))>=0)out.write(buffer,0,read);
+            body=new String(out.toByteArray(),StandardCharsets.UTF_8);
+        }
+        JsonObject json=new JsonParser().parse(body).getAsJsonObject();
+        fill(into,json);
     }
 
     private static JsonObject child(JsonObject parent,String key){

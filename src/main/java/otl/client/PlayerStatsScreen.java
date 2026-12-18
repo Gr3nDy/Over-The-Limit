@@ -2,18 +2,27 @@ package otl.client;
 
 import com.mojang.authlib.GameProfile;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.model.ModelPlayer;
+import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
+import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -28,12 +37,22 @@ final class PlayerStatsScreen extends GuiScreen {
     private ResourceLocation skinLocation,blackSkin;
     private volatile String error;
     private boolean started;
+    private GuiTextField search;
+    private int serviceIdx,seriesIdx,formatIdx;
+    private final int[][] selBoxes=new int[3][4];
+    private final List<Object[]> suggestionBoxes=new ArrayList<>();
     private EntityPlayer preview;
     private boolean realPreview;
 
     PlayerStatsScreen(String queried){this.queried=queried;}
 
     public void initGui(){
+        int pw=Math.min(width-16,364);
+        int px=(width-pw)/2,py=(height-Math.min(height-16,224))/2;
+        String text=search==null?"":search.getText();
+        search=new GuiTextField(0,fontRendererObj,px+pw-120,py+4,112,14);
+        search.setMaxStringLength(16);
+        search.setText(text);
         if(started)return;
         started=true;
         Thread worker=new Thread(()->{
@@ -56,8 +75,8 @@ final class PlayerStatsScreen extends GuiScreen {
         BedrockUi.rounded(px,py,pw,ph,4,BedrockUi.PANEL);
         BedrockUi.outline(px,py,pw,ph,BedrockUi.EDGE);
         String title=stats!=null&&stats.name!=null?stats.name:queried;
-        drawCenteredString(fontRendererObj,title,width/2,py+6,BedrockUi.TEXT);
-        drawRect(px+8,py+16,px+pw-8,py+17,BedrockUi.EDGE);
+        drawString(fontRendererObj,title,px+8,py+7,BedrockUi.TEXT);
+        drawRect(px+8,py+20,px+pw-8,py+21,BedrockUi.EDGE);
 
         int leftW=104;
         int topY=py+24,feetLimit=py+ph-36;
@@ -79,6 +98,8 @@ final class PlayerStatsScreen extends GuiScreen {
         }else if(stats==null){
             drawString(fontRendererObj,"Loading stats from oc.tc...",rx,ry+8,BedrockUi.MUTED);
         }else{
+            drawSelectors(rx,ry,rw);
+            int rowsY=ry+32;
             String[][] rows={
                 {"Matches",num(stats.matches)},{"Wins",num(stats.wins)},
                 {"Losses",num(stats.losses())},{"Ties",num(stats.ties)},
@@ -96,17 +117,117 @@ final class PlayerStatsScreen extends GuiScreen {
             };
             int colW=rw/2;
             for(int i=0;i<rows.length;i+=2){
-                int y=ry+(i/2)*11;
+                int y=rowsY+(i/2)*11;
                 pair(rows[i][0],rows[i][1],rx,y,colW-6);
                 pair(rows[i+1][0],rows[i+1][1],rx+colW+2,y,colW-6);
             }
-            int footY=ry+(rows.length/2)*11+4;
+            int footY=rowsY+(rows.length/2)*11+4;
             String detail=(stats.created!=null?"First join: "+stats.created+"   ":"")
-                +(stats.online?"Online on "+stats.server:"Offline");
+                +(stats.online?"Last seen: now on "+stats.server
+                    :stats.lastSeen!=null?"Last seen: "+stats.lastSeen:"Offline");
             drawString(fontRendererObj,trim("\u00a77"+detail,rw),rx,footY,BedrockUi.MUTED);
         }
         drawCenteredString(fontRendererObj,"\u00a77oc.tc/"+queried,px+pw/2,py+ph-10,BedrockUi.MUTED);
+        if(search!=null){
+            search.drawTextBox();
+            drawSuggestions(mx,my);
+        }
         super.drawScreen(mx,my,f);
+    }
+
+    /** Service / Series / Format selectors like the website; click cycles, right-click goes back. */
+    private void drawSelectors(int rx,int ry,int rw){
+        int boxW=(rw-8)/3;
+        String[] labels={
+            selectedService()==null?"Global":titleCase(selectedService()),
+            selectedSeries()==null?"Any Series":selectedSeries().name,
+            selectedFormat()==null?"Any Format":selectedFormat()};
+        for(int i=0;i<3;i++){
+            int x=rx+i*(boxW+4);
+            selBoxes[i]=new int[]{x,ry,boxW,14};
+            BedrockUi.rounded(x,ry,boxW,14,3,BedrockUi.SLOT);
+            BedrockUi.outline(x,ry,boxW,14,BedrockUi.EDGE);
+            drawCenteredString(fontRendererObj,trim(labels[i],boxW-6),x+boxW/2,ry+3,BedrockUi.TEXT);
+        }
+        String ranked=rankedLine();
+        if(ranked!=null)drawString(fontRendererObj,"\u00a76"+ranked,rx,ry+17,BedrockUi.TEXT);
+    }
+
+    private static String titleCase(String s){
+        return s.isEmpty()?s:Character.toUpperCase(s.charAt(0))+s.substring(1).toLowerCase(Locale.ROOT);
+    }
+
+    private String selectedService(){
+        return stats==null||serviceIdx<1||serviceIdx>stats.services.size()?null:stats.services.get(serviceIdx-1);
+    }
+
+    private java.util.List<PlayerStats.SeriesOption> seriesChoices(){
+        java.util.List<PlayerStats.SeriesOption> out=new ArrayList<>();
+        if(stats==null)return out;
+        String service=selectedService();
+        for(PlayerStats.SeriesOption option:stats.seriesList)
+            if(service==null||service.equalsIgnoreCase(option.service))out.add(option);
+        return out;
+    }
+
+    private PlayerStats.SeriesOption selectedSeries(){
+        java.util.List<PlayerStats.SeriesOption> choices=seriesChoices();
+        return seriesIdx>=1&&seriesIdx<=choices.size()?choices.get(seriesIdx-1):null;
+    }
+
+    private String selectedFormat(){
+        PlayerStats.SeriesOption option=selectedSeries();
+        return option!=null&&formatIdx>=1&&formatIdx<=option.formats.size()?option.formats.get(formatIdx-1):null;
+    }
+
+    private String rankedLine(){
+        if(stats==null||selectedService()==null||!selectedService().equalsIgnoreCase("RANKED"))return null;
+        PlayerStats.SeriesOption option=selectedSeries();
+        if(option==null)return "Ranked: pick a series";
+        String format=selectedFormat();
+        int variantId;
+        if(format!=null)variantId=option.formatIds.getOrDefault(format,option.id);
+        else if(!option.formats.isEmpty())return "Ranked: pick a format";
+        else variantId=option.id;
+        for(PlayerStats.RankEntry entry:stats.rankings)if(entry.seriesId==variantId){
+            String rank=entry.rank==null||entry.rank.isEmpty()?"Unranked":titleCase(entry.rank);
+            return "Ranked: "+rank+(entry.rating!=null?" \u00b7 "+entry.rating+" pts":"");
+        }
+        return "Ranked: Unranked";
+    }
+
+    private static int wrap(int value,int count){
+        int mod=(count+1);
+        return ((value%mod)+mod)%mod;
+    }
+
+    private void cycle(int which,int dir){
+        if(stats==null)return;
+        if(which==0){serviceIdx=wrap(serviceIdx+dir,stats.services.size());seriesIdx=0;formatIdx=0;}
+        else if(which==1){
+            int count=seriesChoices().size();if(count==0)return;
+            seriesIdx=wrap(seriesIdx+dir,count);formatIdx=0;
+        }else{
+            PlayerStats.SeriesOption option=selectedSeries();
+            if(option==null||option.formats.isEmpty())return;
+            formatIdx=wrap(formatIdx+dir,option.formats.size());
+        }
+        refresh();
+    }
+
+    /** Refetches the numbers for the current selection from the v2 API, like the website. */
+    private void refresh(){
+        if(stats==null)return;
+        final PlayerStats.Stats target=stats;
+        final String service=selectedService();
+        final int seriesId=selectedSeries()==null?0:selectedSeries().id;
+        final String format=selectedFormat();
+        Thread worker=new Thread(()->{
+            try{PlayerStats.fetchFiltered(target,service,seriesId,format);}
+            catch(Exception e){System.err.println("OTL: filtered stats failed: "+e);}
+        },"OTL Player Stats Filter");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     private void pair(String label,String value,int x,int y,int w){
@@ -127,6 +248,90 @@ final class PlayerStatsScreen extends GuiScreen {
     private static String num(long value){return String.format(Locale.US,"%,d",value);}
     private static String ratio(long top,long bottom){return String.format(Locale.US,"%.2f",(double)top/Math.max(1,bottom));}
     private static String oneDecimal(double value){return String.format(Locale.US,"%.1f",value);}
+
+    /** One search suggestion: an online player (info set) or the typed name itself (info null). */
+    private static final class Suggestion {
+        final String name;final NetworkPlayerInfo info;
+        Suggestion(String name,NetworkPlayerInfo info){this.name=name;this.info=info;}
+    }
+
+    /** Up to three matches: online players by prefix (fake | players excluded), plus the typed
+     *  name as a "?" entry when it is not already listed, so offline players stay reachable. */
+    private List<Suggestion> suggestions(){
+        List<Suggestion> out=new ArrayList<>();
+        String text=search==null?"":search.getText().trim();
+        if(text.isEmpty())return out;
+        String prefix=text.toLowerCase(Locale.ROOT);
+        boolean exact=false;
+        Minecraft mc=MinecraftAccess.get();
+        if(mc.getNetHandler()!=null)for(NetworkPlayerInfo info:mc.getNetHandler().getPlayerInfoMap()){
+            String name=info.getGameProfile().getName();
+            if(name.startsWith("|"))continue;
+            if(name.equalsIgnoreCase(text))exact=true;
+            if(name.toLowerCase(Locale.ROOT).startsWith(prefix))out.add(new Suggestion(name,info));
+        }
+        out.sort(Comparator.comparingInt((Suggestion s)->s.name.length()).thenComparing(s->s.name.toLowerCase(Locale.ROOT)));
+        if(out.size()>3)out=new ArrayList<>(out.subList(0,3));
+        if(!exact&&PlayerStats.validName(text)&&out.size()<3)out.add(new Suggestion(text,null));
+        return out;
+    }
+
+    private void drawSuggestions(int mx,int my){
+        suggestionBoxes.clear();
+        if(search==null||!search.isFocused())return;
+        List<Suggestion> list=suggestions();
+        if(list.isEmpty())return;
+        int x=search.xPosition,y=search.yPosition+search.height+2,w=search.width,h=list.size()*16+2;
+        BedrockUi.rounded(x,y,w,h,3,BedrockUi.PANEL);
+        BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
+        for(int i=0;i<list.size();i++){
+            Suggestion s=list.get(i);
+            int rowY=y+1+i*16;
+            if(mx>=x&&mx<x+w&&my>=rowY&&my<rowY+16)drawRect(x+1,rowY,x+w-1,rowY+16,BedrockUi.SLOT);
+            if(s.info!=null&&s.info.getLocationSkin()!=null){
+                mc.getTextureManager().bindTexture(s.info.getLocationSkin());
+                Gui.drawModalRectWithCustomSizedTexture(x+2,rowY+2,8,8,12,12,64,64);
+                Gui.drawModalRectWithCustomSizedTexture(x+2,rowY+2,40,8,12,12,64,64);
+            }else{
+                drawRect(x+2,rowY+2,x+14,rowY+14,0xFF555555);
+                drawCenteredString(fontRendererObj,"?",x+8,rowY+4,0xFFFFFFFF);
+            }
+            drawString(fontRendererObj,s.name,x+18,rowY+4,BedrockUi.TEXT);
+            suggestionBoxes.add(new Object[]{x,rowY,w,s.name});
+        }
+        GlStateManager.color(1,1,1,1);
+    }
+
+    private void openPlayer(String name){mc.displayGuiScreen(new PlayerStatsScreen(name));}
+
+    @Override protected void keyTyped(char typed,int key)throws java.io.IOException{
+        if(search!=null&&search.isFocused()){
+            if(key==Keyboard.KEY_ESCAPE){search.setFocused(false);return;}
+            if(key==Keyboard.KEY_RETURN||key==Keyboard.KEY_NUMPADENTER){
+                String text=search.getText().trim();
+                if(PlayerStats.validName(text))openPlayer(text);
+                return;
+            }
+            if(search.textboxKeyTyped(typed,key))return;
+        }
+        super.keyTyped(typed,key);
+    }
+
+    @Override public void mouseClicked(int mx,int my,int button)throws java.io.IOException{
+        if(button==0)for(Object[] box:suggestionBoxes){
+            int x=(Integer)box[0],y=(Integer)box[1],w=(Integer)box[2];
+            if(mx>=x&&mx<x+w&&my>=y&&my<y+16){openPlayer((String)box[3]);return;}
+        }
+        search.mouseClicked(mx,my,button);
+        if(search.isFocused())return;
+        if(button==0||button==1)for(int i=0;i<3;i++){
+            int[] box=selBoxes[i];
+            if(box[2]>0&&mx>=box[0]&&mx<box[0]+box[2]&&my>=box[1]&&my<box[1]+box[3]){
+                cycle(i,button==0?1:-1);return;
+            }
+        }
+        super.mouseClicked(mx,my,button);
+    }
 
     private ModelPlayer classicModel,slimModel;
 
