@@ -167,8 +167,6 @@ public final class UtilitySettings {
     public static int dtmOutlinePad=0;
     /** Auto GG: say "gg" once when the match ends. Off by default: it speaks for the player. */
     public static boolean autoGg=true;
-    /** Auto GG while watching as an observer; off keeps a spectator quiet. */
-    static boolean autoGgObserver=true;
     /** Milliseconds to wait before saying gg; 0 says it on the next tick. */
     static int autoGgDelay=3600;
     /** Spread the wait anywhere up to the delay instead of always using exactly it. */
@@ -386,7 +384,6 @@ public final class UtilitySettings {
         if(j.has("touchdown_card_animation"))read(j,"touchdown_card_animation",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
         else read(j,"touchdown_card_entrance",e->touchdownCardAnimation=Math.max(0,Math.min(4,e.getAsInt())));
         read(j,"auto_gg",e->autoGg=e.getAsBoolean());
-        read(j,"auto_gg_observer",e->autoGgObserver=e.getAsBoolean());
         read(j,"auto_gg_delay",e->autoGgDelay=Math.max(0,Math.min(5000,e.getAsInt())));
         read(j,"auto_gg_random",e->autoGgRandom=e.getAsBoolean());
         read(j,"bow_hit_sound",e->bowHitSound=e.getAsBoolean());
@@ -552,7 +549,6 @@ public final class UtilitySettings {
             j.addProperty("touchdown_card",touchdownCard);
             j.addProperty("touchdown_card_animation",touchdownCardAnimation);
             j.addProperty("auto_gg",autoGg);
-            j.addProperty("auto_gg_observer",autoGgObserver);
             j.addProperty("auto_gg_delay",autoGgDelay);
             j.addProperty("auto_gg_random",autoGgRandom);
             j.addProperty("bow_hit_sound",bowHitSound);

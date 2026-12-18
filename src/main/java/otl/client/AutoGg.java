@@ -130,10 +130,10 @@ final class AutoGg {
         return MatchEnd.started(text)&&!MapPreview.INSTANCE.commandReply(text);
     }
 
-    /** Whether this client may say gg right now: enabled, and not a silenced observer. */
+    /** Whether this client may say gg right now: enabled, and playing (never as an observer). */
     static boolean allowed(Minecraft mc){
         if(!UtilitySettings.autoGg||mc.thePlayer==null)return false;
-        return UtilitySettings.autoGgObserver||!TeamBar.observing(mc);
+        return !TeamBar.observing(mc);
     }
 
     /**

@@ -169,7 +169,6 @@
   "dtm_outline_color": 16777215,
   "dtm_outline_pad": 0,
   "auto_gg": true,
-  "auto_gg_observer": true,
   "auto_gg_delay": 3600,
   "auto_gg_random": false,
   "bow_hit_sound": false,

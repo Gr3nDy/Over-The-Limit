@@ -8,10 +8,10 @@ import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.model.ModelPlayer;
-import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
@@ -24,6 +24,8 @@ final class PlayerStatsScreen extends GuiScreen {
     private static final ResourceLocation STEVE=new ResourceLocation("textures/entity/steve.png");
     private final String queried;
     private volatile PlayerStats.Stats stats;
+    private volatile PlayerStats.Skin skinData;
+    private ResourceLocation skinLocation;
     private volatile String error;
     private boolean started;
     private EntityPlayer preview;
@@ -35,7 +37,10 @@ final class PlayerStatsScreen extends GuiScreen {
         if(started)return;
         started=true;
         Thread worker=new Thread(()->{
-            try{stats=PlayerStats.fetch(queried);}
+            try{
+                stats=PlayerStats.fetch(queried);
+                if(stats!=null&&stats.uuid!=null)skinData=PlayerStats.fetchSkin(stats.uuid,stats.name);
+            }
             catch(Exception e){error=e.getMessage()!=null?e.getMessage():"Could not load stats";}
         },"OTL Player Stats");
         worker.setDaemon(true);
@@ -152,7 +157,7 @@ final class PlayerStatsScreen extends GuiScreen {
         try{
             GlStateManager.translate(cx,feetY-modelH*3/4F,100);
             GlStateManager.scale(k,k,-k);
-            GlStateManager.rotate(20,0,1,0);
+            GlStateManager.rotate(20,0,1,0);GlStateManager.rotate(-8,1,0,0);
             RenderHelper.enableStandardItemLighting();GlStateManager.enableRescaleNormal();GlStateManager.color(1,1,1,1);
             GlStateManager.enableDepth();
             mc.entityRenderer.enableLightmap();OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,240,240);
@@ -172,19 +177,25 @@ final class PlayerStatsScreen extends GuiScreen {
         }
     }
 
+    /** Registers the downloaded skin once, on the render thread that draws the preview. */
+    private void registerSkin(){
+        if(skinLocation==null&&skinData!=null)
+            skinLocation=mc.getTextureManager().getDynamicTextureLocation(
+                "otl-stats-"+queried.toLowerCase(Locale.ROOT),new DynamicTexture(skinData.image));
+    }
+
     /** Fabricated preview entity in the player's real skin once the page gave us their UUID. */
     private EntityPlayer model(){
         if(mc.theWorld==null)return null;
         if(stats!=null&&stats.uuid!=null){
             if(preview==null||preview.worldObj!=mc.theWorld||!realPreview){
                 final GameProfile profile=new GameProfile(stats.uuid,stats.name!=null?stats.name:queried);
-                final NetworkPlayerInfo info=new NetworkPlayerInfo(profile);
                 preview=new EntityOtherPlayerMP(mc.theWorld,profile){
                     @Override public ResourceLocation getLocationSkin(){
-                        ResourceLocation skin=info.getLocationSkin();
-                        return skin!=null?skin:STEVE;
+                        registerSkin();
+                        return skinLocation!=null?skinLocation:STEVE;
                     }
-                    @Override public String getSkinType(){return info.getSkinType();}
+                    @Override public String getSkinType(){return skinData!=null&&skinData.slim?"slim":"default";}
                     @Override public int getBrightnessForRender(float partialTicks){return 15728880;}
                 };
                 preview.setAlwaysRenderNameTag(false);

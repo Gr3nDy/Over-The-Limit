@@ -82,7 +82,38 @@ final class PlayerStats {
         }
     };
 
-    /** Fetches and parses one profile; the exception message is safe to show the player. */
+    /** The skin image and model kind fetched straight from Mojang by UUID. */
+    static final class Skin {
+        final java.awt.image.BufferedImage image;
+        final boolean slim;
+        Skin(java.awt.image.BufferedImage image,boolean slim){this.image=image;this.slim=slim;}
+    }
+
+    /**
+     * Skin by UUID with an unsigned session fetch. The tab-list path (NetworkPlayerInfo) demands
+     * a signed profile, which a fabricated one never has, so other players stayed skinless.
+     */
+    static Skin fetchSkin(UUID uuid,String name){
+        try{
+            com.mojang.authlib.GameProfile profile=new com.mojang.authlib.GameProfile(uuid,name);
+            java.util.Map<com.mojang.authlib.minecraft.MinecraftProfileTexture.Type,
+                com.mojang.authlib.minecraft.MinecraftProfileTexture> textures=
+                MinecraftAccess.get().getSessionService().getTextures(profile,false);
+            com.mojang.authlib.minecraft.MinecraftProfileTexture texture=textures.get(
+                com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.SKIN);
+            if(texture==null)return null;
+            HttpURLConnection connection=(HttpURLConnection)new URL(texture.getUrl()).openConnection();
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(15000);
+            connection.setRequestProperty("User-Agent","OTL-Stats");
+            try(java.io.InputStream in=connection.getInputStream()){
+                java.awt.image.BufferedImage image=javax.imageio.ImageIO.read(in);
+                return image==null?null:new Skin(image,"slim".equals(texture.getMetadata("model")));
+            }
+        }catch(Exception ignored){return null;}
+    }
+
+    /** Fetch and parse one profile; the exception message is safe to show the player. */
     static Stats fetch(String name)throws Exception{
         HttpURLConnection connection=(HttpURLConnection)new URL("https://oc.tc/"+name).openConnection();
         connection.setConnectTimeout(10000);

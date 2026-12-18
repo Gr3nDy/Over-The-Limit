@@ -125,7 +125,7 @@ final class VoteBook {
     private static boolean castAutoVotes(Book book){
         if(autoVoted)return false;
         Minecraft mc=MinecraftAccess.get();
-        if(mc.thePlayer==null)return false;
+        if(mc.thePlayer==null||TeamBar.observing(mc))return false; // observers do not autovote
         List<Card> picks=autoVoteCards(book);
         if(picks.isEmpty())return false;
         for(Card card:picks){
