@@ -102,7 +102,8 @@ final class UpdateNotice {
                 tmp.delete();
                 return;
             }
-            File backup=new File(self.getParentFile(),"OTL-old.jar");
+            // .bak so Forge's mod scanner ignores the backup; a plain OTL-old.jar is a duplicate mod and crashes startup.
+            File backup=new File(self.getParentFile(),"OTL-old.jar.bak");
             File script=new File(self.getParentFile(),"OTL-update.bat");
             try(OutputStream out=new FileOutputStream(script)){
                 out.write(updaterScript(tmp,self,backup).getBytes("UTF-8"));

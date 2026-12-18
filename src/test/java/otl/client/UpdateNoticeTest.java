@@ -17,9 +17,9 @@ public class UpdateNoticeTest {
     /** The swap script backs the old jar up first, then retries the move until the game exits. */
     @Test public void updaterScriptBacksUpThenSwapsAndSelfDeletes(){
         String script=UpdateNotice.updaterScript(
-            new File("mods/OTL-update.tmp"),new File("mods/OTL.jar"),new File("mods/OTL-old.jar"));
+            new File("mods/OTL-update.tmp"),new File("mods/OTL.jar"),new File("mods/OTL-old.jar.bak"));
         assertTrue(script.contains("copy /y"));
-        assertTrue(script.contains("OTL-old.jar"));
+        assertTrue(script.contains("OTL-old.jar.bak"));
         assertTrue(script.indexOf("copy /y")<script.indexOf("move /y"));
         assertTrue(script.contains(":wait"));
         assertTrue(script.contains("del \"%~f0\""));
