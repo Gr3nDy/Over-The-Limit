@@ -94,6 +94,11 @@ final class PlayerStats {
      * a signed profile, which a fabricated one never has, so other players stayed skinless.
      */
     static Skin fetchSkin(UUID uuid,String name){
+        Skin skin=fetchSkinMojang(uuid,name);
+        return skin!=null?skin:fetchSkinByName(name);
+    }
+
+    private static Skin fetchSkinMojang(UUID uuid,String name){
         try{
             com.mojang.authlib.GameProfile profile=new com.mojang.authlib.GameProfile(uuid,name);
             java.util.Map<com.mojang.authlib.minecraft.MinecraftProfileTexture.Type,
@@ -101,7 +106,10 @@ final class PlayerStats {
                 MinecraftAccess.get().getSessionService().getTextures(profile,false);
             com.mojang.authlib.minecraft.MinecraftProfileTexture texture=textures.get(
                 com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.SKIN);
-            if(texture==null)return null;
+            if(texture==null){
+                System.err.println("OTL: no Mojang skin texture for "+name);
+                return null;
+            }
             HttpURLConnection connection=(HttpURLConnection)new URL(texture.getUrl()).openConnection();
             connection.setConnectTimeout(10000);
             connection.setReadTimeout(15000);
@@ -110,7 +118,36 @@ final class PlayerStats {
                 java.awt.image.BufferedImage image=javax.imageio.ImageIO.read(in);
                 return image==null?null:new Skin(image,"slim".equals(texture.getMetadata("model")));
             }
-        }catch(Exception ignored){return null;}
+        }catch(Exception e){
+            System.err.println("OTL: Mojang skin fetch failed for "+name+": "+e);
+            return null;
+        }
+    }
+
+    /** Username fallback (mc-heads mirrors the Mojang skin file) when the UUID fetch fails. */
+    private static Skin fetchSkinByName(String name){
+        try{
+            HttpURLConnection connection=(HttpURLConnection)new URL("https://mc-heads.net/skin/"+name).openConnection();
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(15000);
+            connection.setRequestProperty("User-Agent","OTL-Stats");
+            if(connection.getResponseCode()!=200)return null;
+            try(java.io.InputStream in=connection.getInputStream()){
+                java.awt.image.BufferedImage image=javax.imageio.ImageIO.read(in);
+                return image==null?null:new Skin(image,isSlim(image));
+            }
+        }catch(Exception e){
+            System.err.println("OTL: skin fallback failed for "+name+": "+e);
+            return null;
+        }
+    }
+
+    /** Slim arms leave the 4th column of the arm faces transparent; classic arms are opaque there. */
+    static boolean isSlim(java.awt.image.BufferedImage image){
+        if(image==null||image.getWidth()<56||image.getHeight()<32)return false;
+        java.util.function.ToIntFunction<Integer> alpha=p->(p>>24)&0xFF;
+        return alpha.applyAsInt(image.getRGB(44,24))>0&&alpha.applyAsInt(image.getRGB(47,24))==0
+            &&alpha.applyAsInt(image.getRGB(51,24))==0;
     }
 
     /** Fetch and parse one profile; the exception message is safe to show the player. */
