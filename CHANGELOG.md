@@ -4,7 +4,8 @@
 
 - New **Event Subtitles** module (replaces CTW): PGM's pickup and capture broadcasts — wools in CTW, flags in CTF/KOTF/Touchdown, footballs in Touchdown — are redrawn as small action-bar subtitles above the hotbar, colours copied 1:1, movable in the HUD editor, with separate toggles for pickups, captures and hiding the broadcasts in chat. Matching is anchored to the real broadcast formats, so ordinary chat, player replies, party/PM lines and map tips can never turn into a subtitle or get hidden. Existing CTW choices carry over automatically.
 - CTF and Touchdown flag-carrier sky beams now run from the carrier all the way up to the world height limit (256) instead of stopping 32 blocks up.
-- Autoupdater fixes: the release jar now carries `version.txt` so `/otl update` verification passes, and the swap waits for the game to exit, renames the old jar to `OTL-old.jar.bak` (never picked up by Forge as a duplicate mod), moves the new jar in, rolls back if that fails, then deletes the backup and any legacy `OTL-old.jar` once done — no large pre-copy and nothing left behind in your mods folder.
+- Autoupdater fixes: the release jar now carries `version.txt` so `/otl update` verification passes, and the swap waits for the game to exit, renames the old jar to `OTL-old.jar.bak` (never picked up by Forge as a duplicate mod), moves the new jar in, rolls back if that fails, then deletes the backup and any legacy `OTL-old.jar` once done - no large pre-copy and nothing left behind in your mods folder.
+- Fixed the baked **Event Subtitles** menu label (the Modules card and settings header showed a missing-texture label after the rename from CTW); all 19 modules now have card art and label guards in the tests.
 
 ## v0.12.2
 
