@@ -14,13 +14,20 @@ public class UpdateNoticeTest {
         assertNull(UpdateNotice.digestOf(null,"OTL.jar"));
     }
 
-    /** The swap script backs the old jar up first, then retries the move until the game exits. */
-    @Test public void updaterScriptBacksUpThenSwapsAndSelfDeletes(){
+    /** The swap waits for the game to release the jar, renames old to backup then tmp to target, and rolls back on failure. */
+    @Test public void updaterScriptRenamesOldThenNewAndRollsBack(){
         String script=UpdateNotice.updaterScript(
             new File("mods/OTL-update.tmp"),new File("mods/OTL.jar"),new File("mods/OTL-old.jar.bak"));
-        assertTrue(script.contains("copy /y"));
+        assertFalse("no full jar copy",script.contains("copy /y"));
         assertTrue(script.contains("OTL-old.jar.bak"));
-        assertTrue(script.indexOf("copy /y")<script.indexOf("move /y"));
+        int toBackup=script.indexOf(".jar\" \""+new File("mods/OTL-old.jar.bak").getAbsolutePath());
+        int toTarget=script.indexOf("OTL-update.tmp\" \""+new File("mods/OTL.jar").getAbsolutePath());
+        assertTrue("backup rename before install",toBackup>0&&toBackup<toTarget);
+        assertTrue("rollback restores backup",script.contains(":rollback"));
+        assertTrue(script.indexOf(":rollback")>toTarget);
+        int deleteBackup=script.indexOf("del /q \""+new File("mods/OTL-old.jar.bak").getAbsolutePath()+"\"");
+        assertTrue("backup deleted after successful swap",deleteBackup>toTarget&&deleteBackup<script.indexOf("del \"%~f0\""));
+        assertTrue(script.contains("OTL-old.jar\""));
         assertTrue(script.contains(":wait"));
         assertTrue(script.contains("del \"%~f0\""));
     }

@@ -119,17 +119,29 @@ final class UpdateNotice {
         }
     }
 
-    /** The batch that waits for the game to exit, then swaps the new jar over the running one. */
+    /**
+     * The batch that waits for the game to release the jar, then swaps the new one in with two
+     * instant renames: OTL.jar -> backup, then OTL-update.tmp -> OTL.jar. If the second rename
+     * fails the first is rolled back and the wait retries; on success the backup and any legacy
+     * OTL-old.jar (which Forge would load as a duplicate mod) are deleted.
+     */
     static String updaterScript(File tmp,File target,File backup){
+        String tmpPath=tmp.getAbsolutePath(),targetPath=target.getAbsolutePath(),backupPath=backup.getAbsolutePath();
         return "@echo off\r\n"
-            +"copy /y \""+target.getAbsolutePath()+"\" \""+backup.getAbsolutePath()+"\" >nul 2>&1\r\n"
             +":wait\r\n"
-            +"move /y \""+tmp.getAbsolutePath()+"\" \""+target.getAbsolutePath()+"\" >nul 2>&1\r\n"
-            +"if not errorlevel 1 goto done\r\n"
+            +"move /y \""+targetPath+"\" \""+backupPath+"\" >nul 2>&1\r\n"
+            +"if errorlevel 1 goto retry\r\n"
+            +"move /y \""+tmpPath+"\" \""+targetPath+"\" >nul 2>&1\r\n"
+            +"if errorlevel 1 goto rollback\r\n"
+            +"del /q \""+backupPath+"\" >nul 2>&1\r\n"
+            +"del /q \"%~dp0OTL-old.jar\" >nul 2>&1\r\n"
+            +"del \"%~f0\"\r\n"
+            +"exit /b 0\r\n"
+            +":rollback\r\n"
+            +"move /y \""+backupPath+"\" \""+targetPath+"\" >nul 2>&1\r\n"
+            +":retry\r\n"
             +"ping -n 2 127.0.0.1 >nul\r\n"
-            +"goto wait\r\n"
-            +":done\r\n"
-            +"del \"%~f0\"\r\n";
+            +"goto wait\r\n";
     }
 
     private static File ownJar(){
