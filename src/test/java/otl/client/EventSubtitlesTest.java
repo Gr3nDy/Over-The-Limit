@@ -60,4 +60,12 @@ public class EventSubtitlesTest {
         assertTrue(HudLayout.valid(HudLayout.SUBTITLES));
         assertTrue(HudLayout.valid("ctw_subtitle")); // saved subtitle positions keep working
     }
+
+    /** The modules screen and settings headers look up labels/<id>.png and modules/<id>.png by id. */
+    @Test public void everyModuleHasItsCardArtAndLabel(){
+        for(OtlModule m:OtlModule.ALL){
+            assertNotNull("missing card art for "+m.id,EventSubtitlesTest.class.getResource("/assets/otl/textures/modules/"+m.id+".png"));
+            assertNotNull("missing label for "+m.id,EventSubtitlesTest.class.getResource("/assets/otl/textures/menu/labels/"+m.id+".png"));
+        }
+    }
 }

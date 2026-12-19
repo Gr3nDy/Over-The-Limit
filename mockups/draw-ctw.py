@@ -6,7 +6,7 @@ Same 64x44 pixel grid and flat palette as the other module scenes. Run
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-out = Path(__file__).parents[1] / "src/main/resources/assets/otl/textures/modules/ctw.png"
+out = Path(__file__).parents[1] / "src/main/resources/assets/otl/textures/modules/event_subtitles.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
 INK, RED, RED_TOP, BLUE, BLUE_TOP, GOLD = (
