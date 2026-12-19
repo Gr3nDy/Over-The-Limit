@@ -63,7 +63,9 @@ final class CtfFlags {
             // The beam only marks a flag actually worn on the head, in the carrier's nametag colour.
             if(headFlag&&(ctfBeam||tdBeam)){
                 double dx=mc.thePlayer.posX-px,dy=mc.thePlayer.posY-py,dz=mc.thePlayer.posZ-pz;
-                DtmMonuments.beam(new double[]{px-0.25,py,pz-0.25,px+0.25,py+32,pz+0.25},cx,cy,cz,nameColor(mc,player),
+                // Run the beam all the way up to the world height limit instead of stopping mid-air.
+                double top=Math.max(py+1,mc.theWorld.getHeight());
+                DtmMonuments.beam(new double[]{px-0.25,py,pz-0.25,px+0.25,top,pz+0.25},cx,cy,cz,nameColor(mc,player),
                     DtmMonuments.arrowAlpha(Math.sqrt(dx*dx+dy*dy+dz*dz)));
             }
         }

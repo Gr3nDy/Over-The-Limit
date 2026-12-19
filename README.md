@@ -26,7 +26,7 @@
 | **Boat HUD** | A movable boat icon at full strength only while you face northwest (the way placed boats always leave in 1.8.9), resting at a dim opacity you set everywhere else, with a gold arrow on it always pointing northwest. Can be limited to holding a boat or riding one. |
 | **CTF** | Capture the flag helpers; starts with a bobbing arrow in the flag's colour over whoever carries one and over a flag dropped on the ground, both drawn through walls. |
 | **DTM** | Destroy the monument helpers: a bobbing arrow centred over each monument block, plus an outline box in a colour you pick with an RGB picker, both through walls and gone once the block is destroyed. |
-| **CTW** | Capture the wool helpers; picked-up and captured wool broadcasts become small action-bar subtitles copying the broadcast's colours 1:1, movable in the HUD editor, with an option to hide those lines in chat. |
+| **Event Subtitles** | PGM's pickup and capture broadcasts (wools, flags, footballs — any gamemode) become small action-bar subtitles copying the broadcast's colours 1:1, movable in the HUD editor, with an option to hide those broadcasts in chat. Player chat and replies never trigger it. |
 | **Region Borders** | Wireframes of the current map's regions, plus the region name you are standing in; OFF by default. |
 | **Minimap** | Per-map terrain meshes downloaded on demand in a square, player-centered isometric viewport; OFF by default. |
 | **Auto GG** | Says `gg` once per match, at the end only. |

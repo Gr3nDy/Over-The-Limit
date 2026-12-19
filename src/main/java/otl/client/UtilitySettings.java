@@ -137,12 +137,12 @@ public final class UtilitySettings {
     public static boolean ctfCarrierMarker=true, ctfLooseFlagMarker=true;
     /** A beam up to the sky over whoever carries a flag, fading as you get near. */
     public static boolean ctfBeam=true;
-    /** Capture the wool: wool carrier helpers. Off until the player asks for them. */
-    public static boolean ctw=false;
-    /** A centre-screen subtitle when a wool is picked up or captured, instead of chat text only. */
-    public static boolean ctwPickupSubtitle=true, ctwCaptureSubtitle=true;
-    /** When a subtitle replaces a pickup/capture line, it is not also printed in chat. */
-    public static boolean ctwHideChat=true;
+    /** Event Subtitles: PGM's pickup and capture broadcasts as an action-bar subtitle. Off until asked for. */
+    public static boolean subtitles=false;
+    /** A subtitle when an objective is picked up or captured, instead of chat text only. */
+    public static boolean subtitlePickup=true, subtitleCapture=true;
+    /** When a subtitle replaces a pickup/capture broadcast, it is not also printed in chat. */
+    public static boolean subtitleHideChat=true;
     /** Boat HUD: brightest when facing northwest, since placed boats always leave facing that way. */
     public static boolean boatHud=false;
     /** Boat icon base size in percent; the HUD editor's corner drag sets it. */
@@ -365,10 +365,15 @@ public final class UtilitySettings {
         read(j,"ctf_carrier_marker",e->ctfCarrierMarker=e.getAsBoolean());
         read(j,"ctf_loose_flag_marker",e->ctfLooseFlagMarker=e.getAsBoolean());
         read(j,"ctf_beam",e->ctfBeam=e.getAsBoolean());
-        read(j,"ctw",e->ctw=e.getAsBoolean());
-        read(j,"ctw_pickup_subtitle",e->ctwPickupSubtitle=e.getAsBoolean());
-        read(j,"ctw_capture_subtitle",e->ctwCaptureSubtitle=e.getAsBoolean());
-        read(j,"ctw_hide_chat",e->ctwHideChat=e.getAsBoolean());
+        // Profiles saved before Event Subtitles existed used the ctw_* keys; keep those choices.
+        read(j,"subtitles",e->subtitles=e.getAsBoolean());
+        if(!j.has("subtitles"))read(j,"ctw",e->subtitles=e.getAsBoolean());
+        read(j,"subtitle_pickup",e->subtitlePickup=e.getAsBoolean());
+        if(!j.has("subtitle_pickup"))read(j,"ctw_pickup_subtitle",e->subtitlePickup=e.getAsBoolean());
+        read(j,"subtitle_capture",e->subtitleCapture=e.getAsBoolean());
+        if(!j.has("subtitle_capture"))read(j,"ctw_capture_subtitle",e->subtitleCapture=e.getAsBoolean());
+        read(j,"subtitle_hide_chat",e->subtitleHideChat=e.getAsBoolean());
+        if(!j.has("subtitle_hide_chat"))read(j,"ctw_hide_chat",e->subtitleHideChat=e.getAsBoolean());
         read(j,"boat_hud",e->boatHud=e.getAsBoolean());
         read(j,"boat_hud_opacity",e->boatHudOpacity=Math.max(0,Math.min(100,e.getAsInt())));
         read(j,"boat_hud_size",e->boatHudSize=Math.max(10,Math.min(400,e.getAsInt())));
@@ -531,10 +536,10 @@ public final class UtilitySettings {
             j.addProperty("ctf_carrier_marker",ctfCarrierMarker);
             j.addProperty("ctf_loose_flag_marker",ctfLooseFlagMarker);
             j.addProperty("ctf_beam",ctfBeam);
-            j.addProperty("ctw",ctw);
-            j.addProperty("ctw_pickup_subtitle",ctwPickupSubtitle);
-            j.addProperty("ctw_capture_subtitle",ctwCaptureSubtitle);
-            j.addProperty("ctw_hide_chat",ctwHideChat);
+            j.addProperty("subtitles",subtitles);
+            j.addProperty("subtitle_pickup",subtitlePickup);
+            j.addProperty("subtitle_capture",subtitleCapture);
+            j.addProperty("subtitle_hide_chat",subtitleHideChat);
             j.addProperty("boat_hud",boatHud);
             j.addProperty("boat_hud_opacity",boatHudOpacity);
             j.addProperty("boat_hud_size",boatHudSize);
