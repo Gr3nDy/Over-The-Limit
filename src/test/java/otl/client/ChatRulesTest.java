@@ -125,6 +125,34 @@ public class ChatRulesTest {
     }
     @Test public void serverProseNeverCreatesPhantomPrivateTabs(){for(String s:new String[]{"to your monument!","\u00a79\u00a7oto your monument!","From the start of the match","To win capture the wool"})assertEquals(s,"all",ChatRules.classify(s).key);}
 
+    @Test public void stackedFlairsAndNicknamesStayInTheirChannel(){
+        String obs="\u00a7b(Obs) \u00a7r\u00a7r\u00a7r\u00a7r\u00a79*\u00a7c\u2756\u00a7b\u00a7o\u00a7mFlamiix\u00a7b\u00a7o FocusBeanes\u00a7f: \u00a7rdead_hoe";
+        ChatRules.Route team=ChatRules.classify(obs);
+        assertEquals("team",team.key);assertEquals("Flamiix",team.name);assertEquals("dead_hoe",ChatRules.groupBody(obs));
+        ChatRules.Route longFlair=ChatRules.classify("(Obs) *+\u2726*\u2756Anarquista: 7/8");
+        assertEquals("team",longFlair.key);assertEquals("Anarquista",longFlair.name);
+        assertTrue(ChatRules.authoredBy(obs,"Flamiix"));assertTrue(ChatRules.authoredBy("(Obs) *+\u2726*\u2756Anarquista: 7/8","Anarquista"));
+        ChatRules.Route from=ChatRules.classify("From \u2756Flamiix FocusBeanes: i know");
+        assertEquals("pm:flamiix",from.key);assertEquals("Flamiix",from.name);assertFalse(from.outgoing);assertEquals("i know",ChatRules.privateBody("From \u2756Flamiix FocusBeanes: i know"));
+        ChatRules.Route to=ChatRules.classify("To \u2756Flamiix FocusBeanes: yes");
+        assertEquals("pm:flamiix",to.key);assertTrue(to.outgoing);
+        assertEquals("hello world",ChatRules.privateBody("From Alex: hello world"));
+        assertTrue(ChatRules.playerMessage(obs));
+    }
+    @Test public void typedChannelCommandsWithABodyAndCommandNotices(){
+        assertEquals("team",ChatRules.typedChannel("/t hi"));
+        assertEquals("team",ChatRules.typedChannel("/team hi"));
+        assertEquals("party",ChatRules.typedChannel("/party chat hi"));
+        assertEquals("all",ChatRules.typedChannel("/g hi"));
+        assertNull(ChatRules.typedChannel("/t"));
+        assertNull(ChatRules.typedChannel("/msg Alex hi"));
+        assertNull(ChatRules.typedChannel("hello"));
+        assertTrue(ChatRules.commandNotice("Unknown command. Type /help"));
+        assertTrue(ChatRules.commandNotice("Changed your chat setting from team to squad"));
+        assertTrue(ChatRules.commandNotice("\u00a7c\u26a0 You are not on a team"));
+        assertFalse(ChatRules.commandNotice("<Alex>: Unknown command"));
+        assertFalse(ChatRules.commandNotice("(Obs) Alex: Changed your chat setting"));
+    }
     /** PM tabs are no longer capped at three visible; the strip scrolls instead. */
     @Test public void pmTabsAreNotCappedAtThree(){
         ReliableChat.Session session=new ReliableChat.Session("testhost");

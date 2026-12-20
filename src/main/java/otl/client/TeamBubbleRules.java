@@ -9,8 +9,8 @@ final class TeamBubbleRules {
         return map!=null&&!map.teams.isEmpty()&&!MapInfo.norm(map.gamemode).equals("ffa")&&!MapInfo.norm(map.gamemode).equals("freeforall");
     }
     private static final Pattern JOIN=Pattern.compile("^You joined (?:the )?(.+?)(?: team)?[.!]?$",Pattern.CASE_INSENSITIVE);
-    private static final Pattern GLOBAL=Pattern.compile("^(?:\\[[^\\]\\r\\n]{1,32}\\]\\s*)*<?(?:[^\\w\\s\\[\\]<>:]{0,4})?([A-Za-z0-9_]{1,16})>?(?:[^\\w\\s\\[\\]<>:]{0,4})?\\s*[:>\\u00bb]\\s*(.+)$");
-    private static final Pattern TEAM_CHAT=Pattern.compile("^\\(([^)\\r\\n]{1,32})\\)\\s*(?:\\[[^\\]\\r\\n]+\\]\\s*)*<?(?:[^\\w\\s\\[\\]<>:]{0,4})?([A-Za-z0-9_]{1,16})>?(?:[^\\w\\s\\[\\]<>:]{0,4})?\\s*[:>\\u00bb]\\s*(.+)$",Pattern.CASE_INSENSITIVE);
+    private static final Pattern GLOBAL=Pattern.compile("^(?:\\[[^\\]\\r\\n]{1,32}\\]\\s*)*<?(?:[^\\w\\s\\[\\]<>:]{0,8})?([A-Za-z0-9_]{1,16})>?(?:[^\\w\\s\\[\\]<>:]{0,8})?(?: [A-Za-z0-9_]{1,16})?\\s*[:>\u00bb]\\s*(.+)$");
+    private static final Pattern TEAM_CHAT=Pattern.compile("^\\(([^)\\r\\n]{1,32})\\)\\s*(?:\\[[^\\]\\r\\n]+\\]\\s*)*<?(?:[^\\w\\s\\[\\]<>:]{0,8})?([A-Za-z0-9_]{1,16})>?(?:[^\\w\\s\\[\\]<>:]{0,8})?(?: [A-Za-z0-9_]{1,16})?\\s*[:>\u00bb]\\s*(.+)$",Pattern.CASE_INSENSITIVE);
     static final class Chat {
         final String name,team,body;
         Chat(String name,String team,String body){this.name=name;this.team=team;this.body=body;}

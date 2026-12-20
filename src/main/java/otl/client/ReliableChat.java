@@ -32,8 +32,10 @@ public final class ReliableChat {
     /** Explicit channel evidence (a tab pick): reopen the gate the welcome heading may have missed. */
     static void confirmChannels(){welcomeGate.confirm();}
     static long contextVersion(){observeContext();return contextVersion;}
+    /** While the welcome gate is shut every view, route and send behaves as All; the saved tab is kept for later. */
+    static String visibleKey(){return fullChat()?session().selected:ChatRules.ALL;}
     /** The All tab is the client's own chat, untouched: everything printed there shows up. */
-    static boolean onAll(){return ChatRules.ALL.equals(session().selected);}
+    static boolean onAll(){return ChatRules.ALL.equals(visibleKey());}
     static GuiNewChat clientChat(){Minecraft mc=MinecraftAccess.get();return mc.ingameGUI==null?null:mc.ingameGUI.getChatGUI();}
     /**
      * Points the client's chat field at the tab on screen for the length of one vanilla call, so
@@ -156,7 +158,6 @@ public final class ReliableChat {
         final LinkedHashMap<String,View> views=new LinkedHashMap<>();final List<String> visible=new ArrayList<>();
         final String host;
         String selected,restoreSelection;
-        String temporaryReturn;
         Session(String host){
             this.host=host;
             views.put(ChatRules.ALL,new View(ChatRules.ALL,"All"));views.put(ChatRules.TEAM,new View(ChatRules.TEAM,"Team"));views.put(ChatRules.PARTY,new View(ChatRules.PARTY,"Party"));
@@ -185,7 +186,7 @@ public final class ReliableChat {
         void close(String key){View v=views.get(key);if(v==null||!key.startsWith("pm:"))return;v.closed=true;visible.remove(key);if(selected.equals(key))select(ChatRules.ALL);trimPrivate();}
         void trimPrivate(){
             List<View> idle=new ArrayList<>();
-            for(View v:views.values())if(v.key.startsWith("pm:")&&!visible.contains(v.key)&&!v.key.equals(selected)&&!v.key.equals(temporaryReturn)&&v.draft.isEmpty())idle.add(v);
+            for(View v:views.values())if(v.key.startsWith("pm:")&&!visible.contains(v.key)&&!v.key.equals(selected)&&v.draft.isEmpty())idle.add(v);
             idle.sort(Comparator.comparingLong(v->v.activity));
             for(int i=0;i<idle.size()-32;i++)clear(idle.get(i).key);
         }
@@ -200,7 +201,7 @@ public final class ReliableChat {
         }
     }
     static Session session(){UtilitySettings.load();observeContext();return sessions.computeIfAbsent(ServerScope.current(),Session::new);}
-    static View currentView(){return session().view();}
+    static View currentView(){return session().views.get(visibleKey());}
     static void openChannel(String key){
         Minecraft mc=MinecraftAccess.get();
         // With the channel tabs off there is no tab to land on and everything is sent to All;
@@ -210,7 +211,6 @@ public final class ReliableChat {
             return;
         }
         Session s=session();
-        if(ChatRules.TEAM.equals(key)&&!ChatRules.TEAM.equals(s.selected))s.temporaryReturn=s.selected;
         s.select(key);
         if(mc.currentScreen==null)mc.displayGuiScreen(new ReliableChatScreen(""));
     }
@@ -221,10 +221,6 @@ public final class ReliableChat {
         if(!active()||!fullChat()||!UtilitySettings.showTabChat){MinecraftAccess.get().displayGuiScreen(new GuiChat("/msg "+player+" "));return;}
         session().pm(key,player);
         openChannel(key);
-    }
-    static void restoreTemporaryChannel(){
-        Session s=session();String key=s.temporaryReturn;s.temporaryReturn=null;
-        if(key!=null&&s.views.containsKey(key))s.select(key);
     }
     public static void applyPreferences(){
         for(Session s:sessions.values())for(View v:s.views.values()){if(!UtilitySettings.rememberDrafts)v.draft="";v.hud.refreshChat();}
@@ -238,7 +234,7 @@ public final class ReliableChat {
         // A team/party line proves channels are live even when the welcome heading was missed;
         // without this the gate stayed shut all match and every such line never reached its tab.
         if(ChatRules.TEAM.equals(r.key)||ChatRules.PARTY.equals(r.key))welcomeGate.confirm();
-        if(fullChat()&&ChatRules.commandWarning(formatted)&&recentCommand!=null&&recentCommand.host.equals(ServerScope.current())&&System.nanoTime()-recentCommand.time<8000000000L&&s.views.containsKey(recentCommand.key)){
+        if(fullChat()&&ChatRules.commandNotice(formatted)&&recentCommand!=null&&recentCommand.host.equals(ServerScope.current())&&System.nanoTime()-recentCommand.time<8000000000L&&s.views.containsKey(recentCommand.key)){
             // On the All tab the warning is already in the client's own chat; anywhere else it has
             // to be copied into the channel that spoke, or the player never sees it.
             if(!ChatRules.ALL.equals(recentCommand.key))s.views.get(recentCommand.key).append(text,id,true);
@@ -255,7 +251,10 @@ public final class ReliableChat {
                     if(sent.isEmpty()){pending.remove(ServerScope.current()+"|"+r.key);if(recentSend!=null&&recentSend.key.equals(r.key))recentSend=null;}}
             }
             v.append(ChatRules.privateLine(text,r.name,self),id,r.outgoing);
-        }else if(!r.key.equals(ChatRules.ALL))s.views.get(r.key).append(text,id,own);
+        }else if(!r.key.equals(ChatRules.ALL)){
+            s.views.get(r.key).append(text,id,own);
+            if(own&&recentSend!=null&&r.key.equals(recentSend.key))recentSend=null;
+        }
         else if(own&&recentSend!=null&&recentSend.host.equals(ServerScope.current())&&System.nanoTime()-recentSend.time<8000000000L
                 &&(ChatRules.TEAM.equals(recentSend.key)||ChatRules.PARTY.equals(recentSend.key))){
             // Our own team/party echo can arrive without the channel prefix, so it classifies as
@@ -286,7 +285,6 @@ public final class ReliableChat {
         String key=ChatRules.commandChannel(text);
         String pm=key==null?ChatRules.commandPrivate(text):null;
         if(key==null&&pm==null)return;
-        s.temporaryReturn=null;
         if(pm!=null){key="pm:"+pm.toLowerCase(Locale.ROOT);s.pm(key,pm);}
         if(s.views.containsKey(key))s.select(key);
     }
@@ -311,7 +309,9 @@ public final class ReliableChat {
         // warnings belong there. Without this the warning fell through to All and vanished from
         // the channel the user was typing in.
         recentCommand=text.startsWith("/")||!result.equals(text)?new SendContext(s.selected):null;
-        noteSend(!text.startsWith("/")?s.selected:null);
+        // A typed channel command with a body still spoke in that channel, so its own echo
+        // (even when PGM redirects team to global) belongs in that tab.
+        noteSend(!text.startsWith("/")?s.selected:ChatRules.typedChannel(text));
         // The routed form is what the server sees, so a tab send counts as its channel command.
         AutoGg.INSTANCE.noteCommand(result);
         Matcher m=SEND_PM.matcher(result);
@@ -426,8 +426,8 @@ public final class ReliableChat {
                 String label=v.name+(v.unread>0?" "+v.unread:"");
                 int w=key.startsWith("pm:")?Math.min(110,Math.max(width,mc.fontRendererObj.getStringWidth(label)+12)):width;
                 w=Math.min(w,(int)(box.w/scale)-left);if(w<12)break;
-                Gui.drawRect(left,0,left+w-2,16,ChatAppearance.tabColor(key.equals(s.selected)?0x3B404040:0x33202020,UtilitySettings.chatBackgroundOpacity));
-                if(key.equals(s.selected))Gui.drawRect(left,15,left+w-2,16,0xFFFFFFFF);
+                Gui.drawRect(left,0,left+w-2,16,ChatAppearance.tabColor(key.equals(visibleKey())?0x3B404040:0x33202020,UtilitySettings.chatBackgroundOpacity));
+                if(key.equals(visibleKey()))Gui.drawRect(left,15,left+w-2,16,0xFFFFFFFF);
                 mc.fontRendererObj.drawStringWithShadow(mc.fontRendererObj.trimStringToWidth(label,w-8),left+4,4,0xFFFFFFFF);
                 left+=w;if(left>=box.w/scale)break;
             }

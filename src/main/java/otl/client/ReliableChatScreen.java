@@ -33,7 +33,7 @@ final class ReliableChatScreen extends GuiChat {
         super.updateScreen();
         if(ReliableChat.active()){
             syncView();
-            inputField.setMaxStringLength(Math.max(text().length(),ChatRules.inputLimit(ReliableChat.session().selected,text(),ReliableChat.fullChat())));
+            inputField.setMaxStringLength(Math.max(text().length(),ChatRules.inputLimit(ReliableChat.visibleKey(),text(),ReliableChat.fullChat())));
         }
     }
     @Override public void initGui(){String typing=inputField==null?null:inputField.getText();super.initGui();boundView=ReliableChat.currentView();boundContext=ReliableChat.contextVersion();if(typing!=null)inputField.setText(typing);else if(initial.isEmpty()&&UtilitySettings.rememberDrafts)inputField.setText(boundView.draft);boundView.unread=0;}
@@ -48,7 +48,7 @@ final class ReliableChatScreen extends GuiChat {
         draggingScroll=null;
         if(boundView!=null)storeDraft();restoreDraft();view.unread=0;return true;
     }
-    @Override public void onGuiClosed(){if(inputField!=null&&ReliableChat.active())storeDraft();if(ReliableChat.active())ReliableChat.currentView().bottom();super.onGuiClosed();ReliableChat.restoreTemporaryChannel();}
+    @Override public void onGuiClosed(){if(inputField!=null&&ReliableChat.active())storeDraft();if(ReliableChat.active())ReliableChat.currentView().bottom();super.onGuiClosed();}
     @Override public void sendChatMessage(String msg,boolean addToChat){
         if(!ReliableChat.active()){super.sendChatMessage(msg,addToChat);return;}
         // A transfer may happen between reading the input and sending it. Never publish a stale PM draft.
@@ -58,7 +58,7 @@ final class ReliableChatScreen extends GuiChat {
             if(inputField!=null&&text().isEmpty())inputField.setText(msg);
             return;
         }
-        if(msg.length()>ChatRules.inputLimit(ReliableChat.session().selected,msg,ReliableChat.fullChat())){
+        if(msg.length()>ChatRules.inputLimit(ReliableChat.visibleKey(),msg,ReliableChat.fullChat())){
             ReliableChat.say(new net.minecraft.util.ChatComponentText("OTL: message too long for this channel; shorten it before sending."));return;
         }
         long sendingContext=ReliableChat.contextVersion();
@@ -67,15 +67,13 @@ final class ReliableChatScreen extends GuiChat {
         String routed=ReliableChat.send(msg);
         if(sendingContext!=ReliableChat.contextVersion()){syncView();return;}
         if(net.minecraftforge.client.ClientCommandHandler.instance.executeCommand(mc.thePlayer,routed)==0)mc.thePlayer.sendChatMessage(routed);
-        ReliableChat.restoreTemporaryChannel();
         if(inputField!=null){if(addToChat){ReliableChat.currentView().draft="";inputField.setText("");}else if(before!=ReliableChat.currentView())inputField.setText(ReliableChat.currentView().draft);boundView=ReliableChat.currentView();boundContext=ReliableChat.contextVersion();}
     }
     void select(String key){
         draggingScroll=null;
         // An explicit pick of Team/Party is the player switching channel on purpose: it sticks
-        // (no temporary return) and proves channels are live even if the gate shut them off.
+        // and proves channels are live even if the gate shut them off.
         if(ChatRules.TEAM.equals(key)||ChatRules.PARTY.equals(key))ReliableChat.confirmChannels();
-        ReliableChat.session().temporaryReturn=null;
         if(!ReliableChat.tabKeys().contains(key)&&!(ReliableChat.fullChat()&&key.startsWith("pm:")&&ReliableChat.session().views.containsKey(key)))return;
         boolean different=!ReliableChat.session().selected.equals(key);
         if(different)storeDraft();ReliableChat.session().select(key);if(different)restoreDraft();inputField.setFocused(true);
@@ -87,8 +85,8 @@ final class ReliableChatScreen extends GuiChat {
         if(key==org.lwjgl.input.Keyboard.KEY_TAB&&isShiftKeyDown()&&UtilitySettings.cycleTabs){
             cycleNext();return;
         }
-        inputField.setMaxStringLength(Math.max(text().length(),ChatRules.inputLimit(ReliableChat.session().selected,text(),ReliableChat.fullChat())));
-        if((key==org.lwjgl.input.Keyboard.KEY_RETURN||key==org.lwjgl.input.Keyboard.KEY_NUMPADENTER)&&text().trim().length()>ChatRules.inputLimit(ReliableChat.session().selected,text().trim(),ReliableChat.fullChat())){
+        inputField.setMaxStringLength(Math.max(text().length(),ChatRules.inputLimit(ReliableChat.visibleKey(),text(),ReliableChat.fullChat())));
+        if((key==org.lwjgl.input.Keyboard.KEY_RETURN||key==org.lwjgl.input.Keyboard.KEY_NUMPADENTER)&&text().trim().length()>ChatRules.inputLimit(ReliableChat.visibleKey(),text().trim(),ReliableChat.fullChat())){
             sendChatMessage(text().trim(),true);return;
         }
         // Vanilla pages the client's own chat; a filtered tab keeps its own scroll position.
@@ -102,7 +100,6 @@ final class ReliableChatScreen extends GuiChat {
         if(ReliableChat.active()&&!ReliableChat.onAll()&&text().startsWith("/")){
             String command=text();
             ReliableChat.currentView().draft="";
-            ReliableChat.session().temporaryReturn=null;
             select(ChatRules.ALL);
             inputField.setText(command);
         }
@@ -131,7 +128,7 @@ final class ReliableChatScreen extends GuiChat {
         for(String key:keys){if(key.startsWith("pm:"))pms.add(key);else channels++;}
         int fit=Math.max(1,(width-2-channels*channelWidth-30)/Math.max(1,pmWidth));
         tabScroll=Math.max(0,Math.min(tabScroll,Math.max(0,pms.size()-fit)));
-        int selectedPm=pms.indexOf(s.selected);
+        int selectedPm=pms.indexOf(ReliableChat.visibleKey());
         if(selectedPm>=0){
             if(selectedPm<tabScroll)tabScroll=selectedPm;
             else if(selectedPm>=tabScroll+fit)tabScroll=selectedPm-fit+1;
@@ -143,8 +140,8 @@ final class ReliableChatScreen extends GuiChat {
         for(String key:window){
             ReliableChat.View v=s.views.get(key);if(v==null)continue;boolean pm=key.startsWith("pm:");int w=pm?pmWidth:channelWidth;
             Tab tab=new Tab(key,left,w);tabs.add(tab);
-            drawRect(left,top,left+w-2,top+17,ChatAppearance.tabColor(key.equals(s.selected)?0x3B404040:0x33202020,UtilitySettings.chatBackgroundOpacity));
-            if(key.equals(s.selected))drawRect(left,top+16,left+w-2,top+17,0xFFFFFFFF);
+            drawRect(left,top,left+w-2,top+17,ChatAppearance.tabColor(key.equals(ReliableChat.visibleKey())?0x3B404040:0x33202020,UtilitySettings.chatBackgroundOpacity));
+            if(key.equals(ReliableChat.visibleKey()))drawRect(left,top+16,left+w-2,top+17,0xFFFFFFFF);
             String count=UtilitySettings.counts&&v.unread>0?" "+v.unread:"";
             String name=fontRendererObj.trimStringToWidth(v.name,Math.max(8,w-8-fontRendererObj.getStringWidth(count)-(pm?10:0)));
             drawString(fontRendererObj,name+count,left+4,top+5,pm?0xFFD5A6FF:0xFFFFFFFF);

@@ -8,20 +8,22 @@ final class ChatRules {
     static final String ALL="all",TEAM="team",PARTY="party";
     private static final Pattern FORMAT=Pattern.compile("\u00a7[0-9A-FK-OR]",Pattern.CASE_INSENSITIVE);
     private static final Pattern PRIVATE_SPACES=Pattern.compile("\\p{Zs}");
-    private static final Pattern PM=Pattern.compile("^(From|To)(?:\\s*:\\s*|\\s+)(?:\\[[^\\]\\r\\n]{1,32}\\]\\s*)*<?(?:[^\\w\\s\\[\\]<>:]{0,4})?([A-Za-z0-9_]{1,16})>?(?:[^\\w\\s\\[\\]<>:]{0,4})?(?:\\s*[:>\u00bb]\\s*|\\s+)(.+)$",Pattern.CASE_INSENSITIVE|Pattern.DOTALL);
-    private static final Pattern GROUP=Pattern.compile("^\\(([^)\\r\\n]{1,32})\\)\\s*(?:\\[[^\\]\\r\\n]+\\]\\s*)*<?(?:[^\\w\\s\\[\\]<>:]{0,4})?([A-Za-z0-9_]{1,16})>?(?:[^\\w\\s\\[\\]<>:]{0,4})?(?:\\s*\\[[^\\]\\r\\n]{1,32}\\])?\\s*[:>\u00bb]\\s*(.+)$");
+    // PGM VERBOSE names may stack rank flairs before the account name and add a nickname after it.
+    private static final Pattern PM=Pattern.compile("^(From|To)(?:\\s*:\\s*|\\s+)(?:\\[[^\\]\\r\\n]{1,32}\\]\\s*)*<?(?:[^\\w\\s\\[\\]<>:]{0,8})?([A-Za-z0-9_]{1,16})>?(?:[^\\w\\s\\[\\]<>:]{0,8})?(?:(?: [A-Za-z0-9_]{1,16})?\\s*[:>\u00bb]\\s*|\\s+)(.+)$",Pattern.CASE_INSENSITIVE|Pattern.DOTALL);
+    private static final Pattern GROUP=Pattern.compile("^\\(([^)\\r\\n]{1,32})\\)\\s*(?:\\[[^\\]\\r\\n]+\\]\\s*)*<?(?:[^\\w\\s\\[\\]<>:]{0,8})?([A-Za-z0-9_]{1,16})>?(?:[^\\w\\s\\[\\]<>:]{0,8})?(?: [A-Za-z0-9_]{1,16})?(?:\\s*\\[[^\\]\\r\\n]{1,32}\\])?\\s*[:>\u00bb]\\s*(.+)$");
     static final class Route {
         final String key,name;final boolean outgoing;
         Route(String key,String name,boolean outgoing){this.key=key;this.name=name;this.outgoing=outgoing;}
     }
     static String plain(String s){return FORMAT.matcher(s).replaceAll("");}
     static boolean commandWarning(String text){return plain(text).trim().startsWith("\u26a0");}
+    static boolean commandNotice(String text){String value=plain(text).trim();return commandWarning(text)||value.matches("(?is)^(?:Unknown command\\b.*|(?:Changed your chat setting|Your chat setting is set)\\b.*)$");}
     static boolean playerMessage(String text){
         Route route=classify(text);
         String value=plain(text).replaceAll("\\p{Zs}"," ").trim();
         return !ALL.equals(route.key)||value.matches("(?s)^(?:\\[[^\\]\\r\\n]{1,48}\\]\\s*)*<[^<>\\r\\n]{1,128}>\\s*:?\\s*\\S.*$")
             ||value.matches("(?s)^\\([^)\\r\\n]{1,48}\\)\\s*[^:\\r\\n]{1,128}[:\u00bb]\\s*\\S.*$")
-            ||value.matches("(?s)^(?:\\[[^\\]\\r\\n]{1,48}\\]\\s*)*[^\\p{L}\\p{N}\\r\\n<>:]{0,8}[A-Za-z0-9_]{1,16}\\s*[:\u00bb]\\s*\\S.*$");
+            ||value.matches("(?s)^(?:\\[[^\\]\\r\\n]{1,48}\\]\\s*)*[^\\p{L}\\p{N}\\r\\n<>:]{0,8}[A-Za-z0-9_]{1,16}(?: [A-Za-z0-9_]{1,16})?\\s*[:\u00bb]\\s*\\S.*$");
     }
     static Route classify(String formatted){
         if(formatted.length()>1024)return new Route(ALL,null,false);
@@ -42,7 +44,7 @@ final class ChatRules {
     }
     private static String privateText(String text){return PRIVATE_SPACES.matcher(plain(text)).replaceAll(" ").trim();}
     // Bare prose such as "to your monument!" is not evidence of a private message.
-    private static boolean privatePrefix(String text){return text.matches("(?is)^(From|To)\\s*:.*")||text.matches("(?is)^(From|To)\\s+(?:\\[[^\\]\\r\\n]+\\]\\s*)*<?(?:[^\\w\\s\\[\\]<>:]{0,4})?[A-Za-z0-9_]{1,16}>?(?:[^\\w\\s\\[\\]<>:]{0,4})?\\s*[:>\u00bb].*");}
+    private static boolean privatePrefix(String text){return text.matches("(?is)^(From|To)\\s*:.*")||text.matches("(?is)^(From|To)\\s+(?:\\[[^\\]\\r\\n]+\\]\\s*)*<?(?:[^\\w\\s\\[\\]<>:]{0,8})?[A-Za-z0-9_]{1,16}>?(?:[^\\w\\s\\[\\]<>:]{0,8})?(?: [A-Za-z0-9_]{1,16})?\\s*[:>\u00bb].*");}
     static String privateBody(String text){if(text.length()>1024)return "";Matcher m=PM.matcher(privateText(text));return m.matches()&&privatePrefix(privateText(text))?m.group(3).trim():"";}
     static String groupTeam(String text){Matcher m=GROUP.matcher(plain(text).trim());return m.matches()&&!m.group(1).equalsIgnoreCase("Party")?m.group(1).trim():null;}
     static String groupBody(String text){Matcher m=GROUP.matcher(plain(text).trim());return m.matches()?m.group(3).trim():"";}
@@ -56,7 +58,7 @@ final class ChatRules {
     static boolean authoredBy(String formatted,String player){
         Route r=classify(formatted);if(r.outgoing)return true;
         if(r.key.equals(TEAM)||r.key.equals(PARTY))return player.equalsIgnoreCase(r.name);
-        return plain(formatted).trim().matches("(?i)^(?:(?:\\[[^\\]\\r\\n]{1,32}\\]\\s*)*<(?:[^\\w\\s\\[\\]<>:]{0,4})?"+Pattern.quote(player)+"(?:[^\\w\\s\\[\\]<>:]{0,4})?>\\s+|<?(?:[^\\w\\s\\[\\]<>:]{0,4})?"+Pattern.quote(player)+"(?:[^\\w\\s\\[\\]<>:]{0,4})?\\s*[:>\u00bb]\\s*).+$");
+        return plain(formatted).trim().matches("(?i)^(?:(?:\\[[^\\]\\r\\n]{1,32}\\]\\s*)*<(?:[^\\w\\s\\[\\]<>:]{0,8})?"+Pattern.quote(player)+"(?:[^\\w\\s\\[\\]<>:]{0,8})?(?: [A-Za-z0-9_]{1,16})?>\\s+|<?(?:[^\\w\\s\\[\\]<>:]{0,8})?"+Pattern.quote(player)+"(?:[^\\w\\s\\[\\]<>:]{0,8})?(?: [A-Za-z0-9_]{1,16})?\\s*[:>\u00bb]\\s*).+$");
     }
     static String channel(String key){return ALL.equals(key)?"/g":TEAM.equals(key)?"/team":PARTY.equals(key)?"/party chat":null;}
     /**
@@ -96,6 +98,14 @@ final class ChatRules {
         if(lower.equals("/g")||lower.startsWith("/g ")||lower.equals("/global")||lower.startsWith("/global "))return ALL;
         if(lower.equals("/t")||lower.startsWith("/t ")||lower.equals("/team")||lower.startsWith("/team "))return TEAM;
         if(lower.equals("/party chat")||lower.startsWith("/party chat "))return PARTY;
+        return null;
+    }
+    /** A typed /g, /t or /party chat that carries a message body sends once to that channel. */
+    static String typedChannel(String text){
+        if(text==null)return null;
+        String t=text.trim(),lower=t.toLowerCase(Locale.ROOT);
+        for(String command:new String[]{"/party chat","/global","/g","/team","/t"})
+            if(lower.startsWith(command+" "))return lower.substring(command.length()).trim().isEmpty()?null:commandChannel(t);
         return null;
     }
     static String commandPrivate(String text){
