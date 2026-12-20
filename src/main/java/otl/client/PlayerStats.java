@@ -41,6 +41,19 @@ final class PlayerStats {
         long losses(){return Math.max(0,matches-wins-ties);}
     }
 
+    /** A fresh Stats carrying the identity fields, safe to fill on a background thread. */
+    static Stats filteredCopy(Stats base){
+        Stats out=new Stats();
+        out.name=base.name;out.created=base.created;out.server=base.server;out.lastSeen=base.lastSeen;
+        out.uuid=base.uuid;out.online=base.online;out.level=base.level;
+        out.raindropsSeason=base.raindropsSeason;out.raindropsLifetime=base.raindropsLifetime;
+        out.services=new ArrayList<>(base.services);
+        out.seriesList=new ArrayList<>(base.seriesList);
+        out.rankings=new ArrayList<>(base.rankings);
+        out.badges=new ArrayList<>(base.badges);
+        return out;
+    }
+
     /** One parent series (a season) with the formats its child variants declare. */
     static final class SeriesOption {
         final int id;final String name,service;

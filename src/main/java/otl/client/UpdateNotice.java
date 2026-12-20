@@ -1,5 +1,8 @@
 package otl.client;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -11,6 +14,7 @@ import java.security.MessageDigest;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipFile;
 import net.minecraft.client.Minecraft;
+import net.minecraft.command.ICommandSender;
 import net.minecraft.event.ClickEvent;
 import net.minecraft.event.HoverEvent;
 import net.minecraft.util.ChatComponentText;
@@ -54,10 +58,24 @@ final class UpdateNotice {
         worker.start();
     }
 
-    /** /otl reads the tiny raw file inline with a short timeout, so its answer is never stale. */
-    static void refresh(){
-        if(System.currentTimeMillis()-checkedAt<3000L)return;
-        check();
+    private static final AtomicBoolean refreshing=new AtomicBoolean();
+
+    /** /otl re-checks GitHub off the game thread and repeats the version line only if the answer changed. */
+    static void refresh(ICommandSender sender,String shown){
+        if(System.currentTimeMillis()-checkedAt<3000L||!refreshing.compareAndSet(false,true))return;
+        Thread worker=new Thread(()->{
+            try{
+                check();
+                if(("\u00a7aOver The Limit v"+Otl.VERSION+"\u00a7r  "+status()).equals(shown))return;
+                Minecraft mc=MinecraftAccess.get();
+                mc.addScheduledTask(()->{
+                    if(mc.thePlayer!=null&&sender!=null)
+                        sender.addChatMessage(new ChatComponentText("\u00a7aOver The Limit v"+Otl.VERSION+"\u00a7r  ").appendSibling(statusComponent()));
+                });
+            }finally{refreshing.set(false);}
+        },"OTL Update Check");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     private static void check(){
@@ -176,14 +194,23 @@ final class UpdateNotice {
 
     static String digestOf(String json,String asset){
         if(json==null)return null;
-        String marker="\"name\":\""+asset+"\"";
-        int at=json.indexOf(marker);
-        if(at<0)return null;
-        int digest=json.indexOf("\"digest\":\"sha256:",at);
-        if(digest<0)return null;
-        digest+="\"digest\":\"sha256:".length();
-        int end=json.indexOf('"',digest);
-        return end>digest?json.substring(digest,end):null;
+        try{
+            JsonElement root=new JsonParser().parse(json);
+            if(!root.isJsonObject())return null;
+            JsonElement assets=root.getAsJsonObject().get("assets");
+            if(assets==null||!assets.isJsonArray())return null;
+            for(JsonElement element:assets.getAsJsonArray()){
+                if(!element.isJsonObject())continue;
+                JsonObject entry=element.getAsJsonObject();
+                JsonElement name=entry.get("name"),digest=entry.get("digest");
+                if(asset.equals(name!=null&&name.isJsonPrimitive()?name.getAsString():null)){
+                    if(digest==null||!digest.isJsonPrimitive())return null;
+                    String text=digest.getAsString();
+                    return text.startsWith("sha256:")?text.substring("sha256:".length()):null;
+                }
+            }
+        }catch(Exception unparseable){}
+        return null;
     }
 
     private static String sha256(File file)throws Exception{

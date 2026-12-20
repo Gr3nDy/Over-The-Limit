@@ -103,7 +103,6 @@ task releaseJar(dependsOn: ['test', 'checkVersion', 'reobfJar']) {
 build.dependsOn releaseJar
 sourceJar {
     archiveName = 'OTL-source.jar'
-    from sourceSets.main.allSource
     from project(':').file('license/LICENSE'), { into 'META-INF'; rename { 'LICENSE' } }
     from project(':').file('license/NOTICE.md'), { into 'META-INF' }
     from project(':').file('license/LICENSE-CC-BY-SA-4.0.txt'), { into 'META-INF' }

@@ -40,7 +40,7 @@ final class PlayerStatsScreen extends GuiScreen {
     private boolean started;
     private GuiTextField search;
     private int serviceIdx,seriesIdx,formatIdx;
-    private int openMenu=-1,menuScroll;
+    private int openMenu=-1,menuScroll,filterRequest;
     private final int[][] selBoxes=new int[3][4];
     private final java.util.List<int[]> menuRows=new java.util.ArrayList<>();
     private final List<Object[]> suggestionBoxes=new ArrayList<>();
@@ -296,12 +296,18 @@ final class PlayerStatsScreen extends GuiScreen {
     /** Refetches the numbers for the current selection from the v2 API, like the website. */
     private void refresh(){
         if(stats==null)return;
-        final PlayerStats.Stats target=stats;
+        final PlayerStats.Stats target=PlayerStats.filteredCopy(stats);
         final String service=selectedService();
         final int seriesId=selectedSeries()==null?0:selectedSeries().id;
         final String format=selectedFormat();
+        final int request=++filterRequest;
         Thread worker=new Thread(()->{
-            try{PlayerStats.fetchFiltered(target,service,seriesId,format);}
+            try{
+                PlayerStats.fetchFiltered(target,service,seriesId,format);
+                Minecraft mc=MinecraftAccess.get();
+                // Only the newest filter wins; an older response landing late is dropped.
+                mc.addScheduledTask(()->{if(request==filterRequest&&mc.currentScreen==this)stats=target;});
+            }
             catch(Exception e){System.err.println("OTL: filtered stats failed: "+e);}
         },"OTL Player Stats Filter");
         worker.setDaemon(true);

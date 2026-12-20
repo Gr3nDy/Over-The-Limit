@@ -77,6 +77,24 @@ public class PlayerStatsTest {
         assertNull(PlayerStats.parse(null));
     }
 
+    @Test public void filteredFetchWritesOnlyIntoAFreshCopy(){
+        PlayerStats.Stats base=PlayerStats.parse(PAGE);
+        PlayerStats.Stats fresh=PlayerStats.filteredCopy(base);
+        com.google.gson.JsonObject overall=new com.google.gson.JsonObject();
+        overall.addProperty("kills",7);
+        overall.addProperty("matches",2);
+        PlayerStats.fill(fresh,overall);
+        assertEquals(7,fresh.kills);
+        assertEquals(2,fresh.matches);
+        assertEquals(0,fresh.wins);
+        assertEquals("Gr3nDy",fresh.name);
+        assertEquals("dc1d15f8-b460-4ae0-8093-f3e1361dca06",String.valueOf(fresh.uuid));
+        assertEquals(base.services,fresh.services);
+        assertEquals(base.seriesList,fresh.seriesList);
+        assertEquals(123355,base.kills);
+        assertEquals(23970,base.matches);
+    }
+
     @Test public void namesAreMinecraftNamesOnly(){
         assertTrue(PlayerStats.validName("Gr3nDy"));
         assertTrue(PlayerStats.validName("a_b_1"));

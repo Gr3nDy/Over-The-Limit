@@ -29,8 +29,9 @@ public final class Otl {
         public int getRequiredPermissionLevel(){return 0;}
         public void processCommand(ICommandSender sender,String[] args){
             if(args.length>0&&"update".equalsIgnoreCase(args[0])){UpdateNotice.update();return;}
+            String shown=versionMessage();
             sender.addChatMessage(versionComponent());
-            UpdateNotice.refresh();
+            UpdateNotice.refresh(sender,shown);
         }
     };
     static String versionMessage(){return "\u00a7aOver The Limit v"+VERSION+"\u00a7r  "+UpdateNotice.status();}

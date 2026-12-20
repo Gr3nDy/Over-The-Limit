@@ -12,6 +12,11 @@ public class UpdateNoticeTest {
         assertEquals("0123abcd",UpdateNotice.digestOf(json,"OTL.jar"));
         assertNull(UpdateNotice.digestOf(json,"missing.jar"));
         assertNull(UpdateNotice.digestOf(null,"OTL.jar"));
+        assertNull(UpdateNotice.digestOf("{\"assets\":[{\"name\":\"OTL.jar\"}]}","OTL.jar"));
+        assertEquals("aa",UpdateNotice.digestOf("{\"assets\":[{\"digest\":\"sha256:aa\",\"name\":\"OTL.jar\"}]}","OTL.jar"));
+        assertEquals("bbcc",UpdateNotice.digestOf(
+            "{\"assets\":[{\"digest\":\"sha256:bbcc\",\"size\":1,\"name\":\"OTL.jar\"},{\"name\":\"other\",\"digest\":\"sha256:dd\"}]}",
+            "OTL.jar"));
     }
 
     /** The swap waits for the game to release the jar, renames old to backup then tmp to target, and rolls back on failure. */

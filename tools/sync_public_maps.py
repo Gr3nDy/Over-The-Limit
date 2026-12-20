@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "src/main/resources/assets/otl/maps"
 CACHE = ROOT / "tools/.cache"
 MANIFEST = CACHE / "publicmaps.json"
-THUMB = 256
+THUMB = 170
 VARIANTS = {
     "christmas", "halloween", "pride", "april_fools", "easter", "summer", "winter",
     "new_year", "valentines", "birthday", "anniversary", "spooky", "festive",
@@ -85,8 +85,15 @@ def existing():
 
 
 def thumbnail(png):
-    image = Image.open(BytesIO(png)).convert("RGBA")
-    image.thumbnail((THUMB, THUMB), Image.LANCZOS)
+    # The client crops previews to a centred square and never draws them past 170px.
+    image = Image.open(BytesIO(png)).convert("RGB")
+    width, height = image.size
+    side = min(width, height)
+    left, top = (width - side) // 2, (height - side) // 2
+    image = image.crop((left, top, left + side, top + side))
+    if side != THUMB:
+        image = image.resize((THUMB, THUMB), Image.LANCZOS)
+    image = image.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     out = BytesIO()
     image.save(out, "PNG", optimize=True)
     return out.getvalue()
