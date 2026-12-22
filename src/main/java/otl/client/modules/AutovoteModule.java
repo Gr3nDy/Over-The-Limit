@@ -11,5 +11,5 @@ public final class AutovoteModule extends OtlModule {
     public boolean enabled() { return UtilitySettings.autovote; }
     public void setEnabled(boolean on) { UtilitySettings.autovote = on; }
     public GuiScreen settings(GuiScreen back) { return new AutovoteSettings(back); }
-    public void reset() { UtilitySettings.restore("autovote","auto_vote_favorites","auto_vote_random","auto_unvote","auto_unvote_delay"); }
+    public void reset() { UtilitySettings.restore("autovote","auto_vote_favorites","auto_vote_random","auto_unvote","auto_unvote_delay","auto_vote_afk_messages"); }
 }

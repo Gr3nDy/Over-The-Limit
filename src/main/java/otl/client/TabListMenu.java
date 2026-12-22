@@ -529,7 +529,7 @@ final class TabListMenu {
     private void run(Minecraft mc,int action,String player){
         end(mc);
         try{
-            if(action==1){TeamBar.INSTANCE.confirmProfile(player);return;}
+            if(action==1){TeamBar.INSTANCE.openProfile(player);return;}
             if(mc.thePlayer==null)return;
             String command=action==0?TeamBar.teleportCommand(player)
                 :action==2?TeamBar.friendCommand(player):null;

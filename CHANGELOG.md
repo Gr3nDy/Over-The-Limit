@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.12.5
+
+- Autovote works in observer again. While observing, 10 minutes without moving pauses autovote until you move again; after moving, the next vote book can autovote normally.
+- Autovote now sends client-only chat notices when observer AFK pauses it and when moving enables it again. New **AFK messages** toggle in Autovote settings (on by default).
+- `/stats` skin history now includes archived past skins from mcprofiles.me, merged with locally saved skins in newest-first order with duplicates removed. Hovering the skin heads and the black remaining-count head highlights them; the black head opens the full skin history.
+- `/stats` Download Skin is now a small download icon at the top-left of the model, with hover/click hitbox and a brief Saved!/Failed colour cue.
+- Dragging the `/stats` player model now rotates it around its own centre so it stays in the same spot.
+- The `/stats` player model no longer renders in front of the friends or skin history overlays. Both overlays now use an opaque background, and the front-page friends row is centred and capped at 5 friends plus the remaining count.
+- **View Profile** in the tab list, team bar and player head menu now opens the `/stats` screen in-game instead of asking to open the website in a browser.
+
 ## v0.12.4
 
 - Reliable Chat: names with stacked rank flairs (up to 8 decoration characters, e.g. `*+✰*❖Name`) and names with a spaced nickname after the account (`❖Flamiix Focus Beanes`) are now recognised in team, party, PM, group and welcome lines and in chat bubbles, so those messages land in the right tab and their bubbles show again.

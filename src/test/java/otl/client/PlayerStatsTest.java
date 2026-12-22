@@ -160,6 +160,34 @@ public class PlayerStatsTest {
         assertEquals(PlayerStats.SKIN_HISTORY_MAX,files.length);
     }
 
+    @Test public void archivedSkinHistoryParsesTextureUrlsInOrder(){
+        String json="{\"kind\":\"profile\",\"data\":{\"skinHistory\":["
+            +"{\"skinTextureUrl\":\"https://textures.minecraft.net/texture/a\",\"modelType\":\"slim\",\"observedAt\":\"2026-12-22T14:55:13.209Z\"},"
+            +"{\"skinTextureUrl\":\"https://textures.minecraft.net/texture/b\"},"
+            +"{\"skinTextureUrl\":\"\"},{\"modelType\":\"classic\"}]}}";
+        java.util.List<String[]> entries=PlayerStats.parseSkinHistory(json);
+        assertEquals(2,entries.size());
+        assertEquals("https://textures.minecraft.net/texture/a",entries.get(0)[0]);
+        assertEquals("slim",entries.get(0)[1]);
+        assertEquals("https://textures.minecraft.net/texture/b",entries.get(1)[0]);
+        assertEquals("",entries.get(1)[1]);
+        assertTrue(PlayerStats.parseSkinHistory("{}").isEmpty());
+        assertTrue(PlayerStats.parseSkinHistory(null).isEmpty());
+    }
+
+    @Test public void mergedSkinHistoryPutsCurrentFirstWithoutDuplicates(){
+        PlayerStats.Skin current=new PlayerStats.Skin(skin(0x111111),false);
+        PlayerStats.Skin older=new PlayerStats.Skin(skin(0x222222),false);
+        PlayerStats.Skin olderAgain=new PlayerStats.Skin(skin(0x222222),false);
+        PlayerStats.Skin localOnly=new PlayerStats.Skin(skin(0x333333),false);
+        java.util.List<PlayerStats.Skin> merged=PlayerStats.mergeSkinHistory(current,
+            java.util.Arrays.asList(older,olderAgain,current),java.util.Arrays.asList(localOnly,current));
+        assertEquals(3,merged.size());
+        assertEquals(0x111111,merged.get(0).image.getRGB(0,0)&0xFFFFFF);
+        assertEquals(0x222222,merged.get(1).image.getRGB(0,0)&0xFFFFFF);
+        assertEquals(0x333333,merged.get(2).image.getRGB(0,0)&0xFFFFFF);
+    }
+
     @Test public void namesAreMinecraftNamesOnly(){
         assertTrue(PlayerStats.validName("Gr3nDy"));
         assertTrue(PlayerStats.validName("a_b_1"));

@@ -45,11 +45,10 @@ public class TeamBarHeadMenuTest {
     }
 
     @Test public void actionsUseOnlyValidAccountNames(){
-        assertEquals("https://oc.tc/Player_1",TeamBar.profileUrl("Player_1"));
         assertEquals("/tp Player_1",TeamBar.teleportCommand("Player_1"));
         assertEquals("/friend add Player_1",TeamBar.friendCommand("Player_1"));
         for(String name:new String[]{null,"","../admin","name/extra","name\n/kill","[MOD] Player", "NameLongerThanSixteen"}){
-            assertNull(TeamBar.profileUrl(name));assertNull(TeamBar.teleportCommand(name));assertNull(TeamBar.friendCommand(name));
+            assertNull(TeamBar.teleportCommand(name));assertNull(TeamBar.friendCommand(name));
         }
     }
 }

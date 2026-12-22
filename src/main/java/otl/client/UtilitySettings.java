@@ -27,6 +27,8 @@ public final class UtilitySettings {
     static boolean autoUnvote=false;
     /** Milliseconds between voting and unvoting; too short and the server may not count it. */
     static int autoUnvoteDelay=4000;
+    /** Client-only chat notices when observer AFK pauses autovote and when moving enables it again. */
+    static boolean autoVoteAfkMessages=true;
     /** Gallery filters: source 0 all, 1 Community, 2 Public; mode is the folder name. */
     static int gallerySource=0;
     static String galleryMode="",galleryVariant="";
@@ -315,6 +317,7 @@ public final class UtilitySettings {
         read(j,"autovote",e->autovote=e.getAsBoolean());
         read(j,"auto_unvote",e->autoUnvote=e.getAsBoolean());
         read(j,"auto_unvote_delay",e->autoUnvoteDelay=Math.max(500,Math.min(15000,e.getAsInt())));
+        read(j,"auto_vote_afk_messages",e->autoVoteAfkMessages=e.getAsBoolean());
         read(j,"gallery_source",e->gallerySource=Math.max(0,Math.min(2,e.getAsInt())));
         read(j,"gallery_mode",e->galleryMode=e.getAsString().toLowerCase(java.util.Locale.ROOT).trim());
         read(j,"gallery_variant",e->galleryVariant=e.getAsString().toLowerCase(java.util.Locale.ROOT).trim());
@@ -487,6 +490,7 @@ public final class UtilitySettings {
             j.addProperty("autovote",autovote);
             j.addProperty("auto_unvote",autoUnvote);
             j.addProperty("auto_unvote_delay",autoUnvoteDelay);
+            j.addProperty("auto_vote_afk_messages",autoVoteAfkMessages);
             j.addProperty("gallery_source",gallerySource);
             j.addProperty("gallery_mode",galleryMode);
             j.addProperty("gallery_variant",galleryVariant);

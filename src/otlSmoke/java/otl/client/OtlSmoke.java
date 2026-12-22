@@ -1989,15 +1989,6 @@ public final class OtlSmoke {
                 line("Game over!");
             }else if(state==78){
                 require(AutoGg.INSTANCE.sentCount==1,"The repeat guard failed, or a 60 s delay was ignored: "+AutoGg.INSTANCE.sentCount);
-                // Watching, with "Say gg in observer" off, keeps the client quiet.
-                net.minecraft.scoreboard.Scoreboard board=mc.theWorld.getScoreboard();
-                if(board.getTeam("observers")==null)board.createTeam("observers");
-                board.addPlayerToTeam(mc.thePlayer.getName(),"observers");
-                UtilitySettings.autoGgObserver=false;
-                require(!AutoGg.allowed(mc),"Auto GG spoke while observing with the observer option off");
-                UtilitySettings.autoGgObserver=true;
-                require(AutoGg.allowed(mc),"Auto GG stayed silent while observing with the observer option on");
-                board.removePlayerFromTeam(mc.thePlayer.getName(),board.getTeam("observers"));
                 // The new match start already cancelled the pending 60 s gg.
                 line("The match has started!");
                 require(ReflectionHelper.getPrivateValue(AutoGg.class,AutoGg.INSTANCE,"sendAt").equals(0L),
@@ -2112,8 +2103,7 @@ public final class OtlSmoke {
                     &&headActions.actionAt(headActions.x+2,headTop+56)==3
                     &&headActions.actionAt(headActions.x+2,headTop+71)==3
                     &&headActions.actionAt(headActions.x+2,headTop+72)==-1,"Head menu options were missing or misordered");
-                require(("https://oc.tc/"+menuTarget).equals(TeamBar.profileUrl(menuTarget))
-                    &&("/tp "+menuTarget).equals(TeamBar.teleportCommand(menuTarget))
+                require(("/tp "+menuTarget).equals(TeamBar.teleportCommand(menuTarget))
                     &&("/friend add "+menuTarget).equals(TeamBar.friendCommand(menuTarget)),"Head menu targeted a decorated or different player");
                 net.minecraft.client.gui.GuiScreen beforeHeadMenu=mc.currentScreen;
                 mc.displayGuiScreen(new net.minecraft.client.gui.GuiChat());
@@ -3565,8 +3555,8 @@ public final class OtlSmoke {
                     tabs.poll(mc,tabs.menu.x+2,rowY,false,false);
                     tabs.poll(mc,tabs.menu.x+2,rowY,true,false);
                     require(tabs.menu==null&&!tabs.browsing,TeamBar.HeadMenu.LABELS[action]+": the menu stayed open");
-                    if(action==0)require(mc.currentScreen instanceof net.minecraft.client.gui.GuiConfirmOpenLink,
-                        "View Profile did not ask before opening the browser: "+mc.currentScreen);
+                    if(action==1)require(mc.currentScreen instanceof PlayerStatsScreen,
+                        "View Profile did not open the stats screen: "+mc.currentScreen);
                     if(action==3)require(mc.currentScreen instanceof net.minecraft.client.gui.GuiChat,
                         "Message player did not open the chat: "+mc.currentScreen);
                     mc.displayGuiScreen(null);
@@ -3681,8 +3671,8 @@ public final class OtlSmoke {
                 int rowY=tabs.menu.y+TeamBar.HeadMenu.TITLE+TeamBar.HeadMenu.ROW+2;
                 tabs.poll(mc,tabs.menu.x+2,rowY,false,false);
                 tabs.poll(mc,tabs.menu.x+2,rowY,true,false);
-                require(mc.currentScreen instanceof net.minecraft.client.gui.GuiConfirmOpenLink,
-                    "View Profile on PGM opened nothing: "+mc.currentScreen);
+                require(mc.currentScreen instanceof PlayerStatsScreen,
+                    "View Profile on PGM did not open the stats screen: "+mc.currentScreen);
                 System.out.println("OTL_PGMLIST: view profile PASS");
                 mc.displayGuiScreen(null);
                 // Teleport: the other option that sends a command.

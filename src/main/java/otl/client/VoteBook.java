@@ -40,6 +40,11 @@ final class VoteBook {
     /** Last book or standings activity; the vote screen auto-closes when this goes stale. */
     static long lastUpdate;
     static final long AUTO_CLOSE_NANOS=15_000_000_000L;
+    /** Ten minutes without moving in observer pauses autovote until the player moves again. */
+    static final long OBSERVER_AFK_NANOS=10L*60L*1_000_000_000L;
+    private static double observerX,observerY,observerZ;
+    private static long observerMovedAt;
+    private static boolean observerTracking,observerAfk,afkNoticeSent;
     /** Legacy PGM sends the vote list as chat lines instead of opening a book. */
     private static final List<Card> collected=new ArrayList<>();
     private static boolean collecting;
@@ -71,6 +76,7 @@ final class VoteBook {
     void reset(){
         standings.clear();matchStats.clear();matchLink=null;votedCommand="";superVotes=-1;
         collected.clear();collecting=false;collectAt=0;autoVoted=false;unvoteCards.clear();unvoteAt=0;
+        observerTracking=false;observerAfk=false;afkNoticeSent=false;
     }
 
     /** New vote list in the same phase: keep the once-per-match guard, drop only stale votes. */
@@ -125,9 +131,10 @@ final class VoteBook {
     private static boolean castAutoVotes(Book book){
         if(autoVoted)return false;
         Minecraft mc=MinecraftAccess.get();
-        if(mc.thePlayer==null||TeamBar.observing(mc))return false; // observers do not autovote
+        if(mc.thePlayer==null)return false;
         List<Card> picks=autoVoteCards(book);
         if(picks.isEmpty())return false;
+        if(TeamBar.observing(mc)&&observerAfk){noticeAfk(mc);return false;}
         for(Card card:picks){
             mc.thePlayer.sendChatMessage(card.click.startsWith("/")?card.click:"/"+card.click);
             card.voted=true;
@@ -160,6 +167,55 @@ final class VoteBook {
         votedCommand="";
         lastUpdate=System.nanoTime();
         System.out.println("OTL: auto unvoted "+cards.size()+" map(s)");
+    }
+
+    /** Position change large enough to be real movement, not floating-point noise. */
+    static boolean moved(double dx,double dy,double dz){
+        return dx*dx+dy*dy+dz*dz>0.0001;
+    }
+
+    /** True once an observer has gone the whole ten minutes without moving. */
+    static boolean observerAfkDue(long movedAt,long now){
+        return now-movedAt>=OBSERVER_AFK_NANOS;
+    }
+
+    /** Watches the local observer's position; ten minutes still stops autovote until moving. */
+    private static void trackObserver(long now){
+        Minecraft mc=MinecraftAccess.get();
+        if(mc.thePlayer==null||!TeamBar.observing(mc)){
+            observerTracking=false;observerAfk=false;afkNoticeSent=false;
+            return;
+        }
+        double x=mc.thePlayer.posX,y=mc.thePlayer.posY,z=mc.thePlayer.posZ;
+        if(!observerTracking){
+            observerTracking=true;observerX=x;observerY=y;observerZ=z;observerMovedAt=now;
+            return;
+        }
+        boolean moved=moved(x-observerX,y-observerY,z-observerZ);
+        observerX=x;observerY=y;observerZ=z;
+        if(moved){
+            observerMovedAt=now;
+            if(observerAfk){
+                observerAfk=false;afkNoticeSent=false;
+                if(UtilitySettings.autovote&&UtilitySettings.autoVoteAfkMessages)
+                    sendLocal(mc,"\u00a7aAutovote enabled again because you moved.");
+            }
+            return;
+        }
+        if(!observerAfk&&observerAfkDue(observerMovedAt,now)){
+            observerAfk=true;
+            if(UtilitySettings.autovote)noticeAfk(mc);
+        }
+    }
+
+    private static void noticeAfk(Minecraft mc){
+        if(afkNoticeSent||!UtilitySettings.autoVoteAfkMessages||mc==null||mc.thePlayer==null)return;
+        afkNoticeSent=true;
+        sendLocal(mc,"\u00a7cAutovote disabled because of 10 minutes AFK. Move to enable it again.");
+    }
+
+    private static void sendLocal(Minecraft mc,String message){
+        if(mc!=null&&mc.thePlayer!=null)mc.thePlayer.addChatMessage(new ChatComponentText(message));
     }
 
     private void syncWorld(){
@@ -393,6 +449,7 @@ final class VoteBook {
         if(event.phase!=TickEvent.Phase.END)return;
         syncWorld();
         long now=System.nanoTime();
+        trackObserver(now);
         // The unvote runs on its own, whether or not a vote list is still being collected.
         if(!unvoteCards.isEmpty()&&now>=unvoteAt)undoAutoVotes();
         if(!collecting)return;

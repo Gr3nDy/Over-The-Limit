@@ -245,6 +245,65 @@ final class PlayerStats {
         }
     }
 
+    /** Public skin history from mcprofiles.me; empty when the archive or network is unavailable. */
+    static List<Skin> fetchSkinHistory(UUID uuid,String name){
+        List<Skin> out=new ArrayList<>();
+        try{
+            String query=uuid!=null?uuid.toString():name;
+            if(query==null||query.isEmpty())return out;
+            String json=readString("https://mcprofiles.me/api/player/"+query);
+            for(String[] entry:parseSkinHistory(json)){
+                try{
+                    java.awt.image.BufferedImage image=downloadImage(entry[0]);
+                    if(image==null)continue;
+                    image=normalizeSkin(image);
+                    boolean slim="slim".equalsIgnoreCase(entry[1])||isSlim(image);
+                    out.add(new Skin(image,slim));
+                }catch(Exception ignored){}
+            }
+        }catch(Exception e){
+            System.err.println("OTL: skin history fetch failed: "+e.getMessage());
+        }
+        return out;
+    }
+
+    /** URL and model type pairs from mcprofiles.me's skinHistory array, newest first. */
+    static List<String[]> parseSkinHistory(String json){
+        List<String[]> out=new ArrayList<>();
+        if(json==null||json.isEmpty())return out;
+        try{
+            JsonObject root=new JsonParser().parse(json).getAsJsonObject();
+            JsonObject data=child(root,"data");
+            if(data==null||!data.has("skinHistory")||!data.get("skinHistory").isJsonArray())return out;
+            for(JsonElement element:data.getAsJsonArray("skinHistory")){
+                if(!element.isJsonObject())continue;
+                JsonObject item=element.getAsJsonObject();
+                String url=text(item,"skinTextureUrl");
+                if(url==null||url.isEmpty())continue;
+                String model=text(item,"modelType");
+                out.add(new String[]{url,model==null?"":model});
+                if(out.size()>=SKIN_HISTORY_MAX)break;
+            }
+        }catch(Exception ignored){}
+        return out;
+    }
+
+    /** Current skin first, then archived history, then local observations, without duplicates. */
+    static List<Skin> mergeSkinHistory(Skin current,List<Skin> remote,List<Skin> local){
+        List<Skin> out=new ArrayList<>();
+        addSkin(out,current);
+        if(remote!=null)for(Skin skin:remote)addSkin(out,skin);
+        if(local!=null)for(Skin skin:local)addSkin(out,skin);
+        while(out.size()>SKIN_HISTORY_MAX)out.remove(out.size()-1);
+        return out;
+    }
+
+    private static void addSkin(List<Skin> out,Skin skin){
+        if(skin==null||skin.image==null)return;
+        for(Skin seen:out)if(sameSkin(seen.image,skin.image))return;
+        out.add(skin);
+    }
+
     /** Username fallback (mc-heads mirrors the Mojang skin file) when the UUID fetch fails. */
     private static Skin fetchSkinByName(String name){
         try{

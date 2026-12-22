@@ -14,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiChat;
-import net.minecraft.client.gui.GuiConfirmOpenLink;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
@@ -182,7 +181,6 @@ final class TeamBar {
         }
     }
 
-    static String profileUrl(String player){return validMenuPlayer(player)?"https://oc.tc/"+player:null;}
     static String teleportCommand(String player){return validMenuPlayer(player)?"/tp "+player:null;}
     static String friendCommand(String player){return validMenuPlayer(player)?"/friend add "+player:null;}
     private static boolean validMenuPlayer(String player){return player!=null&&player.matches("[A-Za-z0-9_]{1,16}");}
@@ -1723,7 +1721,7 @@ final class TeamBar {
 
     static void playerAction(Minecraft mc,String player,int action){
         if(!validMenuPlayer(player)||mc.thePlayer==null)return;
-        if(action==1)INSTANCE.confirmProfile(player);
+        if(action==1)INSTANCE.openProfile(player);
         else if(action==0)teleportFromHeadMenu(mc,player);
         else if(action==2)mc.thePlayer.sendChatMessage(friendCommand(player));
         else if(action==3)ReliableChat.openPrivate(player);
@@ -1757,21 +1755,10 @@ final class TeamBar {
         }
     }
 
-    void confirmProfile(String player){
-        final String url=profileUrl(player);
-        if(url==null)return;
-        final Minecraft mc=MinecraftAccess.get();
-        final GuiScreen parent=mc.currentScreen;
-        mc.displayGuiScreen(new GuiConfirmOpenLink((confirmed,id)->{
-            mc.displayGuiScreen(parent);
-            if(!confirmed)return;
-            try{
-                if(!java.awt.Desktop.isDesktopSupported())throw new IllegalStateException("Desktop browsing unavailable");
-                java.awt.Desktop.getDesktop().browse(java.net.URI.create(url));
-            }catch(Exception unavailable){
-                if(mc.thePlayer!=null)mc.thePlayer.addChatMessage(new ChatComponentText("\u00a7cCould not open the player profile in your browser."));
-            }
-        },url,0,false));
+    void openProfile(String player){
+        if(!validMenuPlayer(player))return;
+        Minecraft mc=MinecraftAccess.get();
+        mc.displayGuiScreen(new PlayerStatsScreen(player));
     }
 
     static int[] headBounds(Bar bar,String player){

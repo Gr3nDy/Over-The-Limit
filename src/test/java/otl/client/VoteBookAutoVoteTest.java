@@ -83,6 +83,20 @@ public class VoteBookAutoVoteTest {
         }finally{queue.clear();VoteBook.INSTANCE.reset();}
     }
 
+    @Test public void observerAfkPausesAutovoteAtTenMinutesAndMovingResumesIt(){
+        long start=1_000_000_000L;
+        long tenMinutes=VoteBook.OBSERVER_AFK_NANOS;
+        assertEquals(600_000_000_000L,tenMinutes);
+        assertFalse(VoteBook.observerAfkDue(start,start+tenMinutes-1));
+        assertTrue(VoteBook.observerAfkDue(start,start+tenMinutes));
+        assertTrue(VoteBook.observerAfkDue(start,start+tenMinutes+1));
+        // Mouse jitter or a tiny position correction is not movement; a real step is.
+        assertFalse(VoteBook.moved(0.0001,0,0));
+        assertTrue(VoteBook.moved(0.05,0,0));
+        assertTrue(VoteBook.moved(0,0.2,0));
+        assertTrue(VoteBook.moved(0,0,0.05));
+    }
+
     @Test public void onlyMatchEndReopensTheVotePhase() throws Exception {
         java.lang.reflect.Field voted=VoteBook.class.getDeclaredField("autoVoted");voted.setAccessible(true);
         java.lang.reflect.Method resetVotes=VoteBook.class.getDeclaredMethod("resetVotes");

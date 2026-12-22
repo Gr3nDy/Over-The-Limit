@@ -60,6 +60,7 @@ final class PlayerStatsScreen extends GuiScreen {
     private EntityPlayer preview;
     private boolean realPreview;
     private static final int LEFT_W=104;
+    private static final int OPAQUE_PANEL=(BedrockTokens.SURFACE_PANEL&0xFFFFFF)|0xFF000000;
 
     PlayerStatsScreen(String queried){this.queried=queried;}
 
@@ -70,9 +71,9 @@ final class PlayerStatsScreen extends GuiScreen {
     private int topY(){return panelY()+24;}
     private int feetLimit(){return panelY()+panelH()-72;}
     private int historyY(){return panelY()+panelH()-46;}
-    private int downloadX(){return panelX()+8;}
-    private int downloadY(){return panelY()+panelH()-26;}
-    private int downloadW(){return LEFT_W-16;}
+    private int downloadX(){return panelX()+5;}
+    private int downloadY(){return topY();}
+    private static final int DOWNLOAD_SIZE=14;
 
     public void initGui(){
         int px=panelX(),pw=panelW(),py=panelY();
@@ -91,8 +92,11 @@ final class PlayerStatsScreen extends GuiScreen {
                 skinData=skin;
                 if(loaded!=null){
                     String owner=loaded.uuid!=null?loaded.uuid.toString():(loaded.name!=null?loaded.name:queried);
-                    history=PlayerStats.rememberSkin(owner,skin);
+                    java.util.List<PlayerStats.Skin> local=PlayerStats.rememberSkin(owner,skin);
+                    history=PlayerStats.mergeSkinHistory(skin,Collections.<PlayerStats.Skin>emptyList(),local);
                     startFriendSkins(loaded);
+                    java.util.List<PlayerStats.Skin> remote=PlayerStats.fetchSkinHistory(loaded.uuid,loaded.name!=null?loaded.name:queried);
+                    if(!remote.isEmpty())history=PlayerStats.mergeSkinHistory(skin,remote,local);
                 }
             }
             catch(Exception e){error=e.getMessage()!=null?e.getMessage():"Could not load stats";}
@@ -175,8 +179,8 @@ final class PlayerStatsScreen extends GuiScreen {
             drawCenteredString(fontRendererObj,"\u00a77Level \u00a7f"+stats.level,px+leftW/2,feetY+14,BedrockUi.MUTED);
         else if(stats!=null)
             drawCenteredString(fontRendererObj,stats.online?"\u00a7aOnline":"\u00a77Offline",px+leftW/2,feetY+14,BedrockUi.MUTED);
-        drawHistory(px);
-        drawDownload(mx,my,px);
+        drawHistory(px,mx,my);
+        drawDownload(mx,my);
 
         int rx=px+leftW+8,rw=pw-leftW-16,ry=py+24;
         if(error!=null){
@@ -236,8 +240,8 @@ final class PlayerStatsScreen extends GuiScreen {
             if(hit!=null){
                 int index=(Integer)hit[4];
                 tip=Collections.singletonList(index<0?"Show all "+(history.size()-3)+" skins":"Click to preview this skin");
-            }else if(BedrockUi.hit(mx,my,downloadX(),downloadY(),downloadW(),14)){
-                tip=Collections.singletonList(downloadPath.isEmpty()?"Save this skin as a PNG":"Last saved to "+downloadPath);
+            }else if(BedrockUi.hit(mx,my,downloadX(),downloadY(),DOWNLOAD_SIZE,DOWNLOAD_SIZE)){
+                tip=Collections.singletonList(System.currentTimeMillis()<downloadUntil&&!downloadPath.isEmpty()?"Last saved to "+downloadPath:"Download this skin");
             }else{
                 Object[] friend=hitBox(friendBoxes,mx,my);
                 if(friend!=null)tip=Collections.singletonList(friend[4] instanceof Integer?"Show all friends":"Open "+friend[4]+"'s stats");
@@ -247,7 +251,7 @@ final class PlayerStatsScreen extends GuiScreen {
         if(tip!=null)drawHoveringText(tip,mx,my);
     }
 
-    private void drawHistory(int px){
+    private void drawHistory(int px,int mx,int my){
         historyBoxes.clear();
         java.util.List<PlayerStats.Skin> list=history;
         if(list==null||list.isEmpty())return;
@@ -260,44 +264,62 @@ final class PlayerStatsScreen extends GuiScreen {
             int x=startX+i*(size+gap);
             drawSkinHead(list.get(i).image,x,y);
             if(i==selected)BedrockUi.outline(x-1,y-1,size+2,size+2,BedrockUi.ACCENT);
+            else if(BedrockUi.hit(mx,my,x,y,size,size))BedrockUi.outline(x-1,y-1,size+2,size+2,BedrockUi.EDGE);
             historyBoxes.add(new Object[]{x,y,size,size,i});
         }
         if(more){
             int x=startX+shown*(size+gap);
             drawRect(x,y,x+size,y+size,0xFF000000);
             drawCenteredString(fontRendererObj,String.valueOf(list.size()-3),x+size/2,y+4,0xFFFFFFFF);
+            if(BedrockUi.hit(mx,my,x,y,size,size))BedrockUi.outline(x-1,y-1,size+2,size+2,BedrockUi.ACCENT);
             historyBoxes.add(new Object[]{x,y,size,size,-1});
         }
     }
 
-    private void drawDownload(int mx,int my,int px){
+    /** Small download icon at the top-left of the model, with a brief Saved!/Failed label. */
+    private void drawDownload(int mx,int my){
         PlayerStats.Skin skin=selectedSkin();
         boolean ready=skin!=null&&skin.image!=null;
-        boolean hot=ready&&BedrockUi.hit(mx,my,downloadX(),downloadY(),downloadW(),14);
-        String label=System.currentTimeMillis()<downloadUntil?downloadMessage:"Download Skin";
-        BedrockUi.button(fontRendererObj,downloadX(),downloadY(),downloadW(),14,label,hot,ready);
+        int x=downloadX(),y=downloadY();
+        boolean hot=ready&&BedrockUi.hit(mx,my,x,y,DOWNLOAD_SIZE,DOWNLOAD_SIZE);
+        if(hot)BedrockUi.rounded(x,y,DOWNLOAD_SIZE,DOWNLOAD_SIZE,3,BedrockUi.SLOT);
+        BedrockUi.outline(x,y,DOWNLOAD_SIZE,DOWNLOAD_SIZE,hot?BedrockUi.ACCENT:BedrockUi.EDGE);
+        long now=System.currentTimeMillis();
+        boolean justSaved=now<downloadUntil&&"Saved!".equals(downloadMessage);
+        boolean justFailed=now<downloadUntil&&"Failed".equals(downloadMessage);
+        int col=ready?(justSaved?0xFF62D26F:justFailed?0xFFFF5555:hot?BedrockUi.ACCENT:BedrockUi.TEXT):BedrockUi.DIM;
+        int cx=x+DOWNLOAD_SIZE/2;
+        drawRect(cx-1,y+3,cx+1,y+7,col);
+        drawRect(cx-3,y+6,cx-2,y+7,col);drawRect(cx+2,y+6,cx+3,y+7,col);
+        drawRect(cx-2,y+7,cx-1,y+8,col);drawRect(cx+1,y+7,cx+2,y+8,col);
+        drawRect(cx,y+8,cx+1,y+10,col);
+        drawRect(x+3,y+11,x+11,y+12,col);
+        drawRect(x+3,y+10,x+4,y+11,col);drawRect(x+10,y+10,x+11,y+11,col);
     }
 
     private void drawFriendsRow(int mx,int my,int rx,int y,int rw){
         friendBoxes.clear();
         java.util.List<PlayerStats.Friend> friends=stats==null?null:stats.friends;
         if(friends==null||friends.isEmpty())return;
-        drawString(fontRendererObj,"\u00a77Friends",rx,y+4,BedrockUi.MUTED);
-        int startX=rx+fontRendererObj.getStringWidth("Friends")+6;
         int gap=2,size=16;
-        int cap=Math.max(1,Math.min(14,(rx+rw-startX+gap)/(size+gap)));
-        int limit=Math.min(friends.size(),24);
-        boolean extra=limit>cap;
-        int shown=extra?cap-1:Math.min(cap,limit);
+        int cap=5;
+        boolean extra=friends.size()>cap;
+        int shown=extra?cap:friends.size();
+        int labelW=fontRendererObj.getStringWidth("Friends");
+        int cells=shown+(extra?1:0);
+        int totalW=labelW+6+cells*size+(cells-1)*gap;
+        int startX=rx+Math.max(0,(rw-totalW)/2);
+        drawString(fontRendererObj,"\u00a77Friends",startX,y+4,BedrockUi.MUTED);
+        int headsX=startX+labelW+6;
         for(int i=0;i<shown;i++){
             PlayerStats.Friend friend=friends.get(i);
-            int x=startX+i*(size+gap);
+            int x=headsX+i*(size+gap);
             drawFriendHead(friend,x,y);
             if(BedrockUi.hit(mx,my,x,y,size,size))BedrockUi.outline(x-1,y-1,size+2,size+2,BedrockUi.ACCENT);
             friendBoxes.add(new Object[]{x,y,size,size,friend.name});
         }
         if(extra){
-            int x=startX+shown*(size+gap);
+            int x=headsX+shown*(size+gap);
             drawRect(x,y,x+size,y+size,0xFF000000);
             drawCenteredString(fontRendererObj,String.valueOf(friends.size()-shown),x+size/2,y+4,0xFFFFFFFF);
             if(BedrockUi.hit(mx,my,x,y,size,size))BedrockUi.outline(x-1,y-1,size+2,size+2,BedrockUi.ACCENT);
@@ -318,7 +340,7 @@ final class PlayerStatsScreen extends GuiScreen {
         int cols=6,rows=(list.size()+cols-1)/cols;
         int w=Math.min(width-24,cols*24+16),h=30+rows*24;
         int x=(width-w)/2,y=(height-h)/2;
-        BedrockUi.rounded(x,y,w,h,4,BedrockUi.PANEL);
+        BedrockUi.rounded(x,y,w,h,4,OPAQUE_PANEL);
         BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
         drawString(fontRendererObj,"Skin history",x+8,y+6,BedrockUi.TEXT);
         drawString(fontRendererObj,"Click a skin to preview it",x+w-8-fontRendererObj.getStringWidth("Click a skin to preview it"),y+6,BedrockUi.MUTED);
@@ -342,7 +364,7 @@ final class PlayerStatsScreen extends GuiScreen {
         int extra=friends.size()>24?12:0;
         int w=Math.min(width-24,cols*100+12),h=26+rows*20+extra+4;
         int x=(width-w)/2,y=(height-h)/2;
-        BedrockUi.rounded(x,y,w,h,4,BedrockUi.PANEL);
+        BedrockUi.rounded(x,y,w,h,4,OPAQUE_PANEL);
         BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
         drawString(fontRendererObj,"Friends",x+8,y+6,BedrockUi.TEXT);
         drawString(fontRendererObj,"Click a player to open stats",x+w-8-fontRendererObj.getStringWidth("Click a player to open stats"),y+6,BedrockUi.MUTED);
@@ -653,7 +675,7 @@ final class PlayerStatsScreen extends GuiScreen {
                 else selectedSkinIndex=index;
                 return;
             }
-            if(BedrockUi.hit(mx,my,downloadX(),downloadY(),downloadW(),14)){downloadSkin();return;}
+            if(BedrockUi.hit(mx,my,downloadX(),downloadY(),DOWNLOAD_SIZE,DOWNLOAD_SIZE)){downloadSkin();return;}
             Object[] friendHit=hitBox(friendBoxes,mx,my);
             if(friendHit!=null){
                 if(friendHit[4] instanceof Integer){
@@ -727,9 +749,11 @@ final class PlayerStatsScreen extends GuiScreen {
         boolean lighting=GL11.glIsEnabled(GL11.GL_LIGHTING),depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         GlStateManager.pushMatrix();
         try{
-            GlStateManager.translate(cx,feetY-modelH*3/4F,100);
+            // Rotate about the model's own centre so dragging never shifts it from its spot.
+            GlStateManager.translate(cx,feetY-modelH*0.5F,100);
             GlStateManager.scale(k,k,-k);
             GlStateManager.rotate(modelYaw,0,1,0);GlStateManager.rotate(modelPitch,1,0,0);
+            GlStateManager.translate(0f,-0.5F,0f);
             RenderHelper.enableStandardItemLighting();GlStateManager.enableRescaleNormal();GlStateManager.color(1,1,1,1);
             GlStateManager.enableDepth();
             mc.entityRenderer.enableLightmap();OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,240,240);
@@ -746,6 +770,11 @@ final class PlayerStatsScreen extends GuiScreen {
             if(depth)GlStateManager.enableDepth();else GlStateManager.disableDepth();
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit,lx,ly);
             GlStateManager.color(1,1,1,1);GlStateManager.popMatrix();
+            // Later GUI layers (history/friends popups, text) must cover the model, not lose to its depth.
+            boolean mask=GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+            GL11.glDepthMask(true);
+            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            GL11.glDepthMask(mask);
         }
     }
 

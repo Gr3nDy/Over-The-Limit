@@ -38,38 +38,45 @@ public class UtilitySettingsProfileTest {
         boolean favorites=UtilitySettings.autoVoteFavorites,random=UtilitySettings.autoVoteRandom;
         boolean unvote=UtilitySettings.autoUnvote;
         int delay=UtilitySettings.autoUnvoteDelay;
+        boolean afkMessages=UtilitySettings.autoVoteAfkMessages;
         try{
             assertFalse(UtilitySettings.DEFAULTS.get("autovote").getAsBoolean());
             assertFalse(UtilitySettings.DEFAULTS.get("auto_vote_favorites").getAsBoolean());
             assertFalse(UtilitySettings.DEFAULTS.get("auto_vote_random").getAsBoolean());
             assertFalse(UtilitySettings.DEFAULTS.get("auto_unvote").getAsBoolean());
             assertEquals(4000,UtilitySettings.DEFAULTS.get("auto_unvote_delay").getAsInt());
+            assertTrue(UtilitySettings.DEFAULTS.get("auto_vote_afk_messages").getAsBoolean());
             JsonObject settings=new JsonObject();
             settings.addProperty("autovote",true);
             settings.addProperty("auto_vote_favorites",true);settings.addProperty("auto_vote_random",true);
             settings.addProperty("auto_unvote",true);settings.addProperty("auto_unvote_delay",2500);
+            settings.addProperty("auto_vote_afk_messages",false);
             UtilitySettings.read(settings);
             assertTrue(UtilitySettings.autovote);
             assertTrue(UtilitySettings.autoVoteFavorites);assertTrue(UtilitySettings.autoVoteRandom);
             assertTrue(UtilitySettings.autoUnvote);assertEquals(2500,UtilitySettings.autoUnvoteDelay);
+            assertFalse(UtilitySettings.autoVoteAfkMessages);
             assertTrue(UtilitySettings.snapshot().get("autovote").getAsBoolean());
             assertTrue(UtilitySettings.snapshot().get("auto_vote_favorites").getAsBoolean());
             assertTrue(UtilitySettings.snapshot().get("auto_vote_random").getAsBoolean());
             assertTrue(UtilitySettings.snapshot().get("auto_unvote").getAsBoolean());
             assertEquals(2500,UtilitySettings.snapshot().get("auto_unvote_delay").getAsInt());
+            assertFalse(UtilitySettings.snapshot().get("auto_vote_afk_messages").getAsBoolean());
             // A saved gap of 0 would unvote before the server counts the vote.
             JsonObject low=new JsonObject();
             low.addProperty("auto_unvote_delay",0);
             UtilitySettings.read(low);
             assertEquals(500,UtilitySettings.autoUnvoteDelay);
-            UtilitySettings.restore("autovote","auto_vote_favorites","auto_vote_random","auto_unvote","auto_unvote_delay");
+            UtilitySettings.restore("autovote","auto_vote_favorites","auto_vote_random","auto_unvote","auto_unvote_delay","auto_vote_afk_messages");
             assertFalse(UtilitySettings.autovote);
             assertFalse(UtilitySettings.autoVoteFavorites);assertFalse(UtilitySettings.autoVoteRandom);
             assertFalse(UtilitySettings.autoUnvote);assertEquals(4000,UtilitySettings.autoUnvoteDelay);
+            assertTrue(UtilitySettings.autoVoteAfkMessages);
         }finally{
             UtilitySettings.autovote=module;
             UtilitySettings.autoVoteFavorites=favorites;UtilitySettings.autoVoteRandom=random;
             UtilitySettings.autoUnvote=unvote;UtilitySettings.autoUnvoteDelay=delay;
+            UtilitySettings.autoVoteAfkMessages=afkMessages;
         }
     }
     @Test public void galleryFiltersPersistClampAndReset(){
