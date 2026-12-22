@@ -47,7 +47,7 @@ public final class FaceOverlay implements LayerRenderer<AbstractClientPlayer> {
         if(!preview&&(p.isSneaking()||p.isInvisibleToPlayer(mc.thePlayer)))return;
         UtilitySettings.load();FaceConfig.load();
         if(!preview){
-            if(!UtilitySettings.faceRig||!ServerScope.active())return;
+            if(!UtilitySettings.enabled()||!UtilitySettings.faceRig||!ServerScope.active())return;
             if(!own&&!UtilitySettings.otherFaces)return;
         }
         boolean blink=FaceConfig.allows(FaceConfig.blinking,own);

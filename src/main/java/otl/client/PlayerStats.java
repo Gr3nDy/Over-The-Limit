@@ -38,6 +38,7 @@ final class PlayerStats {
         java.util.List<SeriesOption> seriesList=new java.util.ArrayList<>();
         java.util.List<RankEntry> rankings=new java.util.ArrayList<>();
         java.util.List<RankBadge> badges=new java.util.ArrayList<>();
+        java.util.List<Friend> friends=new java.util.ArrayList<>();
         long losses(){return Math.max(0,matches-wins-ties);}
     }
 
@@ -51,7 +52,14 @@ final class PlayerStats {
         out.seriesList=new ArrayList<>(base.seriesList);
         out.rankings=new ArrayList<>(base.rankings);
         out.badges=new ArrayList<>(base.badges);
+        out.friends=new ArrayList<>(base.friends);
         return out;
+    }
+
+    /** One friend entry from the profile page's friendships list. */
+    static final class Friend {
+        final UUID uuid;final String name;
+        Friend(UUID uuid,String name){this.uuid=uuid;this.name=name;}
     }
 
     /** One parent series (a season) with the formats its child variants declare. */
@@ -98,6 +106,7 @@ final class PlayerStats {
         public String getCommandUsage(ICommandSender sender){return "/stats [player]";}
         public int getRequiredPermissionLevel(){return 0;}
         public void processCommand(ICommandSender sender,String[] args){
+            if(!Otl.requireEnabled(sender))return;
             Minecraft mc=MinecraftAccess.get();
             String name=args.length>0?args[0]:(mc.thePlayer==null?"":mc.thePlayer.getName());
             if(!validName(name)){
@@ -125,7 +134,78 @@ final class PlayerStats {
     static final class Skin {
         final java.awt.image.BufferedImage image;
         final boolean slim;
-        Skin(java.awt.image.BufferedImage image,boolean slim){this.image=image;this.slim=slim;}
+        final java.io.File file;
+        Skin(java.awt.image.BufferedImage image,boolean slim){this(image,slim,null);}
+        Skin(java.awt.image.BufferedImage image,boolean slim,java.io.File file){
+            this.image=image;this.slim=slim;this.file=file;
+        }
+    }
+
+    static final int SKIN_HISTORY_MAX=24;
+
+    /** Newest-first skin history for one player, stored beside the other OTL config. */
+    static java.util.List<Skin> rememberSkin(String owner,Skin current){
+        String safe=(owner==null?"player":owner).replaceAll("[^A-Za-z0-9_-]","_");
+        return rememberSkin(ConfigDir.parts("skins",safe).toPath(),current);
+    }
+
+    /** Adds the current skin to a player's saved history unless it is already saved. */
+    static java.util.List<Skin> rememberSkin(java.nio.file.Path dir,Skin current){
+        java.util.List<Skin> out=new java.util.ArrayList<>();
+        try{
+            java.nio.file.Files.createDirectories(dir);
+            java.io.File[] files=dir.toFile().listFiles((d,n)->n.endsWith(".png"));
+            long newestMtime=0;
+            if(files!=null){
+                java.util.Arrays.sort(files,(a,b)->{
+                    int c=Long.compare(b.lastModified(),a.lastModified());
+                    return c!=0?c:b.getName().compareTo(a.getName());
+                });
+                for(java.io.File f:files){
+                    try{
+                        java.awt.image.BufferedImage image=javax.imageio.ImageIO.read(f);
+                        if(image==null)throw new java.io.IOException("unreadable");
+                        image=normalizeSkin(image);
+                        if(out.size()>=SKIN_HISTORY_MAX){f.delete();continue;}
+                        newestMtime=Math.max(newestMtime,f.lastModified());
+                        out.add(new Skin(image,isSlim(image),f));
+                    }catch(Exception bad){
+                        if(out.size()>=SKIN_HISTORY_MAX)f.delete();
+                    }
+                }
+            }
+            if(current!=null&&current.image!=null){
+                java.awt.image.BufferedImage image=normalizeSkin(current.image);
+                int match=-1;
+                for(int i=0;i<out.size();i++)if(sameSkin(out.get(i).image,image)){match=i;break;}
+                long stamp=Math.max(System.currentTimeMillis(),newestMtime+1);
+                if(match==0){/* already the newest saved skin */}
+                else if(match>0){
+                    Skin seen=out.remove(match);
+                    if(seen.file!=null)seen.file.setLastModified(stamp);
+                    out.add(0,seen);
+                }else{
+                    java.io.File target=new java.io.File(dir.toFile(),stamp+".png");
+                    for(int n=1;target.exists();n++)target=new java.io.File(dir.toFile(),stamp+"-"+n+".png");
+                    if(javax.imageio.ImageIO.write(image,"png",target)){
+                        target.setLastModified(stamp);
+                        out.add(0,new Skin(image,isSlim(image),target));
+                    }else out.add(0,new Skin(image,current.slim,null));
+                }
+            }
+            while(out.size()>SKIN_HISTORY_MAX){
+                Skin gone=out.remove(out.size()-1);
+                if(gone.file!=null)gone.file.delete();
+            }
+        }catch(Exception e){System.err.println("OTL: could not read skin history: "+e.getMessage());}
+        if(out.isEmpty()&&current!=null&&current.image!=null)out.add(current);
+        return out;
+    }
+
+    private static boolean sameSkin(java.awt.image.BufferedImage a,java.awt.image.BufferedImage b){
+        if(a==null||b==null||a.getWidth()!=b.getWidth()||a.getHeight()!=b.getHeight())return false;
+        int w=a.getWidth(),h=a.getHeight();
+        return java.util.Arrays.equals(a.getRGB(0,0,w,h,null,0,w),b.getRGB(0,0,w,h,null,0,w));
     }
 
     /**
@@ -293,6 +373,7 @@ final class PlayerStats {
         fill(stats,overall);
         parseSeries(profile,stats);
         parseGroups(profile,stats);
+        parseFriends(profile,stats);
         return stats;
     }
 
@@ -353,6 +434,20 @@ final class PlayerStats {
                 number(group,"priority")));
         }
         stats.badges.sort(java.util.Comparator.comparingInt(b->b.badgePriority));
+    }
+
+    /** Friends from the profile page; the site lists up to 24 avatars and counts the rest. */
+    private static void parseFriends(JsonObject profile,Stats stats){
+        if(profile==null||!profile.has("friendships")||!profile.get("friendships").isJsonArray())return;
+        for(JsonElement element:profile.getAsJsonArray("friendships")){
+            if(!element.isJsonObject())continue;
+            JsonObject friend=element.getAsJsonObject();
+            String name=text(friend,"username");
+            if(name==null||name.isEmpty())continue;
+            UUID uuid=null;
+            try{uuid=UUID.fromString(text(friend,"userUuid"));}catch(Exception ignored){}
+            stats.friends.add(new Friend(uuid,name));
+        }
     }
 
     private static int cssColor(String value,int fallback){

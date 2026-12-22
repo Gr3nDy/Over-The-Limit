@@ -12,6 +12,9 @@ public final class UtilitySettings {
     private static boolean loaded;
     /** Active profile name; profiles keep their own HUD positions and module settings. */
     static String profile="Default";
+    /** Master switch: off removes every feature listener and leaves only the menu (P) and /otl. */
+    public static boolean otlEnabled=true;
+    static boolean enabled(){return otlEnabled;}
     public static boolean chat=true, counts=true, otherFaces=true, showTabChat=true, mapPreview=true;
     /** Keep the channel strip off the HUD and draw it only while the chat is open. */
     public static boolean tabChatTypingOnly=true;
@@ -229,6 +232,7 @@ public final class UtilitySettings {
     }
     static void read(JsonObject j){
         read(j,"profile",e->profile=Profiles.safeName(e.getAsString()));
+        read(j,"otl_enabled",e->otlEnabled=e.getAsBoolean());
         read(j,"profile_order",e->{Profiles.profileOrder.clear();for(JsonElement el:e.getAsJsonArray())Profiles.profileOrder.add(Profiles.safeName(el.getAsString()));});
         read(j,"reliable_chat",e->chat=e.getAsBoolean());
         read(j,"face_rig",e->faceRig=e.getAsBoolean());
@@ -434,7 +438,7 @@ public final class UtilitySettings {
         }catch(Exception e){System.err.println("Overcast Utilities: could not save settings: "+e.getMessage());}
     }
     static JsonObject snapshot(){
-            JsonObject j=new JsonObject();j.addProperty("schema_version",1);j.addProperty("profile",profile);j.addProperty("reliable_chat",chat);j.addProperty("unread_counts",counts);j.addProperty("other_faces",otherFaces);j.addProperty("show_tab_chat",showTabChat);j.addProperty("tab_chat_typing_only",tabChatTypingOnly);j.addProperty("map_preview",mapPreview);j.addProperty("tab_chat_position",tabChatPosition);
+            JsonObject j=new JsonObject();j.addProperty("schema_version",1);j.addProperty("profile",profile);j.addProperty("otl_enabled",otlEnabled);j.addProperty("reliable_chat",chat);j.addProperty("unread_counts",counts);j.addProperty("other_faces",otherFaces);j.addProperty("show_tab_chat",showTabChat);j.addProperty("tab_chat_typing_only",tabChatTypingOnly);j.addProperty("map_preview",mapPreview);j.addProperty("tab_chat_position",tabChatPosition);
             j.addProperty("face_rig",faceRig);
             j.addProperty("player_animation",playerAnimation);
     j.addProperty("board_share",boardShare);
@@ -581,7 +585,7 @@ public final class UtilitySettings {
     static void resetDefaults(){hudPositions.clear();read(DEFAULTS);}
     static JsonObject profileSnapshot(){
         JsonObject j=snapshot();
-        j.remove("map_favorites");j.remove("selected_channels");j.remove("dev_hosts");
+        j.remove("map_favorites");j.remove("selected_channels");j.remove("dev_hosts");j.remove("otl_enabled");
         j.addProperty("profile",profile);
         return j;
     }

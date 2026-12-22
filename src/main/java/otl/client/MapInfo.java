@@ -198,7 +198,7 @@ final class MapInfo {
                     String.join(", ",labels),dir,players,bundled,cache,String.join(", ",variants),incomplete,maxBuildHeight,kitBlocks,regions,teamOrder);
             result.buildable=buildableRegion(metadata,maxBuildHeight);
             result.monumentOwners=new ArrayList<>();
-            result.monuments=monumentBoxes(metadata,regions,maxBuildHeight,result.monumentOwners);
+            result.monuments=monumentBoxes(metadata,regions,maxBuildHeight,result.monumentOwners,result.gamemode);
             result.monumentMaterials=monumentMaterials(metadata);
             result.freeForAll=ffa!=null&&teams==null&&!metadata.incomplete;
             return result;
@@ -209,14 +209,15 @@ final class MapInfo {
         return new MapInfo(name,"","","",gamemode,"","","",dir,0,bundled,cache,"default",true,-1,java.util.Collections.emptySet(),java.util.Collections.emptyList(),java.util.Collections.emptyList());
     }
 
-    /** Monument block boxes: listed blocks, shapes and referenced regions; monument-named regions as fallback. */
-    static java.util.List<double[]> monumentBoxes(MapXml meta,List<Region> regions,int height,List<String> owners){
+    /** Monument block boxes: listed blocks, shapes and referenced regions; monument-named regions as fallback for Destroy-the-* maps. */
+    static java.util.List<double[]> monumentBoxes(MapXml meta,List<Region> regions,int height,List<String> owners,String gamemode){
         java.util.List<double[]> out=new ArrayList<>();
         for(String containerName:new String[]{"monuments","destroyables"}){
             Element container=meta.first(containerName);
             if(container!=null)collectGoals(container,meta,regions,height,out,owners);
         }
-        if(out.isEmpty())for(Region r:regions)if(norm(r.name).contains("monument"))
+        // CTW maps also name regions "monument" for their wool rooms; only Destroy-the-* maps own monuments.
+        if(out.isEmpty()&&norm(gamemode).startsWith("dt"))for(Region r:regions)if(norm(r.name).contains("monument"))
             addBox(out,owners,new double[]{r.min[0],r.min[1],r.min[2],r.max[0],r.max[1],r.max[2]},"");
         return out;
     }

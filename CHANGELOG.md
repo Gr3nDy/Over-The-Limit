@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.12.4
+
+- Reliable Chat: names with stacked rank flairs (up to 8 decoration characters, e.g. `*+✰*❖Name`) and names with a spaced nickname after the account (`❖Flamiix Focus Beanes`) are now recognised in team, party, PM, group and welcome lines and in chat bubbles, so those messages land in the right tab and their bubbles show again.
+- Reliable Chat: the Team or Party tab you picked now stays selected after sending a message or closing chat - the Y key no longer bounces back to the tab you were on before.
+- Reliable Chat: typing `/g`, `/t`, `/team` or `/party chat` with a message sets the channel for the messages that follow, and "Unknown command" / "Changed your chat setting..." replies stay in All as local notices instead of landing in a channel tab.
+- Reliable Chat: while the welcome gate is shut (lobby, or before a server's welcome heading is seen), the screen behaves as All and keeps your saved tab for when channels go live.
+- Fixed the `/stats` filter race where a slow response for an earlier Service/Series/Format choice could overwrite the newer one.
+- `/stats` now shows the player's friends as their real player heads; hover for a name and click a head (or the overflow count) to open their stats.
+- `/stats` player model can now be dragged to rotate, has a **Download Skin** button, and keeps a per-player skin history: up to 3 past-skin heads under the level plus a black head with the remaining count. Click a skin head to preview it on the 3D model.
+- The skateboard no longer changes your nametag while riding.
+- DTM monument outlines no longer appear on CTW maps such as Prisma CTW when a CTW region happens to be named "monument".
+- New master **OTL on/off** switch in the HUD editor. Turning it off unregisters every OTL feature (overlays, chat handling, sounds, extra keybinds, background links) and leaves only the P menu and `/otl`; the switch is global and is kept across profile switches.
+- `/otl` now checks for updates in the background and only reprints the version line when the answer changes, so it no longer freezes the game while contacting GitHub.
+- The updater reads release digests with the JSON parser, so `sha256:` entries are verified reliably.
+- Smaller download: bundled map previews are recompressed to 170px palette PNGs (OTL.jar 125 MB → 31.5 MB), and `OTL-source.jar` no longer carries duplicate entries (260 MB → 31 MB).
+
 ## v0.12.3
 
 - New **Event Subtitles** module (replaces CTW): PGM's pickup and capture broadcasts — wools in CTW, flags in CTF/KOTF/Touchdown, footballs in Touchdown — are redrawn as small action-bar subtitles above the hotbar, colours copied 1:1, movable in the HUD editor, with separate toggles for pickups, captures and hiding the broadcasts in chat. Matching is anchored to the real broadcast formats, so ordinary chat, player replies, party/PM lines and map tips can never turn into a subtitle or get hidden. Existing CTW choices carry over automatically.

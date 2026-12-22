@@ -35,7 +35,7 @@ final class RainDrops {
         public String getCommandName(){return "raindrops";}
         public String getCommandUsage(ICommandSender sender){return "/raindrops";}
         public int getRequiredPermissionLevel(){return 0;}
-        public void processCommand(ICommandSender sender,String[] args){INSTANCE.request(sender);}
+        public void processCommand(ICommandSender sender,String[] args){if(Otl.requireEnabled(sender))INSTANCE.request(sender);}
     };
 
     static final class Stats {

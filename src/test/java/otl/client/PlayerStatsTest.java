@@ -1,6 +1,8 @@
 package otl.client;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import static org.junit.Assert.*;
 
 public class PlayerStatsTest {
@@ -93,6 +95,69 @@ public class PlayerStatsTest {
         assertEquals(base.seriesList,fresh.seriesList);
         assertEquals(123355,base.kills);
         assertEquals(23970,base.matches);
+    }
+
+    @Test public void friendsAreParsedAndKeptInFilteredCopies(){
+        String page=PAGE.replace("\"groups\":[",
+            "\"friendships\":[{\"userUuid\":\"811c1b4c-e123-421d-b918-d8fed782c639\",\"username\":\"gabuski\"},"
+            +"{\"userUuid\":\"not-a-uuid\",\"username\":\"ItsAdo\"},{\"username\":\"\"},{\"userUuid\":\"60cf4bfd-6519-4e8c-a764-76f896f956fd\"}],"
+            +"\"groups\":[");
+        PlayerStats.Stats stats=PlayerStats.parse(page);
+        assertNotNull(stats);
+        assertEquals(2,stats.friends.size());
+        assertEquals("gabuski",stats.friends.get(0).name);
+        assertEquals("811c1b4c-e123-421d-b918-d8fed782c639",String.valueOf(stats.friends.get(0).uuid));
+        assertEquals("ItsAdo",stats.friends.get(1).name);
+        assertNull(stats.friends.get(1).uuid);
+        PlayerStats.Stats fresh=PlayerStats.filteredCopy(stats);
+        assertEquals(stats.friends,fresh.friends);
+        assertTrue(PlayerStats.parse(PAGE).friends.isEmpty());
+    }
+
+    @Rule public TemporaryFolder temp=new TemporaryFolder();
+
+    private static java.awt.image.BufferedImage skin(int rgb){
+        java.awt.image.BufferedImage image=new java.awt.image.BufferedImage(64,64,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for(int y=0;y<64;y++)for(int x=0;x<64;x++)image.setRGB(x,y,0xFF000000|rgb);
+        return image;
+    }
+
+    @Test public void skinHistoryKeepsNewestFirstWithoutDuplicates()throws Exception{
+        java.nio.file.Path dir=temp.newFolder("skins").toPath();
+        PlayerStats.Skin a=new PlayerStats.Skin(skin(0xAA0000),false);
+        PlayerStats.Skin b=new PlayerStats.Skin(skin(0x00AA00),false);
+        PlayerStats.Skin c=new PlayerStats.Skin(skin(0x0000AA),false);
+        java.util.List<PlayerStats.Skin> history=PlayerStats.rememberSkin(dir,a);
+        assertEquals(1,history.size());
+        history=PlayerStats.rememberSkin(dir,b);
+        history=PlayerStats.rememberSkin(dir,c);
+        assertEquals(3,history.size());
+        assertEquals(0x0000AA,history.get(0).image.getRGB(0,0)&0xFFFFFF);
+        assertEquals(0x00AA00,history.get(1).image.getRGB(0,0)&0xFFFFFF);
+        assertEquals(0xAA0000,history.get(2).image.getRGB(0,0)&0xFFFFFF);
+        history=PlayerStats.rememberSkin(dir,a);
+        assertEquals(3,history.size());
+        assertEquals(0xAA0000,history.get(0).image.getRGB(0,0)&0xFFFFFF);
+        assertEquals(0x0000AA,history.get(1).image.getRGB(0,0)&0xFFFFFF);
+        assertEquals(0x00AA00,history.get(2).image.getRGB(0,0)&0xFFFFFF);
+        // Reloading from disk (current==null) keeps the same order.
+        history=PlayerStats.rememberSkin(dir,null);
+        assertEquals(3,history.size());
+        assertEquals(0xAA0000,history.get(0).image.getRGB(0,0)&0xFFFFFF);
+        assertEquals(0x0000AA,history.get(1).image.getRGB(0,0)&0xFFFFFF);
+        assertEquals(0x00AA00,history.get(2).image.getRGB(0,0)&0xFFFFFF);
+    }
+
+    @Test public void skinHistoryCapsAt24AndDeletesOldFiles()throws Exception{
+        java.nio.file.Path dir=temp.newFolder("many").toPath();
+        java.util.List<PlayerStats.Skin> history=null;
+        for(int i=0;i<30;i++)history=PlayerStats.rememberSkin(dir,new PlayerStats.Skin(skin(i+1),false));
+        assertEquals(PlayerStats.SKIN_HISTORY_MAX,history.size());
+        assertEquals(30,history.get(0).image.getRGB(0,0)&0xFFFFFF);
+        assertEquals(30-23,history.get(history.size()-1).image.getRGB(0,0)&0xFFFFFF);
+        java.io.File[] files=dir.toFile().listFiles((d,n)->n.endsWith(".png"));
+        assertNotNull(files);
+        assertEquals(PlayerStats.SKIN_HISTORY_MAX,files.length);
     }
 
     @Test public void namesAreMinecraftNamesOnly(){

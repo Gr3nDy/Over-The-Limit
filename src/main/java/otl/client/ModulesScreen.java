@@ -246,6 +246,7 @@ final class ModulesScreen extends GuiScreen {
     }
     /** "Online" plus how many other OTL users are on this server, e.g. "Online \u00b7 3". */
     private String serviceLabel(){
+        if(!UtilitySettings.enabled())return "OTL off";
         int status=OtlService.status();
         String label=OtlService.statusLabel(status);
         if(status==OtlService.ONLINE)label=label+" \u00b7 "+OtlPresence.here().size();
@@ -253,6 +254,7 @@ final class ModulesScreen extends GuiScreen {
     }
     /** The player list, as the tooltip behind the light: the other OTL users standing here. */
     private List<String> serviceTip(){
+        if(!UtilitySettings.enabled())return Collections.singletonList("OTL is turned off. Press P and use the switch in the HUD editor.");
         List<String> tip=new ArrayList<>();
         int status=OtlService.status();
         List<String> here=OtlPresence.here();
@@ -279,11 +281,12 @@ final class ModulesScreen extends GuiScreen {
         int labelWidth=fontRendererObj.getStringWidth(label);
         int left=Math.max(bodyX()+120,serviceLeft(search.xPosition-17,labelWidth));
         int top=serviceTop(y);
+        boolean on=UtilitySettings.enabled();
         int status=OtlService.status();
         boolean hover=BedrockUi.hit(mx,my,left-3,top-4,labelWidth+16,15);
-        BedrockUi.rounded(left,top,6,6,2,OtlService.statusColour(status));
+        BedrockUi.rounded(left,top,6,6,2,on?OtlService.statusColour(status):0xFF888888);
         drawString(fontRendererObj,label,left+10,top-1,
-            status==OtlService.ONLINE||hover?BedrockUi.TEXT:BedrockUi.DIM);
+            on&&(status==OtlService.ONLINE||hover)?BedrockUi.TEXT:BedrockUi.DIM);
         if(hover)drawHoveringText(serviceTip(),mx,my);
     }
     private void drawCards(int mx,int my){

@@ -72,7 +72,7 @@ final class PlayerAnim {
 
     static boolean enabled(){
         UtilitySettings.load();
-        return UtilitySettings.playerAnimation;
+        return UtilitySettings.enabled()&&UtilitySettings.playerAnimation;
     }
 
     static boolean skating(){

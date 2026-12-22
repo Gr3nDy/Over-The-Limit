@@ -36,13 +36,15 @@ final class Profiles {
         JsonObject next=readProfile(file(target));
         if(next==null)return;
         UtilitySettings.save();
-        // Speech-bubble prefs are global: preserve them across profile switches.
+        // Speech-bubble prefs and the master power switch are global: preserve them across profile switches.
         boolean keepBubbles=UtilitySettings.bubbles,keepBubbleChat=UtilitySettings.bubbleTeamAndChat;
         int keepChars=UtilitySettings.bubbleCharacters,keepSeconds=UtilitySettings.bubbleSeconds;
+        boolean keepEnabled=UtilitySettings.otlEnabled;
         UtilitySettings.resetDefaults();
         UtilitySettings.read(next);
         UtilitySettings.bubbles=keepBubbles;UtilitySettings.bubbleTeamAndChat=keepBubbleChat;
         UtilitySettings.bubbleCharacters=keepChars;UtilitySettings.bubbleSeconds=keepSeconds;
+        UtilitySettings.otlEnabled=keepEnabled;
         UtilitySettings.profile=target;
         UtilitySettings.save();
         UtilitySettings.applyChatBackground();

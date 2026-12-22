@@ -19,9 +19,9 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraft.client.resources.*;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid="otl",name="Over The Limit",version="0.12.3",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
+@Mod(modid="otl",name="Over The Limit",version="0.12.4",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
 public final class Otl {
-    static final String VERSION="0.12.3";
+    static final String VERSION="0.12.4";
     /** Registered in preinit so the version is readable even if a later mod hook fails. */
     static final CommandBase VERSION_COMMAND=new CommandBase(){
         public String getCommandName(){return "otl";}
@@ -44,16 +44,42 @@ public final class Otl {
         public String getCommandName(){return "maps";}
         public String getCommandUsage(ICommandSender sender){return "/maps";}
         public int getRequiredPermissionLevel(){return 0;}
-        public void processCommand(ICommandSender sender,String[] args){MinecraftAccess.get().displayGuiScreen(new MapGalleryScreen(null));}
+        public void processCommand(ICommandSender sender,String[] args){if(!requireEnabled(sender))return;MinecraftAccess.get().displayGuiScreen(new MapGalleryScreen(null));}
     };
     @Mod.EventHandler public void preInit(FMLPreInitializationEvent event){
+        INSTANCE=this;
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(VERSION_COMMAND);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(GALLERY_COMMAND);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(RainDrops.COMMAND);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(SkateboardSkins.COMMAND);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(PlayerStats.COMMAND);
-        FMLCommonHandler.instance().bus().register(SkateboardSkins.INSTANCE);
-        UpdateNotice.request();
+    }
+    static Otl INSTANCE;
+    /** Every feature listener; the master switch registers or removes this whole list. */
+    private final java.util.List<Object> features=new java.util.ArrayList<>();
+    private boolean featuresOn;
+    static boolean requireEnabled(ICommandSender sender){
+        if(UtilitySettings.enabled())return true;
+        sender.addChatMessage(new ChatComponentText("\u00a7cOver The Limit is turned off. Press P and use the switch in the HUD editor."));
+        return false;
+    }
+    private void feature(Object listener){features.add(listener);if(featuresOn)MinecraftForge.EVENT_BUS.register(listener);}
+    static void setOtlEnabled(boolean on){
+        UtilitySettings.load();UtilitySettings.otlEnabled=on;UtilitySettings.save();
+        if(INSTANCE!=null)INSTANCE.syncFeatures();
+    }
+    private void syncFeatures(){
+        boolean on=UtilitySettings.enabled();
+        if(on==featuresOn)return;
+        featuresOn=on;
+        for(Object listener:features){
+            if(on)MinecraftForge.EVENT_BUS.register(listener);else MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+        if(on){UpdateNotice.request();return;}
+        PlayerAnim.clear();SkateSkin.endFrame();BowAccuracy.INSTANCE.reset();KillConfirm.state.clear();
+        OtlService.stop();OtlPresence.reset();
+        for(java.util.Map.Entry<RenderPlayer,net.minecraft.client.model.ModelBase> entry:vanillaPlayerModels.entrySet())
+            setMainModel(entry.getKey(),entry.getValue());
     }
     private final KeyBinding modules=new KeyBinding("key.otl.modules",Keyboard.KEY_P,"key.categories.otl");
     private final KeyBinding teamChat=new KeyBinding("key.otl.team_chat",Keyboard.KEY_Y,"key.categories.otl");
@@ -64,61 +90,45 @@ public final class Otl {
     private final java.util.Map<RenderPlayer,net.minecraft.client.model.ModelBase> vanillaPlayerModels=new java.util.HashMap<>();
     private final java.util.Map<RenderPlayer,AnimatedModelPlayer> animatedPlayerModels=new java.util.HashMap<>();
     @Mod.EventHandler public void init(FMLInitializationEvent event) {
+        UtilitySettings.load();featuresOn=UtilitySettings.enabled();
         ClientRegistry.registerKeyBinding(modules);
         ClientRegistry.registerKeyBinding(teamChat);
         ClientRegistry.registerKeyBinding(partyChat);
         ClientRegistry.registerKeyBinding(minimap);
         ClientRegistry.registerKeyBinding(minimapZoom);
         ClientRegistry.registerKeyBinding(skateboard);
-        MinecraftForge.EVENT_BUS.register(ReliableChat.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(KillFeed.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(KillConfirm.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(BowOptimizer.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(BowAccuracy.INSTANCE);
-        FMLCommonHandler.instance().bus().register(BowAccuracy.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(Minimap.INSTANCE);
-        FMLCommonHandler.instance().bus().register(Minimap.INSTANCE);
-        FMLCommonHandler.instance().bus().register(KillConfirm.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(MapPreview.INSTANCE);
-        FMLCommonHandler.instance().bus().register(MapPreview.INSTANCE);
+        feature(ReliableChat.INSTANCE);
+        feature(KillFeed.INSTANCE);
+        feature(KillConfirm.INSTANCE);
+        feature(BowOptimizer.INSTANCE);
+        feature(BowAccuracy.INSTANCE);
+        feature(Minimap.INSTANCE);
+        feature(MapPreview.INSTANCE);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(MapPreview.COMMAND);
-        FMLCommonHandler.instance().bus().register(ReliableChat.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(Regions.INSTANCE);
-        FMLCommonHandler.instance().bus().register(Regions.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(VoteBook.INSTANCE);
-        FMLCommonHandler.instance().bus().register(VoteBook.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(AutoGg.INSTANCE);
-        FMLCommonHandler.instance().bus().register(AutoGg.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(TeamBar.INSTANCE);
-        FMLCommonHandler.instance().bus().register(LeftHand.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(TeamBubbles.INSTANCE);
-        FMLCommonHandler.instance().bus().register(TeamBubbles.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(Touchdown.INSTANCE);
-        FMLCommonHandler.instance().bus().register(Touchdown.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(TouchdownCard.INSTANCE);
-        FMLCommonHandler.instance().bus().register(TouchdownCard.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(BallTrail.INSTANCE);
-        FMLCommonHandler.instance().bus().register(BallTrail.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(CtfFlags.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(EventSubtitles.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(BoatHud.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(DtmMonuments.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(BallParticles.INSTANCE);
-        FMLCommonHandler.instance().bus().register(BallParticles.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(ArrowParticles.INSTANCE);
-        FMLCommonHandler.instance().bus().register(ArrowParticles.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(SkateScore.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(TabListMenu.INSTANCE);
-        FMLCommonHandler.instance().bus().register(TabListMenu.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(UpdateNotice.INSTANCE);
-        FMLCommonHandler.instance().bus().register(UpdateNotice.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(RainDrops.INSTANCE);
-        FMLCommonHandler.instance().bus().register(RainDrops.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(PlayerAnim.INSTANCE);
-        FMLCommonHandler.instance().bus().register(PlayerAnim.INSTANCE);
-        FMLCommonHandler.instance().bus().register(PlayerStats.INSTANCE);
+        feature(Regions.INSTANCE);
+        feature(VoteBook.INSTANCE);
+        feature(AutoGg.INSTANCE);
+        feature(TeamBar.INSTANCE);
+        feature(LeftHand.INSTANCE);
+        feature(TeamBubbles.INSTANCE);
+        feature(Touchdown.INSTANCE);
+        feature(TouchdownCard.INSTANCE);
+        feature(BallTrail.INSTANCE);
+        feature(CtfFlags.INSTANCE);
+        feature(EventSubtitles.INSTANCE);
+        feature(BoatHud.INSTANCE);
+        feature(DtmMonuments.INSTANCE);
+        feature(BallParticles.INSTANCE);
+        feature(ArrowParticles.INSTANCE);
+        feature(SkateScore.INSTANCE);
+        feature(TabListMenu.INSTANCE);
+        feature(UpdateNotice.INSTANCE);
+        feature(RainDrops.INSTANCE);
+        feature(PlayerAnim.INSTANCE);
+        feature(PlayerStats.INSTANCE);
+        feature(SkateboardSkins.INSTANCE);
         installTouchdown();
-        FMLCommonHandler.instance().bus().register(this);MinecraftForge.EVENT_BUS.register(this);
+        MinecraftForge.EVENT_BUS.register(this);
         net.minecraft.client.renderer.entity.RenderManager rm=MinecraftAccess.get().getRenderManager();
         if(rm!=null)for(java.util.Map.Entry<String,RenderPlayer> entry:rm.getSkinMap().entrySet()){
             RenderPlayer renderer=entry.getValue();
@@ -135,13 +145,7 @@ public final class Otl {
             // during a swap), so it is also the right time to retry one that did.
             ObjSkateboard.reset();
         });
-    }
-
-    /** Specials.Pre is the concrete subclass: the bus cannot instantiate the abstract Specials. */
-    @SubscribeEvent
-    public void skateNameplate(net.minecraftforge.client.event.RenderLivingEvent.Specials.Pre event){
-        Minecraft mc=MinecraftAccess.get();
-        if(mc.thePlayer!=null&&event.entity==mc.thePlayer&&PlayerAnim.skating())event.setCanceled(true);
+        if(featuresOn)UpdateNotice.request();
     }
 
     @SubscribeEvent(priority=net.minecraftforge.fml.common.eventhandler.EventPriority.HIGHEST)
@@ -230,17 +234,25 @@ public final class Otl {
     }
     @SubscribeEvent(priority=net.minecraftforge.fml.common.eventhandler.EventPriority.LOWEST,receiveCanceled=true)
     public void chat(net.minecraftforge.client.event.ClientChatReceivedEvent event){
-        if(event.type!=2)ServerScope.observe(ChatRules.plain(event.message.getFormattedText()));
+        if(UtilitySettings.enabled()&&event.type!=2)ServerScope.observe(ChatRules.plain(event.message.getFormattedText()));
     }
     @SubscribeEvent public void key(InputEvent.KeyInputEvent event){
-        if(minimap.isPressed()){Minimap.INSTANCE.cycleView();return;}
-        if(minimapZoom.isPressed()){Minimap.INSTANCE.cycleZoom();return;}
-        if(skateboard.isPressed()){LockerWheel.open(MinecraftAccess.get(),skateboard.getKeyCode());return;}
-        if(teamChat.isPressed()){ReliableChat.openChannel(ChatRules.TEAM);return;}
-        if(partyChat.isPressed()){ReliableChat.openChannel(ChatRules.PARTY);return;}
+        if(UtilitySettings.enabled()){
+            if(minimap.isPressed()){Minimap.INSTANCE.cycleView();return;}
+            if(minimapZoom.isPressed()){Minimap.INSTANCE.cycleZoom();return;}
+            if(skateboard.isPressed()){LockerWheel.open(MinecraftAccess.get(),skateboard.getKeyCode());return;}
+            if(teamChat.isPressed()){ReliableChat.openChannel(ChatRules.TEAM);return;}
+            if(partyChat.isPressed()){ReliableChat.openChannel(ChatRules.PARTY);return;}
+        }
         openMenu();
     }
-    @SubscribeEvent public void mouse(InputEvent.MouseInputEvent event){if(minimap.isPressed()){Minimap.INSTANCE.cycleView();return;}if(minimapZoom.isPressed()){Minimap.INSTANCE.cycleZoom();return;}openMenu();}
+    @SubscribeEvent public void mouse(InputEvent.MouseInputEvent event){
+        if(UtilitySettings.enabled()){
+            if(minimap.isPressed()){Minimap.INSTANCE.cycleView();return;}
+            if(minimapZoom.isPressed()){Minimap.INSTANCE.cycleZoom();return;}
+        }
+        openMenu();
+    }
     private void openMenu(){
         Minecraft mc=MinecraftAccess.get();
         boolean pressed=modules.isPressed();
@@ -249,7 +261,7 @@ public final class Otl {
     }
     @SubscribeEvent public void tick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent event){
         Minecraft mc=MinecraftAccess.get();
-        if(event.phase!=net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END||mc.theWorld==null)return;
+        if(event.phase!=net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END||mc.theWorld==null||!UtilitySettings.enabled())return;
         for(net.minecraft.entity.player.EntityPlayer p:new java.util.ArrayList<net.minecraft.entity.player.EntityPlayer>(mc.theWorld.playerEntities))PlayerSignals.tick(p);
         OtlPresence.tick();
     }

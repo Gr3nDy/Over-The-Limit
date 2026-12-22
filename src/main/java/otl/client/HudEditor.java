@@ -16,10 +16,12 @@ final class HudEditor extends GuiScreen {
         buttonList.add(new NeutralButton(0,modsX(),modsY(),MODS_W,MODS_H,"Mods",false,70));
     }
     /** The Mods and Cosmetic buttons sit as one pair, centred; the shirt is the icon-only half. */
-    private static final int MODS_W=90,MODS_H=22,SHIRT=MODS_H;
+    private static final int MODS_W=90,MODS_H=22,SHIRT=MODS_H,POWER_W=92,POWER_H=18;
     private int cosmeticX(){return width/2-(SHIRT+4+MODS_W)/2;}
     private int modsX(){return cosmeticX()+SHIRT+4;}
     private int modsY(){return height/2-MODS_H/2;}
+    private int powerX(){return width/2-POWER_W/2;}
+    private int powerY(){return height/2-50;}
     static HudLayout.Rect bounds(String id){
         if(HudLayout.KILLS.equals(id))return KillFeed.bounds();
         if(HudLayout.TABS.equals(id))return ReliableChat.tabBounds();
@@ -34,7 +36,7 @@ final class HudEditor extends GuiScreen {
         if(HudLayout.SUBTITLES.equals(id))return EventSubtitles.bounds();
         return ReliableChat.tabBounds();
     }
-    private boolean enabled(String id){return HudLayout.TEAM_BAR.equals(id)?UtilitySettings.teamBar:HudLayout.CARD.equals(id)?UtilitySettings.touchdown&&UtilitySettings.touchdownCard:HudLayout.MINIMAP.equals(id)?UtilitySettings.minimap:HudLayout.REGION.equals(id)?UtilitySettings.regionHud:HudLayout.BOW.equals(id)?UtilitySettings.bowAccuracy:HudLayout.CONFIRM.equals(id)?UtilitySettings.killConfirm:HudLayout.KILLS.equals(id)?UtilitySettings.killFeed:HudLayout.SKATE.equals(id)?UtilitySettings.skateScore:HudLayout.BOAT.equals(id)?UtilitySettings.boatHud:HudLayout.SUBTITLES.equals(id)?UtilitySettings.subtitles:UtilitySettings.showTabChat;}
+    private boolean enabled(String id){if(!UtilitySettings.enabled())return false;return HudLayout.TEAM_BAR.equals(id)?UtilitySettings.teamBar:HudLayout.CARD.equals(id)?UtilitySettings.touchdown&&UtilitySettings.touchdownCard:HudLayout.MINIMAP.equals(id)?UtilitySettings.minimap:HudLayout.REGION.equals(id)?UtilitySettings.regionHud:HudLayout.BOW.equals(id)?UtilitySettings.bowAccuracy:HudLayout.CONFIRM.equals(id)?UtilitySettings.killConfirm:HudLayout.KILLS.equals(id)?UtilitySettings.killFeed:HudLayout.SKATE.equals(id)?UtilitySettings.skateScore:HudLayout.BOAT.equals(id)?UtilitySettings.boatHud:HudLayout.SUBTITLES.equals(id)?UtilitySettings.subtitles:UtilitySettings.showTabChat;}
     private static int size(String id){return HudLayout.CARD.equals(id)?100:HudLayout.BOAT.equals(id)?UtilitySettings.boatHudSize:HudLayout.SUBTITLES.equals(id)?100:HudLayout.TEAM_BAR.equals(id)?UtilitySettings.teamBarSize:HudLayout.MINIMAP.equals(id)?UtilitySettings.minimapSize:HudLayout.REGION.equals(id)?100:HudLayout.SKATE.equals(id)?UtilitySettings.skateComboScale:HudLayout.BOW.equals(id)?UtilitySettings.bowAccuracySize:HudLayout.CONFIRM.equals(id)?UtilitySettings.killConfirmSize:HudLayout.KILLS.equals(id)?UtilitySettings.killFeedSize:UtilitySettings.tabHudSize;}
     private static void size(String id,int value){if(HudLayout.CARD.equals(id))return;if(HudLayout.TEAM_BAR.equals(id))UtilitySettings.teamBarSize=value;else if(HudLayout.MINIMAP.equals(id))UtilitySettings.minimapSize=value;else if(HudLayout.REGION.equals(id))return;else if(HudLayout.BOAT.equals(id))UtilitySettings.boatHudSize=value;else if(HudLayout.SUBTITLES.equals(id))return;else if(HudLayout.SKATE.equals(id))UtilitySettings.skateComboScale=value;else if(HudLayout.BOW.equals(id))UtilitySettings.bowAccuracySize=value;else if(HudLayout.CONFIRM.equals(id))UtilitySettings.killConfirmSize=value;else if(HudLayout.KILLS.equals(id))UtilitySettings.killFeedSize=value;else UtilitySettings.tabHudSize=value;}
     /** Only widgets whose module is on get a frame here; the desk is where modules turn on. */
@@ -68,6 +70,7 @@ final class HudEditor extends GuiScreen {
         if(b.id==0)mc.displayGuiScreen(new ModulesScreen(this));
     }
     protected void mouseClicked(int mx,int my,int button)throws IOException{
+        if(button==0&&BedrockUi.hit(mx,my,powerX(),powerY(),POWER_W,POWER_H)){Otl.setOtlEnabled(!UtilitySettings.enabled());return;}
         if(button==0&&BedrockUi.hit(mx,my,cosmeticX(),modsY(),SHIRT,SHIRT)){
             mc.displayGuiScreen(new LockerScreen(this));return;
         }
@@ -123,6 +126,17 @@ final class HudEditor extends GuiScreen {
         }
         if(guideX>=0)drawRect(guideX,0,guideX+1,height,0xAA7DDFFF);
         if(guideY>=0)drawRect(0,guideY,width,guideY+1,0xAA7DDFFF);
+        int px=powerX(),py=powerY();boolean master=UtilitySettings.enabled(),powerHot=BedrockUi.hit(mx,my,px,py,POWER_W,POWER_H);
+        int powerColor=master?0xFF62D26F:0xFF888888;
+        drawRect(px,py,px+POWER_W,py+POWER_H,0xDD202020);
+        drawRect(px,py,px+POWER_W,py+1,powerColor);drawRect(px,py+POWER_H-1,px+POWER_W,py+POWER_H,powerColor);
+        drawRect(px,py,px+1,py+POWER_H,powerColor);drawRect(px+POWER_W-1,py,px+POWER_W,py+POWER_H,powerColor);
+        int tx=px+7,ty=py+5;
+        drawRect(tx,ty,tx+22,ty+8,master?0xFF62D26F:0xFF555555);
+        int kx=master?tx+14:tx;
+        drawRect(kx,ty-1,kx+8,ty+9,0xFFF4F1E8);
+        drawString(fontRendererObj,master?"OTL on":"OTL off",px+36,py+5,master?0xFFFFFFFF:0xFFAAAAAA);
+        if(powerHot)hover="Turn all OTL features "+(master?"off":"on")+" (P still opens this menu)";
         drawCenteredString(fontRendererObj,"HUD editor",width/2,height/2-27,0xFFFFFFFF);
         drawCenteredString(fontRendererObj,"Drag / resize corners | Shift bypasses snap",width/2,height/2+17,0xFFCCCCCC);
         int bx=cosmeticX(),by=modsY(),bs=SHIRT;

@@ -122,6 +122,18 @@ public class DtmMonumentsTest {
         assertFalse(map.monuments.isEmpty());
     }
 
+    /** CTW maps name their wool rooms "monument"; they must not become DTM monument boxes. */
+    @Test public void ctwMonumentRegionsAreNotMonuments(){
+        MapInfo map=MapInfo.read("ctw/prisma_ctw",true,null,id->null);
+        assertTrue(boxes(map.monuments),map.monuments.isEmpty());
+    }
+
+    /** The fallback still reads DTM maps that only define a monument-named region union. */
+    @Test public void dtmMonumentRegionFallbackStillWorks(){
+        MapInfo map=MapInfo.read("mixed/avant_garde",true,null,id->null);
+        assertFalse(map.monuments.isEmpty());
+    }
+
     /** Ancient writes both monument cuboids with swapped min/max corners; both must survive. */
     @Test public void ancientMonumentsAreBothParsed(){
         MapInfo map=MapInfo.read("dtcm/ancient",true,null,id->null);

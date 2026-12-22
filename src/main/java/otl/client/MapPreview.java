@@ -73,6 +73,7 @@ final class MapPreview {
         public String getCommandUsage(ICommandSender sender){return "/map [name]";}
         public int getRequiredPermissionLevel(){return 0;}
         public void processCommand(ICommandSender sender,String[] args){
+            if(!Otl.requireEnabled(sender))return;
             String command="/map"+(args.length==0?"":" "+String.join(" ",args));
             noteMapCommand();
             if(!INSTANCE.queueCommand(command))MinecraftAccess.get().thePlayer.sendChatMessage(command);

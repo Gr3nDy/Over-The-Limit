@@ -129,6 +129,20 @@ public class UtilitySettingsProfileTest {
             assertEquals(50,UtilitySettings.teamBarDeadOpacity);
         }finally{UtilitySettings.teamBarDeadOpacity=before;}
     }
+    @Test public void masterTogglePersistsGloballyAndProfilesCannotOverrideIt(){
+        boolean before=UtilitySettings.otlEnabled;
+        try{
+            assertTrue(UtilitySettings.enabled());
+            assertFalse(UtilitySettings.DEFAULTS.has("otl_enabled"));
+            JsonObject settings=new JsonObject();settings.addProperty("otl_enabled",false);
+            UtilitySettings.read(settings);
+            assertFalse(UtilitySettings.enabled());
+            assertFalse(UtilitySettings.snapshot().get("otl_enabled").getAsBoolean());
+            assertFalse(UtilitySettings.profileSnapshot().has("otl_enabled"));
+            UtilitySettings.read(UtilitySettings.DEFAULTS);
+            assertFalse("reset defaults must not turn OTL back on",UtilitySettings.enabled());
+        }finally{UtilitySettings.otlEnabled=before;}
+    }
     @Test public void factoryDefaultsAreCapturedForNewProfiles()throws Exception{
         Field field=UtilitySettings.class.getDeclaredField("DEFAULTS");field.setAccessible(true);
         JsonObject defaults=(JsonObject)field.get(null);

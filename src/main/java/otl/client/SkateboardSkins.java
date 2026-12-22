@@ -40,6 +40,7 @@ final class SkateboardSkins {
         public String getCommandUsage(ICommandSender sender){return "/skateboard ["+String.join("|",NAMES)+"|next]";}
         public boolean canCommandSenderUseCommand(ICommandSender sender){return true;}
         public void processCommand(ICommandSender sender,String[] args){
+            if(!Otl.requireEnabled(sender))return;
             if(args.length==0){openPending=true;return;}
             if("next".equalsIgnoreCase(args[0]))UtilitySettings.skateSkin=(skin()+1)%COUNT;
             else{

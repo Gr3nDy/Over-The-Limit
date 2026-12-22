@@ -27,7 +27,7 @@ final class Touchdown {
     private static String welcomeTitle;
     private Touchdown(){}
 
-    static boolean active(){return UtilitySettings.touchdown&&ReliableChat.fullChat()&&(mapKnown?mapTouchdown:ballSeen);}
+    static boolean active(){return UtilitySettings.enabled()&&UtilitySettings.touchdown&&ReliableChat.fullChat()&&(mapKnown?mapTouchdown:ballSeen);}
     static boolean modelActive(){return UtilitySettings.touchdownFootball3d&&active();}
 
     @SubscribeEvent(priority=EventPriority.LOWEST,receiveCanceled=true)
