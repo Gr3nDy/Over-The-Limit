@@ -35,9 +35,9 @@ final class PlayerStatsMatchScreen extends GuiScreen {
     private final List<int[]> headerBoxes=new ArrayList<>();
     private final List<Object[]> nameBoxes=new ArrayList<>();
     private final List<Object[]> chartHeadBoxes=new ArrayList<>();
-    private String chartHoverName;
+    private String chartHoverName,pointerTip,frameHot,growKey;
     private int chartHoverSlot=-1;
-    private long chartHoverSince;
+    private long chartHoverSince,growSince,frameNow;
     private int[] backBox,prevBox,nextBox;
     private int[] titleBox,mapTitleBox,confirmCopyBox,confirmCancelBox,confirmOpenBox;
     private boolean confirmOpen;
@@ -143,7 +143,7 @@ final class PlayerStatsMatchScreen extends GuiScreen {
         backBox=null;prevBox=null;nextBox=null;titleBox=null;mapTitleBox=null;
         confirmCopyBox=null;confirmCancelBox=null;confirmOpenBox=null;
         nameBoxes.clear();chartHeadBoxes.clear();
-        chartHoverName=null;
+        chartHoverName=null;pointerTip=null;frameHot=null;frameNow=System.currentTimeMillis();
         drawRect(0,0,width,height,0x80101010);
         int px=panelX(),py=panelY(),pw=panelW(),ph=panelH();
         BedrockUi.rounded(px,py,pw,ph,4,BedrockUi.PANEL);
@@ -156,13 +156,13 @@ final class PlayerStatsMatchScreen extends GuiScreen {
         PlayerStats.MatchDetail d=detail;
         String id=d!=null&&d.matchId!=null?d.matchId:(entry!=null&&entry.matchId!=null?entry.matchId:"?");
         String headerText="Match #"+id;
-        if(d!=null&&d.map!=null&&!d.map.isEmpty())headerText+=" - "+d.map;
         int titleMax=Math.max(20,px+pw-10-(px+28));
         boolean linkable=matchUrl(currentId())!=null;
         boolean titleHot=linkable&&!confirmOpen&&BedrockUi.hit(mx,my,px+28,py+5,titleMax,14);
-        PlayerStatsScreen.drawFitted(fontRendererObj,headerText,px+28,py+9,titleMax,
-            titleHot?BedrockUi.ACCENT:BedrockUi.TEXT,false);
+        drawGrown(headerText,px+28,py+13,titleMax,hoverGrow("title",titleHot),
+            titleHot?BedrockUi.ACCENT:BedrockUi.TEXT);
         if(linkable)titleBox=new int[]{px+28,py+5,titleMax,14};
+        if(titleHot)pointerTip="Open match in browser";
         drawRect(px+8,py+22,px+pw-8,py+23,BedrockUi.EDGE);
         if(d==null){
             String msg=loaded?"Could not load match details.":"Loading match details...";
@@ -176,8 +176,10 @@ final class PlayerStatsMatchScreen extends GuiScreen {
             return;
         }
         drawMatch(d,px,py,pw,mx,my);
+        if(frameHot==null)growKey=null;
         super.drawScreen(mx,my,f);
         if(chartHoverName!=null&&!confirmOpen)drawChartNameTag(chartHoverName,mx,my);
+        if(pointerTip!=null&&!confirmOpen)drawTooltip(pointerTip,mx,my);
         if(confirmOpen)drawConfirm(mx,my);
     }
 
@@ -192,6 +194,44 @@ final class PlayerStatsMatchScreen extends GuiScreen {
         drawString(fontRendererObj,name,x+4,y+2,BedrockUi.TEXT);
     }
 
+    /** Small cursor tooltip for clickable links, kept inside the match panel. */
+    private void drawTooltip(String text,int mx,int my){
+        int tw=fontRendererObj.getStringWidth(text);
+        int w=tw+8,h=11;
+        int x=Math.max(panelX()+2,Math.min(panelX()+panelW()-w-2,mx-w/2));
+        int y=my+12;
+        if(y+h>panelY()+panelH()-2)y=my-14;
+        BedrockUi.rounded(x,y,w,h,2,OPAQUE_PANEL);
+        BedrockUi.outline(x,y,w,h,BedrockUi.ACCENT);
+        drawString(fontRendererObj,text,x+4,y+2,BedrockUi.TEXT);
+    }
+
+    /** 0..1 growth of the hovered element, eased over 140ms like the chart heads. */
+    private float hoverGrow(String key,boolean hot){
+        if(!hot)return 0f;
+        frameHot=key;
+        if(!key.equals(growKey)){growKey=key;growSince=frameNow;}
+        return Math.min(1f,(frameNow-growSince)/140f);
+    }
+
+    /** Draws text left-aligned around yCenter, growing to 1.2x while hovered and staying inside maxW. */
+    private void drawGrown(String text,int x,int yCenter,int maxW,float grow,int color){
+        int tw=fontRendererObj.getStringWidth(text);
+        if(tw<=0||maxW<=0)return;
+        float scale=1f+0.2f*grow;
+        if(tw*scale>maxW)scale=Math.max(1f,(float)maxW/tw);
+        if(scale<=1.01f){
+            PlayerStatsScreen.drawFitted(fontRendererObj,text,x,yCenter-4,maxW,color,false);
+            return;
+        }
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x,yCenter-4f*scale,0f);
+        GlStateManager.scale(scale,scale,1f);
+        fontRendererObj.drawString(text,0,0,color,true);
+        GlStateManager.popMatrix();
+        GlStateManager.color(1f,1f,1f,1f);
+    }
+
     /** Modal asking whether to open the match page on oc.tc; includes Copy Link. */
     private void drawConfirm(int mx,int my){
         String url=matchUrl(currentId());
@@ -203,25 +243,24 @@ final class PlayerStatsMatchScreen extends GuiScreen {
         BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
         drawString(fontRendererObj,"Open match in browser?",x+10,y+8,BedrockUi.TEXT);
         PlayerStatsScreen.drawFitted(fontRendererObj,url,x+10,y+22,w-20,BedrockUi.MUTED,false);
-        int bh=14,by=y+h-22,copyW=64,cancelW=44,openW=44,gap=4;
-        int total=copyW+cancelW+openW+gap*2,bx=x+(w-total)/2;
-        confirmCopyBox=new int[]{bx,by,copyW,bh};
-        boolean copyHot=BedrockUi.hit(mx,my,bx,by,copyW,bh);
-        BedrockUi.rounded(bx,by,copyW,bh,2,copyHot?0xFF2C3444:BedrockUi.SLOT);
-        BedrockUi.outline(bx,by,copyW,bh,copyHot?BedrockUi.ACCENT:BedrockUi.EDGE);
-        drawCenteredString(fontRendererObj,"Copy Link",bx+copyW/2,by+3,copyHot?BedrockUi.ACCENT:BedrockUi.TEXT);
-        int cx=bx+copyW+gap;
-        confirmCancelBox=new int[]{cx,by,cancelW,bh};
-        boolean cancelHot=BedrockUi.hit(mx,my,cx,by,cancelW,bh);
-        BedrockUi.rounded(cx,by,cancelW,bh,2,cancelHot?0xFF2C3444:BedrockUi.SLOT);
-        BedrockUi.outline(cx,by,cancelW,bh,cancelHot?BedrockUi.ACCENT:BedrockUi.EDGE);
-        drawCenteredString(fontRendererObj,"Cancel",cx+cancelW/2,by+3,cancelHot?BedrockUi.ACCENT:BedrockUi.TEXT);
-        int ox=cx+cancelW+gap;
-        confirmOpenBox=new int[]{ox,by,openW,bh};
-        boolean openHot=BedrockUi.hit(mx,my,ox,by,openW,bh);
-        BedrockUi.rounded(ox,by,openW,bh,2,openHot?0x4059B36B:BedrockUi.SLOT);
-        BedrockUi.outline(ox,by,openW,bh,openHot?BedrockUi.ACCENT:BedrockUi.EDGE);
-        drawCenteredString(fontRendererObj,"Open",ox+openW/2,by+3,openHot?BedrockUi.ACCENT:BedrockUi.TEXT);
+        // Footer buttons in order: Open, Copy Link, Cancel.
+        int gap=6,bw=(w-20-gap*2)/3,bh=14,by=y+h-22,bx=x+10;
+        confirmOpenBox=new int[]{bx,by,bw,bh};
+        boolean openHot=BedrockUi.hit(mx,my,bx,by,bw,bh);
+        BedrockUi.rounded(bx,by,bw,bh,2,openHot?0x4059B36B:BedrockUi.SLOT);
+        BedrockUi.outline(bx,by,bw,bh,openHot?BedrockUi.ACCENT:BedrockUi.EDGE);
+        drawCenteredString(fontRendererObj,"Open",bx+bw/2,by+3,openHot?BedrockUi.ACCENT:BedrockUi.TEXT);
+        int cx=bx+bw+gap;
+        confirmCopyBox=new int[]{cx,by,bw,bh};
+        boolean copyHot=BedrockUi.hit(mx,my,cx,by,bw,bh);
+        BedrockUi.rounded(cx,by,bw,bh,2,copyHot?0xFF2C3444:BedrockUi.SLOT);
+        BedrockUi.outline(cx,by,bw,bh,copyHot?BedrockUi.ACCENT:BedrockUi.EDGE);
+        drawCenteredString(fontRendererObj,"Copy Link",cx+bw/2,by+3,copyHot?BedrockUi.ACCENT:BedrockUi.TEXT);
+        int clx=cx+bw+gap;
+        boolean closeHot=BedrockUi.hit(mx,my,clx,by,bw,bh);
+        BedrockUi.rounded(clx,by,bw,bh,2,closeHot?0xFF2C3444:BedrockUi.SLOT);
+        BedrockUi.outline(clx,by,bw,bh,closeHot?BedrockUi.ACCENT:BedrockUi.EDGE);
+        drawCenteredString(fontRendererObj,"Cancel",clx+bw/2,by+3,closeHot?BedrockUi.ACCENT:BedrockUi.TEXT);
     }
 
     private void drawMatch(PlayerStats.MatchDetail d,int px,int py,int pw,int mx,int my){
@@ -237,9 +276,10 @@ final class PlayerStatsMatchScreen extends GuiScreen {
         int ix=x0+bw+10,iw2=Math.max(80,x0+iw-ix);
         boolean linkable=matchUrl(currentId())!=null;
         boolean mapHot=linkable&&!confirmOpen&&BedrockUi.hit(mx,my,ix,top,iw2,10);
-        PlayerStatsScreen.drawFitted(fontRendererObj,d.map==null?"Unknown map":d.map,ix,top+1,iw2,
-            mapHot?BedrockUi.ACCENT:BedrockUi.TEXT,false);
+        drawGrown(d.map==null?"Unknown map":d.map,ix,top+5,iw2,hoverGrow("map",mapHot),
+            mapHot?BedrockUi.ACCENT:BedrockUi.TEXT);
         if(linkable)mapTitleBox=new int[]{ix,top,iw2,10};
+        if(mapHot)pointerTip="Open match in browser";
         StringBuilder meta=new StringBuilder();
         if(d.series!=null&&!d.series.isEmpty())meta.append(d.series);
         if(d.format!=null&&!d.format.isEmpty()&&(meta.length()==0||!meta.toString().endsWith(d.format)))meta.append(meta.length()>0?" - ":" ").append(d.format);
@@ -484,8 +524,8 @@ final class PlayerStatsMatchScreen extends GuiScreen {
             int headX=teamColor!=0?cx+4:cx+2;
             boolean nameHot=BedrockUi.hit(mx,my,x0,ry-1,widths[0],ROW_H);
             PlayerStatsScreen.drawFace(headImage(p),headX,ry+1,8);
-            PlayerStatsScreen.drawFitted(fontRendererObj,p.username,headX+10,ry,widths[0]-(headX+10-x0)-2,
-                nameHot?BedrockUi.ACCENT:BedrockUi.TEXT,false);
+            drawGrown(p.username,headX+10,ry+4,widths[0]-(headX+10-x0)-2,
+                hoverGrow("name:"+p.username,nameHot),nameHot?BedrockUi.ACCENT:BedrockUi.TEXT);
             nameBoxes.add(new Object[]{x0,ry-1,widths[0],ROW_H,p.username});
             cx+=widths[0];
             String[] values={String.valueOf(p.kills),String.valueOf(p.deaths),String.valueOf(p.killstreak),

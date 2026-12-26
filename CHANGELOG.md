@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.12.8
+
+- New observer "Stats" player head in hotbar slot 8 while observing: gold bold name, the player's own skin and the lore "Click to open player's stats". Left-click or right-click opens `/stats`. It behaves like a normal item client-side: you can pick it up, move it around the inventory and hotbar, swap it with hotbar keys and quick-move it; dropping it removes it until you leave and re-enter observer mode or rejoin. Moving the head always keeps exactly one copy, so it no longer duplicates in hotbar slot 8.
+- Match details header now shows only the match id, without the map name. Hovering the match id or the map name smoothly grows the text and shows an "Open match in browser" tooltip.
+- Hovering a username in the match details player table smoothly grows it while staying inside its column.
+- The match link confirmation dialog now has three buttons: Open, Copy Link and Cancel.
+
 ## v0.12.7
 
 - Pressing Esc on the `/stats` and match details screens now closes the screen instead of going back to the previous page. The Back button still returns to the previous page.

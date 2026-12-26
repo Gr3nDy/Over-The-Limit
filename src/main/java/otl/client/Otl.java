@@ -19,9 +19,9 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraft.client.resources.*;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid="otl",name="Over The Limit",version="0.12.7",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
+@Mod(modid="otl",name="Over The Limit",version="0.12.8",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
 public final class Otl {
-    static final String VERSION="0.12.7";
+    static final String VERSION="0.12.8";
     /** Registered in preinit so the version is readable even if a later mod hook fails. */
     static final CommandBase VERSION_COMMAND=new CommandBase(){
         public String getCommandName(){return "otl";}
@@ -80,6 +80,7 @@ public final class Otl {
         }
         if(on){UpdateNotice.request();return;}
         PlayerAnim.clear();SkateSkin.endFrame();BowAccuracy.INSTANCE.reset();KillConfirm.state.clear();
+        ObserverStatsItem.INSTANCE.reset();
         OtlService.stop();OtlPresence.reset();
         for(java.util.Map.Entry<RenderPlayer,net.minecraft.client.model.ModelBase> entry:vanillaPlayerModels.entrySet())
             setMainModel(entry.getKey(),entry.getValue());
@@ -130,6 +131,7 @@ public final class Otl {
         feature(RainDrops.INSTANCE);
         feature(PlayerAnim.INSTANCE);
         feature(PlayerStats.INSTANCE);
+        feature(ObserverStatsItem.INSTANCE);
         feature(SkateboardSkins.INSTANCE);
         installTouchdown();
         MinecraftForge.EVENT_BUS.register(this);

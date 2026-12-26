@@ -363,19 +363,22 @@ final class PlayerStats {
         return skin!=null?skin:fetchSkinByName(name);
     }
 
+    /** Direct unsigned session fetch: the client's session service returns an empty
+     *  texture map for fabricated profiles (it only ever decodes signed tab-list data). */
+    static String fetchTexturesValue(UUID uuid)throws Exception{
+        String profileUrl="https://sessionserver.mojang.com/session/minecraft/profile/"
+            +uuid.toString().replace("-","")+"?unsigned=true";
+        JsonObject profile=new JsonParser().parse(readString(profileUrl)).getAsJsonObject();
+        JsonElement properties=profile.get("properties");
+        if(properties!=null&&properties.isJsonArray())for(JsonElement p:properties.getAsJsonArray())
+            if(p.isJsonObject()&&"textures".equals(text(p.getAsJsonObject(),"name")))
+                return text(p.getAsJsonObject(),"value");
+        throw new Exception("no textures property");
+    }
+
     private static Skin fetchSkinMojang(UUID uuid,String name){
         try{
-            // Direct unsigned session fetch: the client's session service returns an empty
-            // texture map for fabricated profiles (it only ever decodes signed tab-list data).
-            String profileUrl="https://sessionserver.mojang.com/session/minecraft/profile/"
-                +uuid.toString().replace("-","")+"?unsigned=true";
-            JsonObject profile=new JsonParser().parse(readString(profileUrl)).getAsJsonObject();
-            String texturesValue=null;
-            JsonElement properties=profile.get("properties");
-            if(properties!=null&&properties.isJsonArray())for(JsonElement p:properties.getAsJsonArray())
-                if(p.isJsonObject()&&"textures".equals(text(p.getAsJsonObject(),"name")))
-                    texturesValue=text(p.getAsJsonObject(),"value");
-            if(texturesValue==null)throw new Exception("no textures property");
+            String texturesValue=fetchTexturesValue(uuid);
             JsonObject textures=new JsonParser().parse(new String(
                 java.util.Base64.getDecoder().decode(texturesValue),StandardCharsets.UTF_8)).getAsJsonObject();
             JsonObject skin=child(child(textures,"textures"),"SKIN");
