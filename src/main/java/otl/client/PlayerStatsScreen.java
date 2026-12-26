@@ -1360,7 +1360,6 @@ final class PlayerStatsScreen extends GuiScreen {
             }
             if(search.textboxKeyTyped(typed,key))return;
         }
-        if(key==Keyboard.KEY_ESCAPE&&parent!=null){back();return;}
         super.keyTyped(typed,key);
     }
 

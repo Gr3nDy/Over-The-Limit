@@ -544,10 +544,7 @@ final class PlayerStatsMatchScreen extends GuiScreen {
     }
 
     @Override protected void keyTyped(char typed,int key)throws java.io.IOException{
-        if(key==Keyboard.KEY_ESCAPE){
-            if(confirmOpen){confirmOpen=false;return;}
-            back();return;
-        }
+        if(key==Keyboard.KEY_ESCAPE&&confirmOpen){confirmOpen=false;return;}
         super.keyTyped(typed,key);
     }
 

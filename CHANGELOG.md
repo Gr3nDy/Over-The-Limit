@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.12.7
+
+- Pressing Esc on the `/stats` and match details screens now closes the screen instead of going back to the previous page. The Back button still returns to the previous page.
+
 ## v0.12.6
 
 - New client-side ignore list: `/ignore <player>`, `/unignore <player>` and `/ignores` (alias `/ignorelist`). Chat lines and team chat bubbles from ignored players are hidden, nothing is sent to the server, and the list is shared across profiles. Ignoring a player seen online also follows them if they rename, and an offline name is looked up by UUID in the background.
