@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.12.10
+
+- The observer "Player Stats" head name is now bold red (`&c&lPlayer Stats`) instead of only red.
+
 ## v0.12.9
 
 - Observer "Player Stats" player head now sits in hotbar slot 5 and has the red name "Player Stats", with the same skin, lore, clicks and client-side moving and dropping.

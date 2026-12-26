@@ -19,7 +19,7 @@ public class ObserverStatsItemTest {
 
     @Test public void slotAndNameMatchTheObserverItem(){
         assertEquals(4,ObserverStatsItem.SLOT);
-        assertEquals("\u00a7cPlayer Stats",ObserverStatsItem.NAME);
+        assertEquals("\u00a7c\u00a7lPlayer Stats",ObserverStatsItem.NAME);
         assertEquals("\u00a77Click to open player's stats",ObserverStatsItem.LORE);
     }
 
@@ -39,7 +39,7 @@ public class ObserverStatsItemTest {
         profile.getProperties().put("textures",new Property("textures","abc","sig"));
         ItemStack stack=ObserverStatsItem.decorate(stack(),profile);
         NBTTagCompound display=stack.getTagCompound().getCompoundTag("display");
-        assertEquals("\u00a7cPlayer Stats",display.getString("Name"));
+        assertEquals("\u00a7c\u00a7lPlayer Stats",display.getString("Name"));
         assertEquals("\u00a77Click to open player's stats",display.getTagList("Lore",8).getStringTagAt(0));
         assertTrue(ObserverStatsItem.hasTextures(stack));
         assertTrue(ObserverStatsItem.isHead(stack));

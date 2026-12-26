@@ -40,7 +40,7 @@ final class ObserverStatsItem {
     /** Slot 5 on the hotbar (0-based inventory index 4). */
     static final int SLOT=4;
     static final int INVENTORY=36;
-    static final String NAME="\u00a7cPlayer Stats";
+    static final String NAME="\u00a7c\u00a7lPlayer Stats";
     private static final String HEAD_TAG="OTLStatsHead";
     static final String LORE="\u00a77Click to open player's stats";
 
