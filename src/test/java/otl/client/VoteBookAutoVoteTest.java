@@ -97,6 +97,13 @@ public class VoteBookAutoVoteTest {
         assertTrue(VoteBook.moved(0,0,0.05));
     }
 
+    @Test public void observersAlwaysUnvoteEvenWhenTheOptionIsOff(){
+        assertFalse(VoteBook.shouldAutoUnvote(false,false));
+        assertTrue(VoteBook.shouldAutoUnvote(true,false));
+        assertTrue(VoteBook.shouldAutoUnvote(false,true));
+        assertTrue(VoteBook.shouldAutoUnvote(true,true));
+    }
+
     @Test public void onlyMatchEndReopensTheVotePhase() throws Exception {
         java.lang.reflect.Field voted=VoteBook.class.getDeclaredField("autoVoted");voted.setAccessible(true);
         java.lang.reflect.Method resetVotes=VoteBook.class.getDeclaredMethod("resetVotes");

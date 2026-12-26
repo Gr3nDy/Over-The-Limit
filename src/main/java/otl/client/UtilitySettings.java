@@ -116,6 +116,14 @@ public final class UtilitySettings {
     static int killFeedRows=5,killFeedSeconds=10;
     public static final Map<String,HudLayout.Position> hudPositions=new HashMap<>();
     static final Set<String> mapFavorites=new LinkedHashSet<>();
+    /** Client-side ignore list; shared across profiles and empty by default. */
+    static final Set<String> ignoredPlayers=new LinkedHashSet<>();
+    /** Ignored accounts with a known UUID, so a rename is picked up from the tab list. */
+    static final Map<String,String> ignoredIds=new LinkedHashMap<>();
+    static final int MAX_IGNORED=200;
+    /** Lower-case copies read from the netty chat thread, swapped whole on every change. */
+    private static volatile Set<String> ignoredLower=Collections.emptySet();
+    private static volatile Set<String> ignoredIdLower=Collections.emptySet();
     static String favoriteKey(String path){
         if(path==null)return null;
         if(path.endsWith("/map.png"))path=path.substring(0,path.length()-8);
@@ -124,6 +132,81 @@ public final class UtilitySettings {
         if(path.length()>256||path.indexOf('\\')>=0||path.indexOf(':')>=0||path.matches(".*[\\r\\n\\t].*")||!path.matches("(?:PublicMaps/main|CommunityMaps/master)(?:/[^/]+)+"))return null;
         for(String part:path.split("/"))if(part.equals(".")||part.equals(".."))return null;
         return path;
+    }
+    static void refreshIgnoredLower(){
+        Set<String> lower=new HashSet<>();
+        for(String name:ignoredPlayers)lower.add(name.toLowerCase(Locale.ROOT));
+        ignoredLower=Collections.unmodifiableSet(lower);
+        Set<String> ids=new HashSet<>();
+        for(String name:ignoredIds.values())ids.add(name.toLowerCase(Locale.ROOT));
+        ignoredIdLower=Collections.unmodifiableSet(ids);
+    }
+    static boolean isIgnored(String name){
+        if(name==null||name.isEmpty())return false;
+        String lower=name.toLowerCase(Locale.ROOT);
+        return ignoredLower.contains(lower)||ignoredIdLower.contains(lower);
+    }
+    static String ignoredLiteral(String name){
+        if(name==null)return null;
+        for(String ignored:ignoredPlayers)if(ignored.equalsIgnoreCase(name))return ignored;
+        return null;
+    }
+    static String ignoredIdForName(String name){
+        if(name==null)return null;
+        for(Map.Entry<String,String> entry:ignoredIds.entrySet())
+            if(entry.getValue().equalsIgnoreCase(name))return entry.getKey();
+        return null;
+    }
+    static String ignoredName(String name){
+        String literal=ignoredLiteral(name);
+        if(literal!=null)return literal;
+        String id=ignoredIdForName(name);
+        return id==null?null:ignoredIds.get(id);
+    }
+    static int ignoredCount(){return ignoredPlayers.size()+ignoredIds.size();}
+    static boolean addIgnored(String name){
+        if(!PlayerStats.validName(name)||ignoredCount()>=MAX_IGNORED||ignoredName(name)!=null)return false;
+        ignoredPlayers.add(name);refreshIgnoredLower();return true;
+    }
+    static boolean addIgnoredId(String uuid,String name){
+        String id;
+        try{id=java.util.UUID.fromString(uuid).toString();}catch(RuntimeException bad){return false;}
+        if(!PlayerStats.validName(name))return false;
+        if(!ignoredIds.containsKey(id)&&ignoredLiteral(name)==null&&ignoredCount()>=MAX_IGNORED)return false;
+        for(String literal:new ArrayList<>(ignoredPlayers))
+            if(literal.equalsIgnoreCase(name)||ignoredIdForName(literal)!=null)ignoredPlayers.remove(literal);
+        String stale=ignoredIdForName(name);
+        if(stale!=null&&!stale.equals(id))ignoredIds.remove(stale);
+        ignoredIds.put(id,name);refreshIgnoredLower();return true;
+    }
+    /** Keeps the two lists disjoint (a UUID entry wins over a literal name) and their total capped. */
+    static void normalizeIgnored(){
+        for(String literal:new ArrayList<>(ignoredPlayers))if(ignoredIdForName(literal)!=null)ignoredPlayers.remove(literal);
+        while(ignoredCount()>MAX_IGNORED&&!ignoredPlayers.isEmpty()){
+            Iterator<String> it=ignoredPlayers.iterator();it.next();it.remove();
+        }
+        while(ignoredCount()>MAX_IGNORED&&!ignoredIds.isEmpty()){
+            Iterator<Map.Entry<String,String>> it=ignoredIds.entrySet().iterator();it.next();it.remove();
+        }
+        refreshIgnoredLower();
+    }
+    static boolean updateIgnoredIdName(String uuid,String name){
+        if(uuid==null||!PlayerStats.validName(name)||!ignoredIds.containsKey(uuid))return false;
+        if(name.equals(ignoredIds.get(uuid)))return false;
+        ignoredIds.put(uuid,name);refreshIgnoredLower();return true;
+    }
+    static boolean removeIgnored(String name){
+        if(name==null)return false;
+        String literal=ignoredLiteral(name);
+        if(literal!=null){ignoredPlayers.remove(literal);refreshIgnoredLower();return true;}
+        String id=ignoredIdForName(name);
+        if(id!=null){ignoredIds.remove(id);refreshIgnoredLower();return true;}
+        return false;
+    }
+    static List<String> ignoredPlayerList(){
+        List<String> out=new ArrayList<>(ignoredPlayers);
+        out.addAll(ignoredIds.values());
+        return out;
     }
     public static boolean rememberDrafts=false, unlimitedHistory=true, cycleTabs=true, bubbles=true, bubbleTeamAndChat=true, regionOverlay=false, customVotebook=false;
     /** Touchdown maps: a 3D football item and floating footballs instead of the flag banners. */
@@ -417,6 +500,32 @@ public final class UtilitySettings {
         if(j.has("map_favorites"))for(JsonElement e:j.getAsJsonArray("map_favorites")){
             String key=favoriteKey(e.getAsString());if(key!=null&&mapFavorites.size()<2000)mapFavorites.add(key);
         }
+        read(j,"ignored_players",value->{
+            List<String> loaded=new ArrayList<>();
+            for(JsonElement e:value.getAsJsonArray()){
+                if(!e.isJsonPrimitive())continue;
+                String name=e.getAsString();
+                if(!PlayerStats.validName(name)||loaded.size()>=MAX_IGNORED)continue;
+                boolean duplicate=false;
+                for(String old:loaded)if(old.equalsIgnoreCase(name)){duplicate=true;break;}
+                if(!duplicate)loaded.add(name);
+            }
+            ignoredPlayers.clear();ignoredPlayers.addAll(loaded);normalizeIgnored();
+        });
+        read(j,"ignored_ids",value->{
+            Map<String,String> loaded=new LinkedHashMap<>();
+            for(Map.Entry<String,JsonElement> entry:value.getAsJsonObject().entrySet()){
+                if(!entry.getValue().isJsonPrimitive())continue;
+                String uuid;
+                try{uuid=java.util.UUID.fromString(entry.getKey()).toString();}catch(RuntimeException bad){continue;}
+                String name=entry.getValue().getAsString();
+                if(!PlayerStats.validName(name)||loaded.size()>=MAX_IGNORED)continue;
+                boolean duplicate=false;
+                for(String old:loaded.values())if(old.equalsIgnoreCase(name)){duplicate=true;break;}
+                if(!duplicate)loaded.put(uuid,name);
+            }
+            ignoredIds.clear();ignoredIds.putAll(loaded);normalizeIgnored();
+        });
         if(j.has("selected_channels"))for(Map.Entry<String,JsonElement> e:j.getAsJsonObject("selected_channels").entrySet()){
             String v=e.getValue().getAsString();if(ChatRules.channel(v)!=null)selected.put(e.getKey(),v);
         }
@@ -573,6 +682,8 @@ public final class UtilitySettings {
             j.addProperty("chat_background_opacity",chatBackgroundOpacity);
             j.addProperty("chat_scrollbar",chatScrollbar);
             JsonArray favorites=new JsonArray();for(String key:mapFavorites)favorites.add(new JsonPrimitive(key));j.add("map_favorites",favorites);
+            JsonArray ignored=new JsonArray();for(String name:ignoredPlayers)ignored.add(new JsonPrimitive(name));j.add("ignored_players",ignored);
+            JsonObject ignoredIdsJson=new JsonObject();ignoredIds.forEach(ignoredIdsJson::addProperty);j.add("ignored_ids",ignoredIdsJson);
             JsonArray order=new JsonArray();for(String n:Profiles.profileOrder)order.add(new JsonPrimitive(n));j.add("profile_order",order);
             JsonObject channels=new JsonObject();selected.forEach(channels::addProperty);j.add("selected_channels",channels);
             JsonArray hosts=new JsonArray();for(String h:devHosts)hosts.add(new JsonPrimitive(h));j.add("dev_hosts",hosts);
@@ -589,7 +700,7 @@ public final class UtilitySettings {
     static void resetDefaults(){hudPositions.clear();read(DEFAULTS);}
     static JsonObject profileSnapshot(){
         JsonObject j=snapshot();
-        j.remove("map_favorites");j.remove("selected_channels");j.remove("dev_hosts");j.remove("otl_enabled");
+        j.remove("map_favorites");j.remove("selected_channels");j.remove("dev_hosts");j.remove("otl_enabled");j.remove("ignored_players");j.remove("ignored_ids");
         j.addProperty("profile",profile);
         return j;
     }

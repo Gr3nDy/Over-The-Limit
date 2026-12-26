@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.12.6
+
+- New client-side ignore list: `/ignore <player>`, `/unignore <player>` and `/ignores` (alias `/ignorelist`). Chat lines and team chat bubbles from ignored players are hidden, nothing is sent to the server, and the list is shared across profiles. Ignoring a player seen online also follows them if they rename, and an offline name is looked up by UUID in the background.
+- Observers now always unvote after autovoting, even when "Unvote after voting" is off, so no map is held.
+- `/stats` now loads up to 100 recent matches and shows them one at a time in a tinted win/loss/tie card: map thumbnail, Victory/Defeat/Tie with the score underneath, map name and relative time ("10 mins ago"), with previous/next arrows.
+- A small list icon button next to the match card opens the new Match History page with 5 matches per page, Prev/Next paging, thumbnails, scores and relative times. Clicking a match opens its details, and the match card syncs to it.
+- New match details page: map banner, series/format/service, played time in UTC, duration, winner and team scores (or FFA winner), a Details card with the top kills, deaths, damage dealt, damage received and arrows shot players, and a Damage Dealt bar chart of the top 10 with team-coloured bars.
+- Match details stats table: Username, Kills, Deaths, Killstreak, Damage Dealt, Damage Received and Arrow Accuracy, with player head skins. Click any column header to sort, click again to reverse; the active header shows a chevron.
+- Player heads and names are clickable: hovering a chart head shows the player's name and grows the head; clicking a chart head, a table username or a Details row opens that player's `/stats`.
+- Clicking the match title or map name on a match page opens a confirmation to open `oc.tc/matches/<id>` in the browser, with **Open**, **Copy Link** and **Cancel**.
+- `/stats` pages opened from another screen now show a Back button (Esc also goes back) and return to the previous page, including chains like stats -> match -> player stats -> match -> stats.
+- `/stats` profile polish: Active Rank card with website rank art and an Active Rank overlay, Trophies card with website icons and a full Trophies overlay, clickable name showing the Crafty name history (8 per page), friends overlay paging (12 per page) with real heads, stat groups with site icons and 4px breathing room, and selectors with a chevron plus hover/open highlight.
+- `/stats` labels shrink to fit instead of clipping, slim skins are detected from the skin file, and skin history also includes Crafty's observed skins.
+
 ## v0.12.5
 
 - Autovote works in observer again. While observing, 10 minutes without moving pauses autovote until you move again; after moving, the next vote book can autovote normally.

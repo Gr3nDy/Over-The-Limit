@@ -33,9 +33,15 @@ import org.lwjgl.opengl.GL11;
 final class PlayerStatsScreen extends GuiScreen {
     private static final ResourceLocation STEVE=new ResourceLocation("textures/entity/steve.png");
     private final String queried;
+    private final net.minecraft.client.gui.GuiScreen parent;
+    private int[] backBox;
     private volatile PlayerStats.Stats stats;
     private volatile PlayerStats.Skin skinData;
     private volatile java.util.List<PlayerStats.Skin> history=Collections.emptyList();
+    private volatile java.util.List<PlayerStats.NameEntry> nameHistory=Collections.emptyList();
+    private volatile boolean nameHistoryLoaded;
+    private volatile java.util.List<PlayerStats.MatchEntry> matchHistory=Collections.emptyList();
+    private volatile boolean matchesLoaded;
     private ResourceLocation blackSkin;
     private volatile String error;
     private boolean started;
@@ -49,27 +55,90 @@ final class PlayerStatsScreen extends GuiScreen {
     private final List<Object[]> friendBoxes=new ArrayList<>();
     private final List<Object[]> historyGridBoxes=new ArrayList<>();
     private final List<Object[]> friendGridBoxes=new ArrayList<>();
+    private final List<int[]> nameBoxes=new ArrayList<>();
+    private int namePage;
+    private int[] namePrevBox,nameNextBox;
+    private int friendPage;
+    private int[] friendPrevBox,friendNextBox;
+    private final List<Object[]> trophyTileBoxes=new ArrayList<>();
+    private final List<Object[]> matchOverlayBoxes=new ArrayList<>();
+    private int[] rankCardBox,trophyCardBox,matchStripBox,matchMoreBox;
+    private int trophyPage,matchPage,matchesPage;
+    private int[] trophyPrevBox,trophyNextBox,matchPrevBox,matchNextBox,matchesPrevBox,matchesNextBox;
+    private static final int OVERLAY_MATCHES=5;
     private volatile java.util.Map<String,PlayerStats.Skin> friendSkins=new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<PlayerStats.Skin,ResourceLocation> skinTextures=new java.util.IdentityHashMap<>();
+    private final java.util.Map<String,ResourceLocation> imageTextures=new java.util.HashMap<>();
+    private static final java.util.Map<String,java.awt.image.BufferedImage> IMAGE_CACHE=
+        new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<String> IMAGE_TRIED=java.util.concurrent.ConcurrentHashMap.newKeySet();
     private int selectedSkinIndex,textureCounter;
-    private boolean historyOpen,friendsOpen,rotatingModel;
+    private boolean historyOpen,friendsOpen,namesOpen,rankOpen,trophiesOpen,matchesOpen,rotatingModel;
     private int rotX,rotY;
     private float modelYaw=20,modelPitch=-8;
     private long downloadUntil;
     private String downloadMessage="",downloadPath="";
     private EntityPlayer preview;
     private boolean realPreview;
-    private static final int LEFT_W=104;
+    private static final int LEFT_W=132;
     private static final int OPAQUE_PANEL=(BedrockTokens.SURFACE_PANEL&0xFFFFFF)|0xFF000000;
 
-    PlayerStatsScreen(String queried){this.queried=queried;}
+    /** 8x8 pixel icons drawn straight to screen, matching the site's stat and trophy glyphs. */
+    private static final java.util.Map<String,String[]> ICONS=new java.util.HashMap<>();
+    private static void icon(String name,String... rows){ICONS.put(name,rows);}
+    static{
+        icon("star","...##...","...##...","########",".######.","..####..",".##..##.","##....##","........");
+        icon("trophy","########","#.####.#","#.####.#",".######.","..####..","...##...","...##...","..####..");
+        icon("calendar","########","#......#","########","#.#..#.#","#.#..#.#","#......#","########","........");
+        icon("gamepad","........",".######.","########","##.##.##","########",".##..##.","........","........");
+        icon("numbers","..##.##.","..##.##.","########","..##.##.","########","..##.##.","..##.##.","........");
+        icon("military_tech","..####..",".#....#.",".#....#.","..####..","...##...","..####..",".##..##.",".#....#.");
+        icon("videogame_asset_off",".######.","#.#.#..#","########","#..#.#.#","########",".######.","........","........");
+        icon("equalizer","......##","......##","...##.##","...##.##","##.##.##","##.##.##","##.##.##","........");
+        icon("balance","...#....","..###...",".#####..","#..#..#.","...#....","...#....","..###...","........");
+        icon("apps","###..###","###..###","###..###","........","###..###","###..###","###..###","........");
+        icon("cube","..####..",".#....#.","#......#","#......#","#......#",".#....#.","..####..","........");
+        icon("hand","..##....","..##....","..##....","..###...",".####...","####....",".###....","........");
+        icon("flag","##......","######..","#######.","######..","##......","##......","##......","........");
+        icon("volcano","#..#..#.",".#.#.#..","..###...","..###...",".#####..","#######.","##.#.##.","........");
+        icon("grid_view","########","#..##..#","#..##..#","########","#..##..#","#..##..#","########","........");
+        icon("kabaddi","#......#",".#....#.","..#..#..","...##...","...##...","..#..#..",".#....#.","#......#");
+        icon("sword",".......#","......##",".....##.","....##..","..###...",".###....","##......","#.......");
+        icon("person_off","..####..",".#....#.","#..##..#","#.####.#",".#....#.","..####..","........","........");
+        icon("person","..####..","..####..","..####..","........",".######.","########","########","........");
+        icon("people",".##..##.",".##..##.","........","###..###","########","########","........","........");
+        icon("bar_chart","#.......","#....##.","#....##.","#.##.##.","#.##.##.","#.##.##.","########","........");
+        icon("heart",".##..##.","########","########","########",".######.","..####..","...##...","........");
+        icon("heart_outline",".##..##.","#..##..#","#.####.#","#.####.#",".#....#.","..#..#..","...##...","........");
+        icon("heart_broken",".##..##.","########","###..###","###..###",".##..##.","..#..#..","..#.#...","...#....");
+        icon("heart_broken_outline",".##..##.","#..##..#","#.#..#.#","#.#..#.#",".#....#.","..#..#..","..#.#...","...#....");
+        icon("arrow","........","...#....","....#...","#######.","#######.","....#...","...#....","........");
+        icon("target","...##...","..####..",".##..##.","##.##.##","##.##.##",".##..##.","..####..","...##...");
+        icon("percent","##....#.","##...#..","....#...","...#....","..#.....",".#....##","#.....##","........");
+        icon("water_drop","...##...","...##...","..####..",".######.",".######.","##.##.##",".######.","..####..");
+        icon("drops","..#..#..",".###.##.","#####.##","#####.##",".###.##.","..#..#..","........","........");
+        icon("chevron_left","....#...","...#....","..#.....",".#......",".#......","..#.....","...#....","....#...");
+        icon("chevron_right","...#....","....#...",".....#..","......#.","......#.",".....#..","....#...","...#....");
+        icon("chevron_down","........","........",".######.","..####..","...##...","........","........","........");
+        icon("chevron_up","........","........","...##...","..####..",".######.","........","........","........");
+        icon("info","..####..",".#....#.","#..#...#","#..#...#","#..#...#","#..##..#",".#....#.","..####..");
+        icon("list","........","##.#####","##.#####","........","##.#####","##.#####","........","........");
+    }
 
-    private int panelW(){return Math.min(width-16,430);}
-    private int panelH(){return Math.min(height-16,224);}
+    PlayerStatsScreen(String queried){this(queried,null);}
+    PlayerStatsScreen(String queried,net.minecraft.client.gui.GuiScreen parent){this.queried=queried;this.parent=parent;}
+
+    /** Returns to the screen this stats page was opened from; absent on the first page. */
+    private void back(){
+        if(parent!=null)mc.displayGuiScreen(parent);
+    }
+
+    private int panelW(){return Math.min(width-16,480);}
+    private int panelH(){return Math.min(height-8,260);}
     private int panelX(){return (width-panelW())/2;}
     private int panelY(){return (height-panelH())/2;}
     private int topY(){return panelY()+24;}
-    private int feetLimit(){return panelY()+panelH()-72;}
+    private int feetLimit(){return historyY()-44;}
     private int historyY(){return panelY()+panelH()-46;}
     private int downloadX(){return panelX()+5;}
     private int downloadY(){return topY();}
@@ -95,8 +164,12 @@ final class PlayerStatsScreen extends GuiScreen {
                     java.util.List<PlayerStats.Skin> local=PlayerStats.rememberSkin(owner,skin);
                     history=PlayerStats.mergeSkinHistory(skin,Collections.<PlayerStats.Skin>emptyList(),local);
                     startFriendSkins(loaded);
+                    startRankImages(loaded);
+                    startMatchHistory(loaded);
                     java.util.List<PlayerStats.Skin> remote=PlayerStats.fetchSkinHistory(loaded.uuid,loaded.name!=null?loaded.name:queried);
                     if(!remote.isEmpty())history=PlayerStats.mergeSkinHistory(skin,remote,local);
+                    nameHistory=PlayerStats.fetchNameHistory(loaded.uuid,loaded.name!=null?loaded.name:queried);
+                    nameHistoryLoaded=true;
                 }
             }
             catch(Exception e){error=e.getMessage()!=null?e.getMessage():"Could not load stats";}
@@ -106,7 +179,7 @@ final class PlayerStatsScreen extends GuiScreen {
     }
 
     private void startFriendSkins(PlayerStats.Stats loaded){
-        final java.util.List<PlayerStats.Friend> friends=new ArrayList<>(loaded.friends.subList(0,Math.min(loaded.friends.size(),24)));
+        final java.util.List<PlayerStats.Friend> friends=new ArrayList<>(loaded.friends);
         Thread worker=new Thread(()->{
             for(PlayerStats.Friend friend:friends){
                 if(friend.uuid==null)continue;
@@ -116,6 +189,75 @@ final class PlayerStatsScreen extends GuiScreen {
                 if(skin!=null)friendSkins.put(key,skin);
             }
         },"OTL Friend Skins");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private void startMatchHistory(PlayerStats.Stats loaded){
+        final String query=loaded.name!=null?loaded.name:queried;
+        Thread worker=new Thread(()->{
+            matchHistory=PlayerStats.fetchMatches(query);
+            matchesLoaded=true;
+            prefetchMatchImages(matchHistory);
+        },"OTL Match History");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private static String rankOf(PlayerStats.Stats source,int seriesId){
+        if(source!=null)for(PlayerStats.RankEntry entry:source.rankings)
+            if(entry.seriesId==seriesId)return entry.rank==null?"unranked":entry.rank;
+        return "unranked";
+    }
+
+    private void startRankImages(final PlayerStats.Stats loaded){
+        Thread worker=new Thread(()->{
+            java.util.Set<String> urls=new java.util.LinkedHashSet<>();
+            urls.add(PlayerStats.rankImageUrl("unranked"));
+            for(PlayerStats.SeriesOption option:loaded.seriesList){
+                if(!option.active||option.service==null||!"RANKED".equalsIgnoreCase(option.service))continue;
+                if(option.formats.isEmpty())urls.add(PlayerStats.rankImageUrl(rankOf(loaded,option.id)));
+                else for(String format:option.formats){
+                    int id=option.formatIds.containsKey(format)?option.formatIds.get(format):option.id;
+                    urls.add(PlayerStats.rankImageUrl(rankOf(loaded,id)));
+                }
+            }
+            for(String url:urls)loadImage(url);
+        },"OTL Rank Images");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    static void loadImage(String url){
+        if(url==null||!IMAGE_TRIED.add(url))return;
+        java.awt.image.BufferedImage image=PlayerStats.fetchImage(url);
+        if(image!=null)IMAGE_CACHE.put(url,image);
+        else IMAGE_TRIED.remove(url);
+    }
+
+    static boolean hasImage(String url){return url!=null&&IMAGE_CACHE.containsKey(url);}
+
+    /** Full map banners for the match page; thumbnails only for the first few cards. */
+    private static void prefetchMatchImages(java.util.List<PlayerStats.MatchEntry> matches){
+        if(matches==null)return;
+        for(int i=0;i<Math.min(10,matches.size());i++){
+            PlayerStats.MatchEntry match=matches.get(i);
+            String thumb=match.thumbnailUrl();
+            if(thumb!=null){
+                loadImage(thumb);
+                if(!IMAGE_CACHE.containsKey(thumb))loadImage(match.imageUrl());
+            }else loadImage(match.imageUrl());
+        }
+    }
+
+    /** Fetches the current card's thumbnail in the background when the player scrolls past the prefetch. */
+    private void ensureMatchThumb(){
+        List<PlayerStats.MatchEntry> list=matchHistory;
+        if(list==null||list.isEmpty())return;
+        PlayerStats.MatchEntry match=list.get(Math.max(0,Math.min(matchPage,list.size()-1)));
+        String url=match.thumbnailUrl();
+        if(url==null||IMAGE_CACHE.containsKey(url)||IMAGE_TRIED.contains(url))return;
+        Thread worker=new Thread(()->{loadImage(url);if(!IMAGE_CACHE.containsKey(url))loadImage(match.imageUrl());},"OTL Match Image");
         worker.setDaemon(true);
         worker.start();
     }
@@ -130,6 +272,9 @@ final class PlayerStatsScreen extends GuiScreen {
     @Override public boolean doesGuiPauseGame(){return false;}
 
     public void drawScreen(int mx,int my,float f){
+        nameBoxes.clear();
+        rankCardBox=null;trophyCardBox=null;trophyTileBoxes.clear();
+        matchStripBox=null;matchPrevBox=null;matchNextBox=null;
         if(rotatingModel){
             if(Mouse.isButtonDown(0)){
                 modelYaw+=(mx-rotX)*2f;
@@ -143,11 +288,21 @@ final class PlayerStatsScreen extends GuiScreen {
         BedrockUi.outline(px,py,pw,ph,BedrockUi.EDGE);
         String title=stats!=null&&stats.name!=null?stats.name:queried;
         PlayerStats.Skin shownSkin=selectedSkin();
-        if(shownSkin!=null&&shownSkin.image!=null)drawSkinHead(shownSkin.image,px+8,py+3);
-        else KillFeed.head(title,px+8,py+3,1f);
-        drawString(fontRendererObj,title,px+26,py+7,BedrockUi.TEXT);
+        backBox=null;
+        int headX=px+8;
+        if(parent!=null){
+            backBox=new int[]{px+6,py+3,14,14};
+            boolean backHot=BedrockUi.hit(mx,my,backBox[0],backBox[1],backBox[2],backBox[3]);
+            BedrockUi.rounded(backBox[0],backBox[1],14,14,3,backHot?0xFF2C3444:BedrockUi.SLOT);
+            BedrockUi.outline(backBox[0],backBox[1],14,14,backHot?BedrockUi.ACCENT:BedrockUi.EDGE);
+            drawIcon("chevron_left",backBox[0]+3,backBox[1]+3,backHot?BedrockUi.ACCENT:BedrockUi.TEXT);
+            headX=px+24;
+        }
+        if(shownSkin!=null&&shownSkin.image!=null)drawSkinHead(shownSkin.image,headX,py+3);
+        else KillFeed.head(title,headX,py+3,1f);
+        drawClickableName(title,headX+18,py+7,mx,my,false);
         if(stats!=null){
-            int badgeX=px+26+fontRendererObj.getStringWidth(title)+6;
+            int badgeX=headX+18+fontRendererObj.getStringWidth(title)+6;
             int limit=search==null?px+pw-8:search.xPosition-4;
             for(PlayerStats.RankBadge badge:stats.badges){
                 int w=fontRendererObj.getStringWidth(badge.label)+8;
@@ -159,7 +314,7 @@ final class PlayerStatsScreen extends GuiScreen {
         }
         drawRect(px+8,py+20,px+pw-8,py+21,BedrockUi.EDGE);
         if(stats!=null&&stats.online){
-            int cxp=px+22,cyp=py+17;
+            int cxp=headX+14,cyp=py+17;
             for(int dy=-4;dy<=4;dy++)for(int dx=-4;dx<=4;dx++){
                 int d=dx*dx+dy*dy;
                 if(d<=9)drawRect(cxp+dx,cyp+dy,cxp+dx+1,cyp+dy+1,0xFF43B02A);
@@ -168,17 +323,29 @@ final class PlayerStatsScreen extends GuiScreen {
         }
 
         int leftW=LEFT_W;
-        int topY=topY(),feetLimit=feetLimit();
-        int scale=Math.max(24,Math.min(64,(feetLimit-topY)*5/9));
-        // Centre the model (about scale*9/5 px tall, as in VoteScreen) in the space above the name.
-        int feetY=topY+((feetLimit-topY)+scale*9/5)/2;
+        int topY=topY();
+        int stackAreaTop=topY+DOWNLOAD_SIZE+4;
+        int available=Math.max(60,historyY()-2-stackAreaTop);
+        int scale=Math.max(20,Math.min(62,(available-64)*5/9));
+        // Model, name, level and account dates sit as one vertically centred stack below the download icon.
+        int modelH=scale*9/5;
+        int stackH=modelH+42;
+        int stackTop=stackAreaTop+Math.max(0,(available-stackH)/2);
+        int feetY=stackTop+modelH;
         EntityPlayer model=model();
         if(model!=null)drawModel(model,px+leftW/2,feetY,scale);
-        drawCenteredString(fontRendererObj,trim(title,leftW-4),px+leftW/2,feetY+4,BedrockUi.TEXT);
+        drawClickableName(trim(title,leftW-6),px+leftW/2,feetY+4,mx,my,true);
         if(stats!=null&&stats.level>0)
             drawCenteredString(fontRendererObj,"\u00a77Level \u00a7f"+stats.level,px+leftW/2,feetY+14,BedrockUi.MUTED);
         else if(stats!=null)
             drawCenteredString(fontRendererObj,stats.online?"\u00a7aOnline":"\u00a77Offline",px+leftW/2,feetY+14,BedrockUi.MUTED);
+        if(stats!=null){
+            if(stats.created!=null)
+                drawFitted(fontRendererObj,"First join: "+stats.created,px+leftW/2,feetY+24,leftW-8,BedrockUi.MUTED,true);
+            String last=stats.online?"Now on "+stats.server
+                :stats.lastSeen!=null?"Last seen: "+stats.lastSeen:"Offline";
+            drawFitted(fontRendererObj,last,px+leftW/2,feetY+34,leftW-8,BedrockUi.MUTED,true);
+        }
         drawHistory(px,mx,my);
         drawDownload(mx,my);
 
@@ -189,36 +356,29 @@ final class PlayerStatsScreen extends GuiScreen {
         }else if(stats==null){
             drawString(fontRendererObj,"Loading stats from oc.tc...",rx,ry+8,BedrockUi.MUTED);
         }else{
-            drawSelectors(rx,ry,rw);
-            int rowsY=ry+32;
-            String[][] rows={
-                {"Matches",num(stats.matches)},{"Wins",num(stats.wins)},
-                {"Losses",num(stats.losses())},{"Ties",num(stats.ties)},
-                {"W/L",ratio(stats.wins,stats.losses())},{"Win Streak",num(stats.winstreak)},
-                {"Kills",num(stats.kills)},{"Deaths",num(stats.deaths)},
-                {"Assists",num(stats.assists)},{"K/D",ratio(stats.kills,stats.deaths)},
-                {"Killstreak",num(stats.killstreak)},{"Arrows Shot",num(stats.arrowsShot)},
-                {"Arrows Hit",num(stats.arrowsHit)},{"Accuracy",accuracy()},
-                {"Avg Damage",oneDecimal(stats.damageDealt)},{"Avg Bow Dmg",oneDecimal(stats.damageDealtBow)},
-                {"Wools",num(stats.wools)},{"Wools Touched",num(stats.woolsTouched)},
-                {"Flags",num(stats.flags)},{"Flags Picked",num(stats.flagsPicked)},
-                {"Cores",num(stats.cores)},{"Monuments",num(stats.monuments)},
-                {"Raindrops",num(stats.raindropsLifetime)},{"Season Drops",num(stats.raindropsSeason)},
-                {"Avg Received",oneDecimal(stats.damageReceived)},{"Avg Recv (Bow)",oneDecimal(stats.damageReceivedBow)},
-            };
-            int colW=rw/2;
-            for(int i=0;i<rows.length;i+=2){
-                int y=rowsY+(i/2)*10;
-                pair(rows[i][0],rows[i][1],rx,y,colW-6);
-                pair(rows[i+1][0],rows[i+1][1],rx+colW+2,y,colW-6);
-            }
-            int footY=rowsY+(rows.length/2)*10+4;
-            String last=stats.online?"Last seen: now on "+stats.server
-                :stats.lastSeen!=null?"Last seen: "+stats.lastSeen:"Offline";
-            String detail=stats.created!=null?"First join: "+stats.created+" \u00b7 "+last:last;
-            if(fontRendererObj.getStringWidth(detail)>rw)detail=last; // last seen is never the cut part
-            drawString(fontRendererObj,trim("\u00a77"+detail,rw),rx,footY,BedrockUi.MUTED);
-            drawFriendsRow(mx,my,rx,py+ph-19,rw);
+            drawSelectors(rx,ry,rw,mx,my);
+            drawCards(mx,my,rx,ry+16,rw);
+            // Website-style full-width grid: three cells per row, groups stacked as on the site.
+            int y=drawStatGroup(rx,ry+51,rw,"gamepad","Matches",
+                new String[]{"gamepad","numbers","military_tech","videogame_asset_off","equalizer","balance"},
+                "Played",num(stats.matches),"Streak",num(stats.winstreak),"Wins",num(stats.wins),
+                "Losses",num(stats.losses()),"W/L",ratio(stats.wins,stats.losses()),"Ties",num(stats.ties));
+            y=drawStatGroup(rx,y,rw,"apps","Objectives",
+                new String[]{"cube","hand","flag","flag","volcano","grid_view"},
+                "Wools",num(stats.wools),"Touched",num(stats.woolsTouched),"Flags",num(stats.flags),
+                "Picked",num(stats.flagsPicked),"Cores",num(stats.cores),"Monuments",num(stats.monuments));
+            y=drawStatGroup(rx,y,rw,"kabaddi","PvP",
+                new String[]{"sword","person_off","bar_chart","heart","heart_outline","heart_broken","heart_broken_outline",
+                    "arrow","target","percent"},
+                "Kills",num(stats.kills),"Deaths",num(stats.deaths),"K/D",ratio(stats.kills,stats.deaths),
+                "Avg Dmg",oneDecimal(stats.damageDealt),"Bow Dmg",oneDecimal(stats.damageDealtBow),
+                "Avg Recv",oneDecimal(stats.damageReceived),"Bow Recv",oneDecimal(stats.damageReceivedBow),
+                "Shots",num(stats.arrowsShot),"Hits",num(stats.arrowsHit),"Accuracy",accuracy());
+            y=drawStatGroup(rx,y,rw,"water_drop","Raindrops",
+                new String[]{"water_drop","drops"},
+                "Season",num(stats.raindropsSeason),"Total",num(stats.raindropsLifetime));
+            drawMatchStrip(mx,my,rx,ry+187,rw);
+            drawFriendsRow(mx,my,rx,py+ph-20,rw);
         }
         if(search!=null){
             search.drawTextBox();
@@ -228,6 +388,10 @@ final class PlayerStatsScreen extends GuiScreen {
         }
         if(historyOpen)drawHistoryOverlay(mx,my);
         if(friendsOpen)drawFriendsOverlay(mx,my);
+        if(namesOpen)drawNameHistoryOverlay(mx,my);
+        if(rankOpen)drawRankOverlay();
+        if(trophiesOpen)drawTrophiesOverlay(mx,my);
+        if(matchesOpen)drawMatchesOverlay(mx,my);
         List<String> tip=null;
         if(historyOpen){
             Object[] hit=hitBox(historyGridBoxes,mx,my);
@@ -235,9 +399,42 @@ final class PlayerStatsScreen extends GuiScreen {
         }else if(friendsOpen){
             Object[] hit=hitBox(friendGridBoxes,mx,my);
             if(hit!=null)tip=Collections.singletonList("Open "+hit[4]+"'s stats");
-        }else{
+        }else if(matchesOpen){
+            Object[] hit=hitBox(matchOverlayBoxes,mx,my);
+            if(hit!=null)tip=Collections.singletonList("Click to view match details");
+        }else if(!namesOpen&&!rankOpen&&!trophiesOpen){
             Object[] hit=hitBox(historyBoxes,mx,my);
-            if(hit!=null){
+            Object[] trophyHit=hitBox(trophyTileBoxes,mx,my);
+            if(backBox!=null&&BedrockUi.hit(mx,my,backBox[0],backBox[1],backBox[2],backBox[3])){
+                tip=Collections.singletonList("Back");
+            }else if(nameHovered(mx,my)){
+                tip=Collections.singletonList("Click to view name history");
+            }else if(trophyHit!=null&&stats!=null){
+                int index=(Integer)trophyHit[4];
+                if(index<0)tip=Collections.singletonList("Show all "+stats.trophies.size()+" trophies");
+                else{
+                    PlayerStats.Trophy trophy=stats.trophies.get(index);
+                    List<String> lines=new ArrayList<>();
+                    lines.add(trophy.title+(trophy.count>1?" x"+trophy.count:""));
+                    if(trophy.description!=null&&!trophy.description.isEmpty())lines.add(trophy.description);
+                    lines.add("Click to open trophies");
+                    tip=lines;
+                }
+            }else if(rankCardBox!=null&&BedrockUi.hit(mx,my,rankCardBox[0],rankCardBox[1],rankCardBox[2],rankCardBox[3])){
+                tip=Collections.singletonList("Click to view active rank");
+            }else if(trophyCardBox!=null&&BedrockUi.hit(mx,my,trophyCardBox[0],trophyCardBox[1],trophyCardBox[2],trophyCardBox[3])){
+                tip=Collections.singletonList("Click to view trophies");
+            }else if(matchMoreBox!=null&&BedrockUi.hit(mx,my,matchMoreBox[0],matchMoreBox[1],matchMoreBox[2],matchMoreBox[3])){
+                tip=Collections.singletonList("Show all matches");
+            }else if(matchPrevBox!=null&&BedrockUi.hit(mx,my,matchPrevBox[0],matchPrevBox[1],matchPrevBox[2],matchPrevBox[3])){
+                tip=Collections.singletonList("Previous match");
+            }else if(matchNextBox!=null&&BedrockUi.hit(mx,my,matchNextBox[0],matchNextBox[1],matchNextBox[2],matchNextBox[3])){
+                tip=Collections.singletonList("Next match");
+            }else if(matchStripBox!=null&&BedrockUi.hit(mx,my,matchStripBox[0],matchStripBox[1],matchStripBox[2],matchStripBox[3])){
+                tip=new ArrayList<>();
+                tip.add("Match History "+(matchPage+1)+" / "+matchHistory.size());
+                if(!matchHistory.isEmpty())tip.add("Click to view match details");
+            }else if(hit!=null){
                 int index=(Integer)hit[4];
                 tip=Collections.singletonList(index<0?"Show all "+(history.size()-3)+" skins":"Click to preview this skin");
             }else if(BedrockUi.hit(mx,my,downloadX(),downloadY(),DOWNLOAD_SIZE,DOWNLOAD_SIZE)){
@@ -276,7 +473,72 @@ final class PlayerStatsScreen extends GuiScreen {
         }
     }
 
-    /** Small download icon at the top-left of the model, with a brief Saved!/Failed label. */
+    /** Both player-name labels open the name history; hover highlights the text. */
+    private void drawClickableName(String text,int x,int y,int mx,int my,boolean centered){
+        int w=fontRendererObj.getStringWidth(text);
+        int left=centered?x-w/2:x;
+        boolean hot=stats!=null&&BedrockUi.hit(mx,my,left,y,w,8);
+        drawString(fontRendererObj,text,left,y,hot?BedrockUi.ACCENT:BedrockUi.TEXT);
+        if(stats!=null)nameBoxes.add(new int[]{left,y,w,8});
+    }
+
+    private boolean nameHovered(int mx,int my){
+        for(int[] box:nameBoxes)if(BedrockUi.hit(mx,my,box[0],box[1],box[2],box[3]))return true;
+        return false;
+    }
+
+    private static String nameDate(PlayerStats.NameEntry entry){
+        return entry.changedAt!=null&&entry.changedAt.length()>=10?entry.changedAt.substring(0,10):"Original";
+    }
+
+    private void drawNameHistoryOverlay(int mx,int my){
+        namePrevBox=null;
+        nameNextBox=null;
+        java.util.List<PlayerStats.NameEntry> list=nameHistory;
+        if(list.isEmpty()){
+            int w=176,h=50,x=(width-w)/2,y=(height-h)/2;
+            BedrockUi.rounded(x,y,w,h,4,OPAQUE_PANEL);
+            BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
+            drawString(fontRendererObj,"Name history",x+8,y+6,BedrockUi.TEXT);
+            drawString(fontRendererObj,nameHistoryLoaded?"No previous names found.":"Loading name history...",x+8,y+22,BedrockUi.MUTED);
+            return;
+        }
+        int perPage=8,pages=(list.size()+perPage-1)/perPage;
+        namePage=Math.max(0,Math.min(namePage,pages-1));
+        int rows=Math.min(perPage,list.size());
+        int cellW=Math.min(width-40,250),w=cellW+16;
+        int footer=pages>1?18:0,h=30+rows*14+footer+6;
+        int x=(width-w)/2,y=(height-h)/2;
+        BedrockUi.rounded(x,y,w,h,4,OPAQUE_PANEL);
+        BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
+        drawString(fontRendererObj,"Name history",x+8,y+6,BedrockUi.TEXT);
+        int start=namePage*perPage;
+        for(int i=start;i<Math.min(list.size(),start+perPage);i++){
+            PlayerStats.NameEntry entry=list.get(i);
+            int cy=y+22+(i-start)*14;
+            String date=nameDate(entry);
+            int dateW=fontRendererObj.getStringWidth(date);
+            drawString(fontRendererObj,trim(entry.name,Math.max(16,cellW-dateW-6)),x+8,cy,BedrockUi.TEXT);
+            drawString(fontRendererObj,date,x+8+cellW-dateW,cy,BedrockUi.MUTED);
+        }
+        if(pages>1){
+            int fy=y+h-17,bw=42,bh=12;
+            drawCenteredString(fontRendererObj,"Page "+(namePage+1)+" / "+pages,x+w/2,fy+2,BedrockUi.MUTED);
+            drawPageButton("Prev",x+8,fy,bw,bh,namePage>0,mx,my);
+            if(namePage>0)namePrevBox=new int[]{x+8,fy,bw,bh};
+            drawPageButton("Next",x+w-8-bw,fy,bw,bh,namePage<pages-1,mx,my);
+            if(namePage<pages-1)nameNextBox=new int[]{x+w-8-bw,fy,bw,bh};
+        }
+    }
+
+    private void drawPageButton(String label,int x,int y,int w,int h,boolean enabled,int mx,int my){
+        boolean hot=enabled&&BedrockUi.hit(mx,my,x,y,w,h);
+        BedrockUi.rounded(x,y,w,h,2,hot?BedrockUi.SLOT:BedrockUi.PANEL);
+        BedrockUi.outline(x,y,w,h,hot?BedrockUi.ACCENT:BedrockUi.EDGE);
+        drawCenteredString(fontRendererObj,label,x+w/2,y+(h-8)/2,enabled?(hot?BedrockUi.ACCENT:BedrockUi.TEXT):BedrockUi.DIM);
+    }
+
+    /** Small download icon at the top-left of the left column, with a brief Saved!/Failed label. */
     private void drawDownload(int mx,int my){
         PlayerStats.Skin skin=selectedSkin();
         boolean ready=skin!=null&&skin.image!=null;
@@ -343,7 +605,6 @@ final class PlayerStatsScreen extends GuiScreen {
         BedrockUi.rounded(x,y,w,h,4,OPAQUE_PANEL);
         BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
         drawString(fontRendererObj,"Skin history",x+8,y+6,BedrockUi.TEXT);
-        drawString(fontRendererObj,"Click a skin to preview it",x+w-8-fontRendererObj.getStringWidth("Click a skin to preview it"),y+6,BedrockUi.MUTED);
         int selected=Math.max(0,Math.min(list.size()-1,selectedSkinIndex));
         for(int i=0;i<list.size();i++){
             int gx=x+8+(i%cols)*24,gy=y+22+(i/cols)*24;
@@ -356,29 +617,43 @@ final class PlayerStatsScreen extends GuiScreen {
 
     private void drawFriendsOverlay(int mx,int my){
         friendGridBoxes.clear();
+        friendPrevBox=null;
+        friendNextBox=null;
         if(stats==null)return;
         java.util.List<PlayerStats.Friend> friends=stats.friends;
         if(friends.isEmpty())return;
-        int limit=Math.min(friends.size(),24);
-        int cols=3,rows=Math.min(8,(limit+cols-1)/cols);
-        int extra=friends.size()>24?12:0;
-        int w=Math.min(width-24,cols*100+12),h=26+rows*20+extra+4;
+        int cols=3,perPage=12,cellH=20;
+        int pages=(friends.size()+perPage-1)/perPage;
+        friendPage=Math.max(0,Math.min(friendPage,pages-1));
+        int rows=Math.min(4,(friends.size()+cols-1)/cols);
+        int w=Math.min(width-24,cols*100+12);
+        int footer=pages>1?18:0;
+        int h=24+rows*cellH+footer+4;
         int x=(width-w)/2,y=(height-h)/2;
         BedrockUi.rounded(x,y,w,h,4,OPAQUE_PANEL);
         BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
         drawString(fontRendererObj,"Friends",x+8,y+6,BedrockUi.TEXT);
-        drawString(fontRendererObj,"Click a player to open stats",x+w-8-fontRendererObj.getStringWidth("Click a player to open stats"),y+6,BedrockUi.MUTED);
-        int cellW=(w-12)/cols,cellH=20,show=Math.min(limit,cols*rows);
-        for(int i=0;i<show;i++){
+        String hint="Click a player to open stats";
+        drawString(fontRendererObj,hint,x+w-8-fontRendererObj.getStringWidth(hint),y+6,BedrockUi.MUTED);
+        int cellW=(w-12)/cols,start=friendPage*perPage,end=Math.min(friends.size(),start+perPage);
+        for(int i=start;i<end;i++){
             PlayerStats.Friend friend=friends.get(i);
-            int cx=x+6+(i%cols)*cellW,cy=y+20+(i/cols)*cellH;
+            int slot=i-start;
+            int cx=x+6+(slot%cols)*cellW,cy=y+20+(slot/cols)*cellH;
             boolean hot=BedrockUi.hit(mx,my,cx,cy,cellW-4,cellH-2);
             if(hot)BedrockUi.rounded(cx,cy,cellW-4,cellH-2,2,BedrockUi.SLOT);
             drawFriendHead(friend,cx+2,cy+2);
             drawString(fontRendererObj,trim(friend.name,cellW-24),cx+22,cy+6,BedrockUi.TEXT);
             friendGridBoxes.add(new Object[]{cx,cy,cellW-4,cellH-2,friend.name});
         }
-        if(friends.size()>24)drawString(fontRendererObj,"\u00a77And "+(friends.size()-24)+" more...",x+8,y+h-13,BedrockUi.MUTED);
+        if(pages>1){
+            int fy=y+h-17,bw=42,bh=12;
+            drawCenteredString(fontRendererObj,"Page "+(friendPage+1)+" / "+pages,x+w/2,fy+2,BedrockUi.MUTED);
+            drawPageButton("Prev",x+8,fy,bw,bh,friendPage>0,mx,my);
+            if(friendPage>0)friendPrevBox=new int[]{x+8,fy,bw,bh};
+            drawPageButton("Next",x+w-8-bw,fy,bw,bh,friendPage<pages-1,mx,my);
+            if(friendPage<pages-1)friendNextBox=new int[]{x+w-8-bw,fy,bw,bh};
+        }
     }
 
     private static Object[] hitBox(List<Object[]> boxes,int mx,int my){
@@ -391,7 +666,7 @@ final class PlayerStatsScreen extends GuiScreen {
     }
 
     /** Service / Series / Format selectors like the website; click cycles, right-click goes back. */
-    private void drawSelectors(int rx,int ry,int rw){
+    private void drawSelectors(int rx,int ry,int rw,int mx,int my){
         int boxW=(rw-8)/3;
         String[] labels={
             selectedService()==null?"Global":titleCase(selectedService()),
@@ -400,12 +675,12 @@ final class PlayerStatsScreen extends GuiScreen {
         for(int i=0;i<3;i++){
             int x=rx+i*(boxW+4);
             selBoxes[i]=new int[]{x,ry,boxW,14};
-            BedrockUi.rounded(x,ry,boxW,14,3,BedrockUi.SLOT);
-            BedrockUi.outline(x,ry,boxW,14,BedrockUi.EDGE);
-            drawCenteredString(fontRendererObj,trim(labels[i],boxW-6),x+boxW/2,ry+3,BedrockUi.TEXT);
+            boolean open=openMenu==i,hot=BedrockUi.hit(mx,my,x,ry,boxW,14);
+            BedrockUi.rounded(x,ry,boxW,14,3,open?0xFF2C3444:BedrockUi.SLOT);
+            BedrockUi.outline(x,ry,boxW,14,open||hot?BedrockUi.ACCENT:BedrockUi.EDGE);
+            drawFitted(fontRendererObj,labels[i],x+(boxW-8)/2,ry+3,boxW-18,open||hot?0xFFFFFFFF:BedrockUi.TEXT,true);
+            drawIcon("chevron_down",x+boxW-11,ry+3,open||hot?BedrockUi.ACCENT:BedrockUi.MUTED);
         }
-        String ranked=rankedLine();
-        if(ranked!=null)drawString(fontRendererObj,"\u00a76"+ranked,rx,ry+17,BedrockUi.TEXT);
     }
 
     private static String titleCase(String s){
@@ -435,20 +710,459 @@ final class PlayerStatsScreen extends GuiScreen {
         return option!=null&&formatIdx>=1&&formatIdx<=option.formats.size()?option.formats.get(formatIdx-1):null;
     }
 
-    private String rankedLine(){
+    private int boxAt(List<int[]> boxes,int mx,int my){
+        for(int i=boxes.size()-1;i>=0;i--){
+            int[] b=boxes.get(i);
+            if(BedrockUi.hit(mx,my,b[0],b[1],b[2],b[3]))return i;
+        }
+        return -1;
+    }
+
+    /** Top cards: Active Rank emblem on the left, coloured trophy tiles on the right. */
+    private void drawCards(int mx,int my,int rx,int y,int rw){
+        int w=(rw-4)/2,tw=rw-w-4;
+        rankCardBox=new int[]{rx,y,w,32};
+        drawRankCard(mx,my,rx,y,w);
+        trophyCardBox=new int[]{rx+w+4,y,tw,32};
+        drawTrophyCard(mx,my,rx+w+4,y,tw);
+    }
+
+    private void drawRankCard(int mx,int my,int x,int y,int w){
+        boolean hot=BedrockUi.hit(mx,my,x,y,w,32);
+        BedrockUi.rounded(x,y,w,32,2,BedrockUi.SLOT);
+        BedrockUi.outline(x,y,w,32,hot?BedrockUi.ACCENT:BedrockUi.EDGE);
+        drawIcon("star",x+5,y+3,hot?BedrockUi.ACCENT:BedrockUi.MUTED);
+        drawString(fontRendererObj,"Active Rank",x+16,y+3,BedrockUi.MUTED);
+        String[] chosen=activeRankChoice();
+        if(chosen==null){
+            drawString(fontRendererObj,"No active ranked season",x+5,y+16,BedrockUi.DIM);
+            return;
+        }
+        // Emblem sits in its own left gutter; both text lines start right of it so nothing overlaps.
+        int textX=x+5;
+        if(drawImage(PlayerStats.rankImageUrl(chosen[2]),x+4,y+14,16,16))textX=x+23;
+        String value=chosen[1],label=value,rating="";
+        int paren=value.indexOf(" (");
+        if(paren>=0){label=value.substring(0,paren);rating=value.substring(paren+2).replace(")","");}
+        int ratingW=fontRendererObj.getStringWidth(rating);
+        if(ratingW>0)drawString(fontRendererObj,rating,x+w-5-ratingW,y+14,chosen[1].startsWith("Unranked")?BedrockUi.MUTED:0xFFF2C94C);
+        drawFitted(fontRendererObj,label,textX,y+14,Math.max(20,x+w-5-textX-ratingW-(ratingW>0?4:0)),
+            chosen[1].startsWith("Unranked")?BedrockUi.MUTED:BedrockUi.TEXT,false);
+        drawFitted(fontRendererObj,chosen[0],textX,y+23,Math.max(20,x+w-5-textX),BedrockUi.MUTED,false);
+    }
+
+    private void drawTrophyCard(int mx,int my,int x,int y,int w){
+        boolean hot=BedrockUi.hit(mx,my,x,y,w,32);
+        BedrockUi.rounded(x,y,w,32,2,BedrockUi.SLOT);
+        BedrockUi.outline(x,y,w,32,hot?BedrockUi.ACCENT:BedrockUi.EDGE);
+        drawIcon("trophy",x+5,y+3,hot?BedrockUi.ACCENT:BedrockUi.MUTED);
+        drawString(fontRendererObj,"Trophies",x+16,y+3,BedrockUi.MUTED);
+        List<PlayerStats.Trophy> list=stats==null?Collections.<PlayerStats.Trophy>emptyList():stats.trophies;
+        if(list.isEmpty()){
+            drawString(fontRendererObj,"None yet",x+5,y+16,BedrockUi.DIM);
+            return;
+        }
+        int maxTiles=Math.max(1,(w-10+3)/19),shown=Math.min(4,Math.min(list.size(),maxTiles));
+        for(int i=0;i<shown;i++){
+            PlayerStats.Trophy trophy=list.get(i);
+            int tx=x+5+i*19,ty=y+13;
+            boolean tileHot=BedrockUi.hit(mx,my,tx,ty,16,16);
+            BedrockUi.rounded(tx,ty,16,16,2,BedrockUi.INSET);
+            BedrockUi.outline(tx,ty,16,16,tileHot?0xFFFFFFFF:(trophy.color&0xFFFFFF)|0x80000000);
+            int iconCol=tileHot?0xFFFFFFFF:trophy.color;
+            drawIcon(iconFor(trophy.iconName),tx+4,ty+2,iconCol);
+            if(trophy.count>1){
+                String count=String.valueOf(trophy.count);
+                int cw=fontRendererObj.getStringWidth(count);
+                drawString(fontRendererObj,count,tx+16-cw,ty+8,iconCol);
+            }
+            trophyTileBoxes.add(new Object[]{tx,ty,16,16,i});
+        }
+        if(list.size()>shown){
+            String more="+"+(list.size()-shown);
+            drawString(fontRendererObj,trim(more,x+w-(x+5+shown*19)-2),x+5+shown*19+1,y+17,BedrockUi.MUTED);
+        }
+    }
+
+    /** Website icons mapped to the local 8x8 pixel set; unknown names fall back to a star. */
+    private static String iconFor(String materialName){
+        if(materialName==null||materialName.isEmpty())return "trophy";
+        switch(materialName){
+            case "calendar_view_month":return "calendar";
+            case "emoji_events":return "trophy";
+            case "sports_esports":return "gamepad";
+            case "view_in_ar":return "cube";
+            case "touch_app":return "hand";
+            case "grid_view":return "grid_view";
+            case "military_tech":return "military_tech";
+            case "videogame_asset_off":return "videogame_asset_off";
+            case "bar_chart":return "bar_chart";
+            case "favorite":return "heart";
+            case "favorite_border":return "heart_outline";
+            case "heart_broken":return "heart_broken";
+            case "person_off":return "person_off";
+            case "arrow_forward":return "arrow";
+            case "crisis_alert":return "target";
+            default:return "star";
+        }
+    }
+
+    /** One titled group: three icon + label/value cells per row; labels shrink instead of clipping. */
+    private int drawStatGroup(int x,int y,int w,String headingIcon,String title,String[] icons,String... cells){
+        drawIcon(headingIcon,x,y+1,BedrockUi.ACCENT);
+        drawString(fontRendererObj,title,x+10,y,BedrockUi.ACCENT);
+        y+=10;
+        int gap=4,cols=3,cw=(w-gap*(cols-1))/cols,pairs=Math.min(icons.length,cells.length/2);
+        for(int p=0;p<pairs;p++){
+            int cx=x+(p%cols)*(cw+gap),cy=y+(p/cols)*9;
+            drawIcon(icons[p],cx,cy+1,BedrockUi.MUTED);
+            String value=cells[p*2+1];
+            int valueW=fontRendererObj.getStringWidth(value);
+            drawString(fontRendererObj,value,cx+cw-valueW,cy,BedrockUi.TEXT);
+            int room=Math.max(8,cw-10-valueW-3);
+            drawFitted(fontRendererObj,cells[p*2],cx+10,cy,room,BedrockUi.MUTED,false);
+        }
+        int rows=(pairs+cols-1)/cols;
+        return y+rows*9+4; // breathing room before the next category
+    }
+
+    /** One match at a time: tinted win/loss card, map art, Victory/Defeat with score, relative time, More. */
+    private void drawMatchStrip(int mx,int my,int x,int y,int w){
+        int h=26,moreW=14,moreH=14,moreY=y+(h-moreH)/2,sw=Math.max(80,w-moreW-4);
+        int moreX=x+w-moreW;
+        matchStripBox=new int[]{x,y,sw,h};
+        List<PlayerStats.MatchEntry> list=matchHistory;
+        int size=list==null?0:list.size();
+        PlayerStats.MatchEntry current=size==0?null:list.get(Math.max(0,Math.min(matchPage,size-1)));
+        int fill=BedrockUi.SLOT,border=BedrockUi.EDGE;
+        if(current!=null){
+            if("WIN".equals(current.result)){fill=0x4059B36B;border=0xAA59B36B;}
+            else if("LOSS".equals(current.result)){fill=0x40E05A5A;border=0xAAE05A5A;}
+            else if("TIE".equals(current.result)){fill=0x40D4C35A;border=0xAAD4C35A;}
+        }
+        BedrockUi.rounded(x,y,sw,h,2,fill);
+        BedrockUi.outline(x,y,sw,h,border);
+        boolean moreHot=BedrockUi.hit(mx,my,moreX,moreY,moreW,moreH);
+        BedrockUi.rounded(moreX,moreY,moreW,moreH,2,moreHot?0xFF2C3444:BedrockUi.SLOT);
+        BedrockUi.outline(moreX,moreY,moreW,moreH,moreHot?BedrockUi.ACCENT:BedrockUi.EDGE);
+        drawIcon("list",moreX+3,moreY+3,moreHot?BedrockUi.ACCENT:BedrockUi.TEXT);
+        matchMoreBox=new int[]{moreX,moreY,moreW,moreH};
+        int leftX=x+3,rightX=x+sw-13;
+        boolean canPrev=size>0&&matchPage>0,canNext=size>0&&matchPage<size-1;
+        if(canPrev){
+            boolean hot=BedrockUi.hit(mx,my,leftX,y+4,10,18);
+            drawIcon("chevron_left",leftX+1,y+9,hot?BedrockUi.ACCENT:BedrockUi.TEXT);
+            matchPrevBox=new int[]{leftX,y+4,10,18};
+        }else drawIcon("chevron_left",leftX+1,y+9,BedrockUi.DIM);
+        if(canNext){
+            boolean hot=BedrockUi.hit(mx,my,rightX,y+4,10,18);
+            drawIcon("chevron_right",rightX+1,y+9,hot?BedrockUi.ACCENT:BedrockUi.TEXT);
+            matchNextBox=new int[]{rightX,y+4,10,18};
+        }else drawIcon("chevron_right",rightX+1,y+9,BedrockUi.DIM);
+        if(current==null){
+            String msg=matchesLoaded?"No recent matches found.":"Loading match history...";
+            drawFitted(fontRendererObj,msg,x+18,y+9,Math.max(8,sw-22),BedrockUi.MUTED,false);
+            return;
+        }
+        matchPage=Math.max(0,Math.min(matchPage,size-1));
+        PlayerStats.MatchEntry match=current;
+        int mapX=x+14,mapY=y+1,mapW=42,mapH=24;
+        drawMatchThumb(match,mapX,mapY,mapW,mapH);
+        int tx=x+60;
+        String resultLabel=match.resultLabel();
+        int resultColor="WIN".equals(match.result)?0xFF7ED88F:"LOSS".equals(match.result)?0xFFFF7B7B
+            :"TIE".equals(match.result)?0xFFE3D275:BedrockUi.MUTED;
+        // Victory/Defeat and the score sit centred in the card; map name fills the left slot.
+        int centerX=x+sw/2;
+        int resultW=fontRendererObj.getStringWidth(resultLabel);
+        drawCenteredString(fontRendererObj,resultLabel,centerX,y+4,resultColor);
+        int mapRoom=Math.max(8,centerX-resultW/2-5-tx);
+        drawFitted(fontRendererObj,match.map,tx,y+4,mapRoom,BedrockUi.TEXT,false);
+        String score=match.scoreText();
+        drawCenteredString(fontRendererObj,score,centerX,y+14,BedrockUi.MUTED);
+        String relative=match.relativeTime();
+        if(relative!=null&&!relative.isEmpty()){
+            int relW=fontRendererObj.getStringWidth(relative);
+            drawString(fontRendererObj,relative,x+sw-8-relW,y+14,BedrockUi.MUTED);
+        }
+    }
+
+    private void drawMatchThumb(PlayerStats.MatchEntry match,int mapX,int mapY,int mapW,int mapH){
+        String url=match.thumbnailUrl();
+        if(url==null||!drawImage(url,mapX,mapY,mapW,mapH)){
+            String full=match.imageUrl();
+            if(full==null||!drawImage(full,mapX,mapY,mapW,mapH)){
+                BedrockUi.rounded(mapX,mapY,mapW,mapH,2,BedrockUi.INSET);
+                drawIcon("gamepad",mapX+(mapW-8)/2,mapY+(mapH-8)/2,BedrockUi.DIM);
+            }
+        }
+    }
+
+    /** "More" match page: five matches per page, each tinted win/loss and clickable for details. */
+    private void drawMatchesOverlay(int mx,int my){
+        matchOverlayBoxes.clear();
+        matchesPrevBox=null;matchesNextBox=null;
+        List<PlayerStats.MatchEntry> list=matchHistory;
+        int w=Math.min(width-24,300);
+        if(list==null||list.isEmpty()){
+            int h=46,x=(width-w)/2,y=(height-h)/2;
+            BedrockUi.rounded(x,y,w,h,4,OPAQUE_PANEL);
+            BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
+            drawString(fontRendererObj,"Match History",x+8,y+6,BedrockUi.TEXT);
+            drawString(fontRendererObj,matchesLoaded?"No recent matches found.":"Loading match history...",x+8,y+22,BedrockUi.MUTED);
+            return;
+        }
+        int perPage=OVERLAY_MATCHES,pages=(list.size()+perPage-1)/perPage;
+        matchesPage=Math.max(0,Math.min(matchesPage,pages-1));
+        int rows=Math.min(perPage,list.size()),rowH=32,gap=3,footer=pages>1?18:0;
+        int h=24+rows*(rowH+gap)+footer+4;
+        int x=(width-w)/2,y=(height-h)/2;
+        BedrockUi.rounded(x,y,w,h,4,OPAQUE_PANEL);
+        BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
+        drawString(fontRendererObj,"Match History",x+8,y+6,BedrockUi.TEXT);
+        String pageText=(matchesPage+1)+" / "+pages;
+        drawString(fontRendererObj,pageText,x+w-8-fontRendererObj.getStringWidth(pageText),y+6,BedrockUi.MUTED);
+        int start=matchesPage*perPage;
+        for(int i=0;i<rows;i++){
+            PlayerStats.MatchEntry match=list.get(start+i);
+            int ry=y+22+i*(rowH+gap);
+            int fill=BedrockUi.SLOT,border=BedrockUi.EDGE;
+            if("WIN".equals(match.result)){fill=0x4059B36B;border=0xAA59B36B;}
+            else if("LOSS".equals(match.result)){fill=0x40E05A5A;border=0xAAE05A5A;}
+            else if("TIE".equals(match.result)){fill=0x40D4C35A;border=0xAAD4C35A;}
+            boolean hot=BedrockUi.hit(mx,my,x+4,ry,w-8,rowH);
+            BedrockUi.rounded(x+4,ry,w-8,rowH,2,fill);
+            BedrockUi.outline(x+4,ry,w-8,rowH,hot?BedrockUi.ACCENT:border);
+            drawMatchThumb(match,x+8,ry+6,36,20);
+            int tx=x+50;
+            String resultLabel=match.resultLabel();
+            int resultColor="WIN".equals(match.result)?0xFF7ED88F:"LOSS".equals(match.result)?0xFFFF7B7B
+                :"TIE".equals(match.result)?0xFFE3D275:BedrockUi.MUTED;
+            drawString(fontRendererObj,resultLabel,tx,ry+5,resultColor);
+            int scoreX=tx+fontRendererObj.getStringWidth(resultLabel)+5;
+            drawString(fontRendererObj,match.scoreText(),scoreX,ry+5,BedrockUi.MUTED);
+            String relative=match.relativeTime();
+            if(relative!=null&&!relative.isEmpty()){
+                int relW=fontRendererObj.getStringWidth(relative);
+                drawString(fontRendererObj,relative,x+w-8-relW,ry+5,BedrockUi.MUTED);
+            }
+            drawFitted(fontRendererObj,match.map,tx,ry+17,Math.max(10,x+w-8-tx),BedrockUi.TEXT,false);
+            matchOverlayBoxes.add(new Object[]{x+4,ry,w-8,rowH,start+i});
+        }
+        if(pages>1){
+            int fy=y+h-17,bw=42,bh=12;
+            drawCenteredString(fontRendererObj,"Page "+(matchesPage+1)+" / "+pages,x+w/2,fy+2,BedrockUi.MUTED);
+            drawPageButton("Prev",x+8,fy,bw,bh,matchesPage>0,mx,my);
+            if(matchesPage>0)matchesPrevBox=new int[]{x+8,fy,bw,bh};
+            drawPageButton("Next",x+w-8-bw,fy,bw,bh,matchesPage<pages-1,mx,my);
+            if(matchesPage<pages-1)matchesNextBox=new int[]{x+w-8-bw,fy,bw,bh};
+        }
+    }
+
+    private void loadMatchThumbs(final int page){
+        final List<PlayerStats.MatchEntry> list=matchHistory;
+        if(list==null||list.isEmpty())return;
+        final int from=Math.max(0,page*OVERLAY_MATCHES),to=Math.min(list.size(),from+OVERLAY_MATCHES);
+        if(from>=to)return;
+        Thread worker=new Thread(()->{
+            for(int i=from;i<to;i++){
+                PlayerStats.MatchEntry match=list.get(i);
+                String thumb=match.thumbnailUrl();
+                if(thumb!=null){
+                    loadImage(thumb);
+                    if(!IMAGE_CACHE.containsKey(thumb))loadImage(match.imageUrl());
+                }else loadImage(match.imageUrl());
+            }
+        },"OTL Match Thumbs");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private boolean drawImage(String url,int x,int y,int w,int h){
+        return drawCachedImage(mc,imageTextures,url,x,y,w,h);
+    }
+
+    /** Draws a prefetched PNG from the shared cache; creates its dynamic texture on first draw. */
+    static boolean drawCachedImage(Minecraft mc,java.util.Map<String,ResourceLocation> textures,String url,int x,int y,int w,int h){
+        if(url==null)return false;
+        java.awt.image.BufferedImage image=IMAGE_CACHE.get(url);
+        if(image==null)return false;
+        ResourceLocation location=textures.get(url);
+        if(location==null){
+            location=mc.getTextureManager().getDynamicTextureLocation(
+                "otl-stats-img-"+System.nanoTime(),new DynamicTexture(image));
+            textures.put(url,location);
+        }
+        GlStateManager.color(1,1,1,1);
+        GlStateManager.enableBlend();
+        mc.getTextureManager().bindTexture(location);
+        Gui.drawScaledCustomSizeModalRect(x,y,0,0,w,h,w,h,w,h);
+        GlStateManager.color(1,1,1,1);
+        return true;
+    }
+
+    /** Draws text at full size when it fits, otherwise shrinks it to maxW so labels are never cut. */
+    static void drawFitted(net.minecraft.client.gui.FontRenderer font,String text,int x,int y,int maxW,int color,boolean centered){
+        if(text==null||text.isEmpty()||maxW<=0)return;
+        int textW=font.getStringWidth(text);
+        if(textW<=0)return;
+        float scale=textW>maxW?(float)maxW/textW:1f;
+        GlStateManager.pushMatrix();
+        GlStateManager.scale(scale,scale,1f);
+        float drawX=centered?x-textW*0.5f:x;
+        font.drawString(text,Math.round(drawX/scale),Math.round(y/scale),color,true);
+        GlStateManager.popMatrix();
+    }
+
+    static void drawIcon(String name,int x,int y,int color){
+        String[] rows=ICONS.get(name);
+        if(rows==null)return;
+        for(int r=0;r<rows.length;r++)for(int c=0;c<rows[r].length();c++)
+            if(rows[r].charAt(c)=='#')drawRect(x+c,y+r,x+c+1,y+r+1,color);
+    }
+
+    private static String rankLabel(String raw){
+        if(raw==null||raw.isEmpty())return "Unranked";
+        StringBuilder out=new StringBuilder();
+        for(String part:raw.split("_")){
+            if(part.isEmpty())continue;
+            if(out.length()>0)out.append(' ');
+            out.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1).toLowerCase(Locale.ROOT));
+        }
+        return out.length()==0?"Unranked":out.toString();
+    }
+
+    private String rankName(int seriesId){
+        if(stats==null)return "Unranked";
+        for(PlayerStats.RankEntry entry:stats.rankings)if(entry.seriesId==seriesId)return rankLabel(entry.rank);
+        return "Unranked";
+    }
+
+    private String rankValue(int seriesId){
+        if(stats==null)return "Unranked";
+        for(PlayerStats.RankEntry entry:stats.rankings)if(entry.seriesId==seriesId)
+            return rankLabel(entry.rank)+(entry.rating!=null?" ("+entry.rating+" SR)":"");
+        return "Unranked";
+    }
+
+    /** Active ranked seasons flattened to one row per format, like the site's Active Ratings card. */
+    private List<String[]> activeRankingRows(){
+        List<String[]> out=new ArrayList<>();
+        if(stats==null)return out;
+        for(PlayerStats.SeriesOption option:stats.seriesList){
+            if(!option.active||option.service==null||!"RANKED".equalsIgnoreCase(option.service))continue;
+            if(!option.formats.isEmpty()){
+                for(String format:option.formats){
+                    int id=option.formatIds.containsKey(format)?option.formatIds.get(format):option.id;
+                    out.add(new String[]{option.name+" - "+format,rankValue(id),rankOf(stats,id)});
+                }
+            }else out.add(new String[]{option.name,rankValue(option.id),rankOf(stats,option.id)});
+        }
+        return out;
+    }
+
+    /** First placed active ranked format, else the first active one; null when nothing is ranked. */
+    private String[] activeRankChoice(){
+        List<String[]> rows=activeRankingRows();
+        if(rows.isEmpty())return null;
+        for(String[] row:rows)if(!row[1].startsWith("Unranked"))return row;
+        return rows.get(0);
+    }
+
+    private String[] selectedRankRow(){
         if(stats==null||selectedService()==null||!selectedService().equalsIgnoreCase("RANKED"))return null;
         PlayerStats.SeriesOption option=selectedSeries();
-        if(option==null)return "Ranked: pick a series";
+        if(option==null)return null;
         String format=selectedFormat();
         int variantId;
-        if(format!=null)variantId=option.formatIds.getOrDefault(format,option.id);
-        else if(!option.formats.isEmpty())return "Ranked: pick a format";
+        if(format!=null)variantId=option.formatIds.containsKey(format)?option.formatIds.get(format):option.id;
+        else if(!option.formats.isEmpty())return new String[]{"Selected: "+option.name,"Pick a format","unranked"};
         else variantId=option.id;
-        for(PlayerStats.RankEntry entry:stats.rankings)if(entry.seriesId==variantId){
-            String rank=entry.rank==null||entry.rank.isEmpty()?"Unranked":titleCase(entry.rank);
-            return "Ranked: "+rank+(entry.rating!=null?" \u00b7 "+entry.rating+" pts":"");
+        return new String[]{"Selected: "+option.name+(format!=null?" - "+format:""),rankValue(variantId),rankOf(stats,variantId)};
+    }
+
+    private void drawRankOverlay(){
+        List<String[]> rows=new ArrayList<>();
+        String[] selected=selectedRankRow();
+        if(selected!=null)rows.add(selected);
+        rows.addAll(activeRankingRows());
+        if(rows.isEmpty()){
+            int w=220,h=46,x=(width-w)/2,y=(height-h)/2;
+            BedrockUi.rounded(x,y,w,h,4,OPAQUE_PANEL);
+            BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
+            drawString(fontRendererObj,"Active Rank",x+8,y+6,BedrockUi.TEXT);
+            drawString(fontRendererObj,"No active ranked season.",x+8,y+22,BedrockUi.MUTED);
+            return;
         }
-        return "Ranked: Unranked";
+        int maxLabel=0,maxValue=0;
+        for(String[] row:rows){
+            maxLabel=Math.max(maxLabel,fontRendererObj.getStringWidth(row[0]));
+            maxValue=Math.max(maxValue,fontRendererObj.getStringWidth(row[1]));
+        }
+        int w=Math.min(width-24,Math.max(236,maxLabel+maxValue+46)),h=28+rows.size()*12+6;
+        int x=(width-w)/2,y=(height-h)/2;
+        BedrockUi.rounded(x,y,w,h,4,OPAQUE_PANEL);
+        BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
+        drawString(fontRendererObj,"Active Rank",x+8,y+6,BedrockUi.TEXT);
+        drawString(fontRendererObj,"Click outside or Esc to close",x+w-8-fontRendererObj.getStringWidth("Click outside or Esc to close"),y+6,BedrockUi.MUTED);
+        for(int i=0;i<rows.size();i++){
+            String[] row=rows.get(i);
+            int ry=y+22+i*12;
+            String raw=row.length>2?row[2]:"unranked";
+            if(!drawImage(PlayerStats.rankImageUrl(raw),x+8,ry-2,12,12))drawIcon("star",x+10,ry+2,BedrockUi.MUTED);
+            int valueW=fontRendererObj.getStringWidth(row[1]);
+            drawString(fontRendererObj,trim(row[0],Math.max(30,w-36-valueW-8)),x+23,ry,BedrockUi.MUTED);
+            drawString(fontRendererObj,row[1],x+w-8-valueW,ry,row[1].startsWith("Unranked")?BedrockUi.MUTED:0xFFF2C94C);
+        }
+    }
+
+    private void drawTrophiesOverlay(int mx,int my){
+        trophyPrevBox=null;
+        trophyNextBox=null;
+        List<PlayerStats.Trophy> list=stats==null?Collections.<PlayerStats.Trophy>emptyList():stats.trophies;
+        if(list.isEmpty()){
+            int w=220,h=46,x=(width-w)/2,y=(height-h)/2;
+            BedrockUi.rounded(x,y,w,h,4,OPAQUE_PANEL);
+            BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
+            drawString(fontRendererObj,"Trophies",x+8,y+6,BedrockUi.TEXT);
+            drawString(fontRendererObj,"No trophies yet.",x+8,y+22,BedrockUi.MUTED);
+            return;
+        }
+        int perPage=6,pages=(list.size()+perPage-1)/perPage;
+        trophyPage=Math.max(0,Math.min(trophyPage,pages-1));
+        int start=trophyPage*perPage,shown=Math.min(perPage,list.size()-start);
+        int w=Math.min(width-24,300),h=32+shown*20+(pages>1?16:0);
+        int x=(width-w)/2,y=(height-h)/2;
+        BedrockUi.rounded(x,y,w,h,4,OPAQUE_PANEL);
+        BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
+        drawString(fontRendererObj,"Trophies",x+8,y+6,BedrockUi.TEXT);
+        if(pages>1)drawString(fontRendererObj,(trophyPage+1)+" / "+pages,x+w-8-fontRendererObj.getStringWidth((trophyPage+1)+" / "+pages),y+6,BedrockUi.MUTED);
+        for(int i=0;i<shown;i++){
+            PlayerStats.Trophy trophy=list.get(start+i);
+            int ry=y+22+i*20;
+            BedrockUi.rounded(x+8,ry-1,14,14,2,BedrockUi.INSET);
+            drawIcon(iconFor(trophy.iconName),x+11,ry+2,trophy.color);
+            String count=trophy.count>1?"x"+trophy.count:"";
+            int countW=fontRendererObj.getStringWidth(count);
+            drawString(fontRendererObj,trim(trophy.title,Math.max(40,w-44-countW-6)),x+28,ry,BedrockUi.TEXT);
+            if(countW>0)drawString(fontRendererObj,count,x+w-8-countW,ry,0xFFF2C94C);
+            String desc=trophy.description==null?"":trophy.description;
+            drawString(fontRendererObj,trim(desc,w-36),x+28,ry+10,BedrockUi.MUTED);
+        }
+        if(pages>1){
+            int fy=y+h-17,bw=42,bh=12;
+            drawPageButton("Prev",x+8,fy,bw,bh,trophyPage>0,mx,my);
+            if(trophyPage>0)trophyPrevBox=new int[]{x+8,fy,bw,bh};
+            drawPageButton("Next",x+w-8-bw,fy,bw,bh,trophyPage<pages-1,mx,my);
+            if(trophyPage<pages-1)trophyNextBox=new int[]{x+w-8-bw,fy,bw,bh};
+        }
+    }
+
+    private void openOverlay(int which){
+        historyOpen=friendsOpen=namesOpen=rankOpen=trophiesOpen=matchesOpen=false;
+        openMenu=-1;if(search!=null)search.setFocused(false);
+        if(which==0)rankOpen=true;
+        else{trophiesOpen=true;trophyPage=0;}
     }
 
     /** Option labels for one selector menu; index 0 is always the "any" choice. */
@@ -509,14 +1223,18 @@ final class PlayerStatsScreen extends GuiScreen {
         int visible=Math.min(maxRows,options.size()-menuScroll);
         int x=box[0],y=box[1]+box[3]+2,w=Math.max(box[2],84),h=visible*12+2;
         if(x+w>search.xPosition+search.width&&search!=null)x=search.xPosition+search.width-w;
-        BedrockUi.rounded(x,y,w,h,3,BedrockUi.PANEL);
+        BedrockUi.rounded(x,y,w,h,3,OPAQUE_PANEL);
         BedrockUi.outline(x,y,w,h,BedrockUi.EDGE);
         int selected=menuSelected(openMenu);
         for(int i=0;i<visible;i++){
             int index=menuScroll+i,rowY=y+1+i*12;
-            if(mx>=x&&mx<x+w&&my>=rowY&&my<rowY+12)drawRect(x+1,rowY,x+w-1,rowY+12,BedrockUi.SLOT);
-            drawString(fontRendererObj,trim(options.get(index),w-10),x+5,rowY+2,
-                index==selected?BedrockUi.ACCENT:BedrockUi.TEXT);
+            boolean hot=mx>=x&&mx<x+w&&my>=rowY&&my<rowY+12,sel=index==selected;
+            if(hot)drawRect(x+1,rowY,x+w-1,rowY+12,0xFF2C3444);
+            else if(sel)drawRect(x+1,rowY,x+w-1,rowY+12,0xFF202632);
+            if(sel||hot)drawRect(x+1,rowY,x+3,rowY+12,BedrockUi.ACCENT);
+            if(hot)BedrockUi.outline(x+1,rowY,w-2,12,BedrockUi.ACCENT);
+            drawString(fontRendererObj,trim(options.get(index),w-14),x+7,rowY+2,
+                sel?BedrockUi.ACCENT:hot?0xFFFFFFFF:BedrockUi.TEXT);
             menuRows.add(new int[]{x,rowY,w,index});
         }
         GlStateManager.color(1,1,1,1);
@@ -541,14 +1259,6 @@ final class PlayerStatsScreen extends GuiScreen {
         },"OTL Player Stats Filter");
         worker.setDaemon(true);
         worker.start();
-    }
-
-    private void pair(String label,String value,int x,int y,int w){
-        int valueW=fontRendererObj.getStringWidth(value);
-        String shown=label;
-        while(fontRendererObj.getStringWidth(shown)+valueW+4>w&&shown.length()>1)shown=shown.substring(0,shown.length()-1);
-        drawString(fontRendererObj,shown,x,y,BedrockUi.MUTED);
-        drawString(fontRendererObj,value,x+w-valueW,y,BedrockUi.TEXT);
     }
 
     private String trim(String text,int w){
@@ -613,7 +1323,7 @@ final class PlayerStatsScreen extends GuiScreen {
         GlStateManager.color(1,1,1,1);
     }
 
-    private void openPlayer(String name){mc.displayGuiScreen(new PlayerStatsScreen(name));}
+    private void openPlayer(String name){mc.displayGuiScreen(new PlayerStatsScreen(name,this));}
 
     private void downloadSkin(){
         PlayerStats.Skin skin=selectedSkin();
@@ -636,6 +1346,10 @@ final class PlayerStatsScreen extends GuiScreen {
     @Override protected void keyTyped(char typed,int key)throws java.io.IOException{
         if(key==Keyboard.KEY_ESCAPE&&historyOpen){historyOpen=false;return;}
         if(key==Keyboard.KEY_ESCAPE&&friendsOpen){friendsOpen=false;return;}
+        if(key==Keyboard.KEY_ESCAPE&&namesOpen){namesOpen=false;return;}
+        if(key==Keyboard.KEY_ESCAPE&&rankOpen){rankOpen=false;return;}
+        if(key==Keyboard.KEY_ESCAPE&&trophiesOpen){trophiesOpen=false;return;}
+        if(key==Keyboard.KEY_ESCAPE&&matchesOpen){matchesOpen=false;return;}
         if(key==Keyboard.KEY_ESCAPE&&openMenu>=0){openMenu=-1;return;}
         if(search!=null&&search.isFocused()){
             if(key==Keyboard.KEY_ESCAPE){search.setFocused(false);return;}
@@ -646,21 +1360,59 @@ final class PlayerStatsScreen extends GuiScreen {
             }
             if(search.textboxKeyTyped(typed,key))return;
         }
+        if(key==Keyboard.KEY_ESCAPE&&parent!=null){back();return;}
         super.keyTyped(typed,key);
     }
 
     @Override public void mouseClicked(int mx,int my,int button)throws java.io.IOException{
+        if(rankOpen){rankOpen=false;return;}
+        if(trophiesOpen){
+            if(button==0){
+                if(trophyPrevBox!=null&&BedrockUi.hit(mx,my,trophyPrevBox[0],trophyPrevBox[1],trophyPrevBox[2],trophyPrevBox[3])){trophyPage--;return;}
+                if(trophyNextBox!=null&&BedrockUi.hit(mx,my,trophyNextBox[0],trophyNextBox[1],trophyNextBox[2],trophyNextBox[3])){trophyPage++;return;}
+            }
+            trophiesOpen=false;return;
+        }
+        if(namesOpen){
+            if(button==0){
+                if(namePrevBox!=null&&BedrockUi.hit(mx,my,namePrevBox[0],namePrevBox[1],namePrevBox[2],namePrevBox[3])){namePage--;return;}
+                if(nameNextBox!=null&&BedrockUi.hit(mx,my,nameNextBox[0],nameNextBox[1],nameNextBox[2],nameNextBox[3])){namePage++;return;}
+            }
+            namesOpen=false;return;
+        }
         if(historyOpen){
             if(button==0){Object[] hit=hitBox(historyGridBoxes,mx,my);if(hit!=null)selectedSkinIndex=(Integer)hit[4];}
             historyOpen=false;return;
         }
         if(friendsOpen){
             if(button==0){
+                if(friendPrevBox!=null&&BedrockUi.hit(mx,my,friendPrevBox[0],friendPrevBox[1],friendPrevBox[2],friendPrevBox[3])){friendPage--;return;}
+                if(friendNextBox!=null&&BedrockUi.hit(mx,my,friendNextBox[0],friendNextBox[1],friendNextBox[2],friendNextBox[3])){friendPage++;return;}
                 Object[] hit=hitBox(friendGridBoxes,mx,my);
                 if(hit!=null){openPlayer((String)hit[4]);return;}
             }
             friendsOpen=false;return;
         }
+        if(matchesOpen){
+            if(button==0){
+                if(matchesPrevBox!=null&&BedrockUi.hit(mx,my,matchesPrevBox[0],matchesPrevBox[1],matchesPrevBox[2],matchesPrevBox[3])){
+                    matchesPage--;loadMatchThumbs(matchesPage);return;
+                }
+                if(matchesNextBox!=null&&BedrockUi.hit(mx,my,matchesNextBox[0],matchesNextBox[1],matchesNextBox[2],matchesNextBox[3])){
+                    matchesPage++;loadMatchThumbs(matchesPage);return;
+                }
+                Object[] hit=hitBox(matchOverlayBoxes,mx,my);
+                if(hit!=null&&!matchHistory.isEmpty()){
+                    int index=Math.max(0,Math.min((Integer)hit[4],matchHistory.size()-1));
+                    PlayerStats.MatchEntry match=matchHistory.get(index);
+                    matchesOpen=false;matchPage=index;ensureMatchThumb();
+                    mc.displayGuiScreen(new PlayerStatsMatchScreen(match,this));
+                    return;
+                }
+            }
+            matchesOpen=false;return;
+        }
+        if(button==0&&backBox!=null&&BedrockUi.hit(mx,my,backBox[0],backBox[1],backBox[2],backBox[3])){back();return;}
         if(button==0)for(Object[] box:suggestionBoxes){
             int x=(Integer)box[0],y=(Integer)box[1],w=(Integer)box[2];
             if(mx>=x&&mx<x+w&&my>=y&&my<y+16){openPlayer((String)box[3]);return;}
@@ -668,10 +1420,33 @@ final class PlayerStatsScreen extends GuiScreen {
         if(button==0&&openMenu>=0)for(int[] row:menuRows)
             if(mx>=row[0]&&mx<row[0]+row[2]&&my>=row[1]&&my<row[1]+12){selectOption(openMenu,row[3]);return;}
         if(button==0){
+            if(rankCardBox!=null&&BedrockUi.hit(mx,my,rankCardBox[0],rankCardBox[1],rankCardBox[2],rankCardBox[3])){openOverlay(0);return;}
+            if(hitBox(trophyTileBoxes,mx,my)!=null||trophyCardBox!=null&&BedrockUi.hit(mx,my,trophyCardBox[0],trophyCardBox[1],trophyCardBox[2],trophyCardBox[3])){openOverlay(1);return;}
+            if(matchMoreBox!=null&&BedrockUi.hit(mx,my,matchMoreBox[0],matchMoreBox[1],matchMoreBox[2],matchMoreBox[3])){
+                matchesOpen=true;historyOpen=friendsOpen=namesOpen=rankOpen=trophiesOpen=false;
+                int size=matchHistory.size();
+                matchesPage=size==0?0:Math.max(0,Math.min(matchPage,size-1))/OVERLAY_MATCHES;
+                if(search!=null)search.setFocused(false);
+                loadMatchThumbs(matchesPage);
+                return;
+            }
+            if(matchPrevBox!=null&&BedrockUi.hit(mx,my,matchPrevBox[0],matchPrevBox[1],matchPrevBox[2],matchPrevBox[3])){matchPage--;ensureMatchThumb();return;}
+            if(matchNextBox!=null&&BedrockUi.hit(mx,my,matchNextBox[0],matchNextBox[1],matchNextBox[2],matchNextBox[3])){matchPage++;ensureMatchThumb();return;}
+            if(matchStripBox!=null&&BedrockUi.hit(mx,my,matchStripBox[0],matchStripBox[1],matchStripBox[2],matchStripBox[3])){
+                if(!matchHistory.isEmpty()){
+                    PlayerStats.MatchEntry m=matchHistory.get(Math.max(0,Math.min(matchPage,matchHistory.size()-1)));
+                    mc.displayGuiScreen(new PlayerStatsMatchScreen(m,this));
+                }
+                return;
+            }
+            if(nameHovered(mx,my)){
+                namesOpen=true;namePage=0;historyOpen=friendsOpen=rankOpen=trophiesOpen=false;openMenu=-1;if(search!=null)search.setFocused(false);
+                return;
+            }
             Object[] historyHit=hitBox(historyBoxes,mx,my);
             if(historyHit!=null){
                 int index=(Integer)historyHit[4];
-                if(index<0){historyOpen=true;friendsOpen=false;openMenu=-1;if(search!=null)search.setFocused(false);}
+                if(index<0){historyOpen=true;friendsOpen=namesOpen=rankOpen=trophiesOpen=false;openMenu=-1;if(search!=null)search.setFocused(false);}
                 else selectedSkinIndex=index;
                 return;
             }
@@ -679,7 +1454,7 @@ final class PlayerStatsScreen extends GuiScreen {
             Object[] friendHit=hitBox(friendBoxes,mx,my);
             if(friendHit!=null){
                 if(friendHit[4] instanceof Integer){
-                    friendsOpen=true;historyOpen=false;openMenu=-1;if(search!=null)search.setFocused(false);
+                    friendsOpen=true;friendPage=0;historyOpen=namesOpen=rankOpen=trophiesOpen=false;openMenu=-1;if(search!=null)search.setFocused(false);
                 }else openPlayer((String)friendHit[4]);
                 return;
             }
@@ -780,9 +1555,15 @@ final class PlayerStatsScreen extends GuiScreen {
 
     /** A proper player head from the downloaded skin image: face texels with the hat layer over. */
     private void drawSkinHead(java.awt.image.BufferedImage image,int x,int y){
-        if(image==null){drawRect(x,y,x+16,y+16,0xFF8A8A8A);return;}
+        drawFace(image,x,y,16);
+    }
+
+    /** Face-only head drawn at any pixel size from the skin's 8x8 face; used for match player rows. */
+    static void drawFace(java.awt.image.BufferedImage image,int x,int y,int size){
+        if(image==null){drawRect(x,y,x+size,y+size,0xFF3A3A3A);return;}
         float factor=image.getWidth()/64f;
         boolean hat=image.getHeight()>=64;
+        float step=size/8f;
         for(int row=0;row<8;row++)for(int col=0;col<8;col++){
             int pixel=image.getRGB(Math.min(image.getWidth()-1,(int)((8+col)*factor+factor/2)),
                 Math.min(image.getHeight()-1,(int)((8+row)*factor+factor/2)));
@@ -792,7 +1573,9 @@ final class PlayerStatsScreen extends GuiScreen {
                 if((hatPixel>>>24)>=16)pixel=hatPixel;
             }
             if((pixel>>>24)<16)continue;
-            drawRect(x+col*2,y+row*2,x+col*2+2,y+row*2+2,pixel|0xFF000000);
+            int x0=x+Math.round(col*step),x1=x+Math.round((col+1)*step);
+            int y0=y+Math.round(row*step),y1=y+Math.round((row+1)*step);
+            drawRect(x0,y0,x1,y1,pixel|0xFF000000);
         }
     }
 

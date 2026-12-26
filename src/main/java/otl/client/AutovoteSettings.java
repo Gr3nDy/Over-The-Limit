@@ -23,7 +23,7 @@ public final class AutovoteSettings extends SettingsScreen {
         panel.section("UNVOTE");
         buttonList.add(new NeutralButton(4,panel.left(),panel.row(),panel.width(),BedrockTokens.CONTROL_H,"Unvote after voting: "+state(UtilitySettings.autoUnvote),false));
         buttonList.add(new PresetSlider(5,panel.left(),panel.row(),panel.width(),"Unvote after: "," ms",PresetSlider.UNVOTE,UtilitySettings.autoUnvoteDelay,4000,s->UtilitySettings.autoUnvoteDelay=s.getValueInt()));
-        panel.note("Voting pays out raindrops; the unvote keeps them and holds no map.");
+        panel.note("Voting pays out raindrops; the unvote keeps them and holds no map. Observers always unvote after voting.");
         back(6);
     }
     private String state(boolean on){return on?"ON":"OFF";}

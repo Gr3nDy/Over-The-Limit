@@ -11,6 +11,12 @@ final class ChatRules {
     // PGM VERBOSE names may stack rank flairs before the account name and add a nickname after it.
     private static final Pattern PM=Pattern.compile("^(From|To)(?:\\s*:\\s*|\\s+)(?:\\[[^\\]\\r\\n]{1,32}\\]\\s*)*<?(?:[^\\w\\s\\[\\]<>:]{0,8})?([A-Za-z0-9_]{1,16})>?(?:[^\\w\\s\\[\\]<>:]{0,8})?(?:(?: [A-Za-z0-9_]{1,16})?\\s*[:>\u00bb]\\s*|\\s+)(.+)$",Pattern.CASE_INSENSITIVE|Pattern.DOTALL);
     private static final Pattern GROUP=Pattern.compile("^\\(([^)\\r\\n]{1,32})\\)\\s*(?:\\[[^\\]\\r\\n]+\\]\\s*)*<?(?:[^\\w\\s\\[\\]<>:]{0,8})?([A-Za-z0-9_]{1,16})>?(?:[^\\w\\s\\[\\]<>:]{0,8})?(?: [A-Za-z0-9_]{1,16})?(?:\\s*\\[[^\\]\\r\\n]{1,32}\\])?\\s*[:>\u00bb]\\s*(.+)$");
+    // Global chat forms: "[tag] <flairAlex> hello" and "[tag] Alex [tag]: hello".
+    private static final Pattern GLOBAL_AUTHOR=Pattern.compile(
+        "^(?:\\[[^\\]\\r\\n]{1,32}\\]\\s*)*"
+        +"(?:<[^\\w\\s\\[\\]<>:]{0,8}([A-Za-z0-9_]{1,16})(?:[^\\w\\s\\[\\]<>:]{0,8})?(?: [A-Za-z0-9_]{1,16})?>\\s*:?"
+        +"|[^\\w\\s\\[\\]<>:]{0,8}([A-Za-z0-9_]{1,16})(?:[^\\w\\s\\[\\]<>:]{0,8})?(?: [A-Za-z0-9_]{1,16})?(?:\\s*\\[[^\\]\\r\\n]{1,32}\\])?\\s*[:>\\u00bb])"
+        +"\\s*\\S.*$");
     static final class Route {
         final String key,name;final boolean outgoing;
         Route(String key,String name,boolean outgoing){this.key=key;this.name=name;this.outgoing=outgoing;}
@@ -54,6 +60,19 @@ final class ChatRules {
      */
     static boolean welcomeEnd(String plainLine){
         return plainLine!=null&&plainLine.trim().matches("[-=*_~]{3,}");
+    }
+    /** The player who wrote this incoming chat line, or null for server lines and outgoing PM echoes. */
+    static String author(String formatted){
+        if(formatted==null||formatted.length()>1024)return null;
+        String text=plain(formatted).trim();
+        Matcher pm=PM.matcher(privateText(formatted));
+        if(pm.matches()&&privatePrefix(privateText(formatted)))
+            return pm.group(1).equalsIgnoreCase("From")?pm.group(2):null;
+        Matcher group=GROUP.matcher(text);
+        if(group.matches())return group.group(2);
+        Matcher global=GLOBAL_AUTHOR.matcher(text);
+        if(global.matches())return global.group(1)!=null?global.group(1):global.group(2);
+        return null;
     }
     static boolean authoredBy(String formatted,String player){
         Route r=classify(formatted);if(r.outgoing)return true;

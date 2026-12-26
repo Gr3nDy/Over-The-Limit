@@ -302,7 +302,7 @@ final class VoteScreen extends GuiScreen {
     }
 
     /** Same open path vanilla click events use (java.awt.Desktop#browse). */
-    private static void openURL(String url){
+    static void openURL(String url){
         try{
             if(java.awt.Desktop.isDesktopSupported())java.awt.Desktop.getDesktop().browse(new java.net.URI(url));
         }catch(Exception ignored){}

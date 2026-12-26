@@ -48,6 +48,7 @@ final class TeamBubbles {
         ensureWorld();
         if(MinecraftAccess.get().theWorld==null)return;
         String formatted=message.getFormattedText();
+        if(UtilitySettings.isIgnored(ChatRules.author(formatted)))return;
         if(ServerScope.active()&&!ChatRules.playerMessage(formatted)){
             String text=ChatRules.plain(formatted).trim();
             String query=text.startsWith("Playing ")?MapPreview.serverQuery(text):null;

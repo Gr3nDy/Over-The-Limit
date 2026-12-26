@@ -173,6 +173,91 @@ public class UtilitySettingsProfileTest {
         assertTrue(defaults.get("team_bar_objectives").getAsBoolean());
         assertEquals("Default",defaults.get("profile").getAsString());
     }
+    @Test public void ignoredPlayersPersistGloballyAreDedupedAndResetKeepsThem(){
+        java.util.List<String> before=UtilitySettings.ignoredPlayerList();
+        java.util.List<String> beforeLiterals=new java.util.ArrayList<>(UtilitySettings.ignoredPlayers);
+        java.util.Map<String,String> beforeIds=new java.util.LinkedHashMap<>(UtilitySettings.ignoredIds);
+        try{
+            UtilitySettings.ignoredIds.clear();UtilitySettings.refreshIgnoredLower();
+            com.google.gson.JsonObject settings=new com.google.gson.JsonObject();
+            com.google.gson.JsonArray ignore=new com.google.gson.JsonArray();
+            ignore.add(new com.google.gson.JsonPrimitive("Alex"));ignore.add(new com.google.gson.JsonPrimitive("alex"));ignore.add(new com.google.gson.JsonPrimitive("bad name"));ignore.add(new com.google.gson.JsonPrimitive("Bob_2"));
+            settings.add("ignored_players",ignore);
+            UtilitySettings.read(settings);
+            org.junit.Assert.assertTrue(UtilitySettings.isIgnored("ALEX"));
+            org.junit.Assert.assertTrue(UtilitySettings.isIgnored("bob_2"));
+            org.junit.Assert.assertFalse(UtilitySettings.isIgnored("Steve"));
+            org.junit.Assert.assertEquals(2,UtilitySettings.ignoredPlayerList().size());
+            assertTrue(UtilitySettings.snapshot().getAsJsonArray("ignored_players").size()==2);
+            assertFalse(UtilitySettings.profileSnapshot().has("ignored_players"));
+            assertFalse(UtilitySettings.addIgnored("ALEX"));
+            assertFalse(UtilitySettings.addIgnored("bad name"));
+            assertTrue(UtilitySettings.addIgnored("Steve"));
+            assertTrue(UtilitySettings.removeIgnored("alex"));
+            assertFalse(UtilitySettings.removeIgnored("alex"));
+            assertFalse(UtilitySettings.isIgnored("Alex"));
+            // Global list survives a profile default reset.
+            UtilitySettings.resetDefaults();
+            org.junit.Assert.assertTrue(UtilitySettings.isIgnored("Steve"));
+            org.junit.Assert.assertTrue(UtilitySettings.isIgnored("Bob_2"));
+        }finally{
+            UtilitySettings.ignoredPlayers.clear();UtilitySettings.ignoredPlayers.addAll(beforeLiterals);
+            UtilitySettings.ignoredIds.clear();UtilitySettings.ignoredIds.putAll(beforeIds);
+            UtilitySettings.refreshIgnoredLower();
+        }
+    }
+    @Test public void ignoredIdsDedupeLoadUpdateUnignoreAndSurviveReset(){
+        String uuid="811c1b4c-e123-421d-b918-d8fed782c639",uuid2="60cf4bfd-6519-4e8c-a764-76f896f956fd";
+        java.util.List<String> beforeLiterals=new java.util.ArrayList<>(UtilitySettings.ignoredPlayers);
+        java.util.Map<String,String> beforeIds=new java.util.LinkedHashMap<>(UtilitySettings.ignoredIds);
+        try{
+            com.google.gson.JsonObject settings=new com.google.gson.JsonObject();
+            com.google.gson.JsonArray ignore=new com.google.gson.JsonArray();
+            ignore.add(new com.google.gson.JsonPrimitive("oldname"));ignore.add(new com.google.gson.JsonPrimitive("Alex"));
+            settings.add("ignored_players",ignore);
+            com.google.gson.JsonObject ids=new com.google.gson.JsonObject();
+            ids.addProperty(uuid.toUpperCase(java.util.Locale.ROOT),"OldName");
+            ids.addProperty("not-a-uuid","Ghost");
+            settings.add("ignored_ids",ids);
+            UtilitySettings.read(settings);
+            assertTrue(UtilitySettings.isIgnored("oldname"));
+            assertTrue(UtilitySettings.isIgnored("ALEX"));
+            assertEquals(2,UtilitySettings.ignoredCount());
+            assertNull(UtilitySettings.ignoredLiteral("OldName"));
+            assertTrue(UtilitySettings.snapshot().getAsJsonObject("ignored_ids").has(uuid));
+            assertFalse(UtilitySettings.profileSnapshot().has("ignored_ids"));
+            // Rename updates the matched name without losing the ignore.
+            assertTrue(UtilitySettings.updateIgnoredIdName(uuid,"Renamed"));
+            assertTrue(UtilitySettings.isIgnored("renamed"));
+            assertFalse(UtilitySettings.isIgnored("OldName"));
+            assertTrue(UtilitySettings.removeIgnored("RENAMED"));
+            assertFalse(UtilitySettings.isIgnored("renamed"));
+            // Ignoring a literal and then seeing the account online upgrades it to the UUID entry.
+            assertTrue(UtilitySettings.addIgnored("OfflineGuy"));
+            assertEquals(2,UtilitySettings.ignoredCount());
+            assertTrue(UtilitySettings.addIgnoredId(uuid2,"OfflineGuy"));
+            assertNull(UtilitySettings.ignoredLiteral("OfflineGuy"));
+            assertEquals(uuid2,UtilitySettings.ignoredIdForName("OfflineGuy"));
+            assertEquals(2,UtilitySettings.ignoredCount());
+            // Changing the same UUID to its new name keeps one entry.
+            assertTrue(UtilitySettings.updateIgnoredIdName(uuid2,"FreshName"));
+            assertTrue(UtilitySettings.isIgnored("FreshName"));
+            assertFalse(UtilitySettings.isIgnored("OfflineGuy"));
+            // The global account list survives a profile reset in both directions.
+            UtilitySettings.resetDefaults();
+            assertTrue(UtilitySettings.isIgnored("FreshName"));
+            assertTrue(UtilitySettings.isIgnored("Alex"));
+            // Combined cap applies to both lists, not to each separately.
+            UtilitySettings.ignoredPlayers.clear();UtilitySettings.ignoredIds.clear();
+            for(int i=0;i<UtilitySettings.MAX_IGNORED;i++)UtilitySettings.ignoredPlayers.add("P"+i);
+            UtilitySettings.refreshIgnoredLower();
+            assertFalse(UtilitySettings.addIgnoredId(uuid,"OverCap"));
+        }finally{
+            UtilitySettings.ignoredPlayers.clear();UtilitySettings.ignoredPlayers.addAll(beforeLiterals);
+            UtilitySettings.ignoredIds.clear();UtilitySettings.ignoredIds.putAll(beforeIds);
+            UtilitySettings.refreshIgnoredLower();
+        }
+    }
     @Test public void shippedDefaultProfileMatchesRequestedJson()throws Exception{
         JsonObject expected=new JsonParser().parse(new InputStreamReader(
             getClass().getResourceAsStream("/default-profile.json"),StandardCharsets.UTF_8)).getAsJsonObject();

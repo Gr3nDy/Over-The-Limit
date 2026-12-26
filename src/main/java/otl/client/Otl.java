@@ -19,9 +19,9 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraft.client.resources.*;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid="otl",name="Over The Limit",version="0.12.5",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
+@Mod(modid="otl",name="Over The Limit",version="0.12.6",clientSideOnly=true,acceptedMinecraftVersions="[1.8.9]",acceptableRemoteVersions="*")
 public final class Otl {
-    static final String VERSION="0.12.5";
+    static final String VERSION="0.12.6";
     /** Registered in preinit so the version is readable even if a later mod hook fails. */
     static final CommandBase VERSION_COMMAND=new CommandBase(){
         public String getCommandName(){return "otl";}
@@ -53,6 +53,9 @@ public final class Otl {
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(RainDrops.COMMAND);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(SkateboardSkins.COMMAND);
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(PlayerStats.COMMAND);
+        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(IgnoredChat.IGNORE);
+        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(IgnoredChat.UNIGNORE);
+        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(IgnoredChat.LIST);
     }
     static Otl INSTANCE;
     /** Every feature listener; the master switch registers or removes this whole list. */
@@ -98,6 +101,7 @@ public final class Otl {
         ClientRegistry.registerKeyBinding(minimapZoom);
         ClientRegistry.registerKeyBinding(skateboard);
         feature(ReliableChat.INSTANCE);
+        feature(IgnoredChat.INSTANCE);
         feature(KillFeed.INSTANCE);
         feature(KillConfirm.INSTANCE);
         feature(BowOptimizer.INSTANCE);

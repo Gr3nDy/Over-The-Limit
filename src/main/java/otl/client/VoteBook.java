@@ -134,7 +134,8 @@ final class VoteBook {
         if(mc.thePlayer==null)return false;
         List<Card> picks=autoVoteCards(book);
         if(picks.isEmpty())return false;
-        if(TeamBar.observing(mc)&&observerAfk){noticeAfk(mc);return false;}
+        boolean observing=TeamBar.observing(mc);
+        if(observing&&observerAfk){noticeAfk(mc);return false;}
         for(Card card:picks){
             mc.thePlayer.sendChatMessage(card.click.startsWith("/")?card.click:"/"+card.click);
             card.voted=true;
@@ -143,11 +144,16 @@ final class VoteBook {
         System.out.println("OTL: auto voted for "+picks.size()+" map(s)");
         lastUpdate=System.nanoTime();
         autoVoted=true;
-        if(UtilitySettings.autoUnvote){
+        if(shouldAutoUnvote(UtilitySettings.autoUnvote,observing)){
             unvoteCards.addAll(picks);
             unvoteAt=System.nanoTime()+UtilitySettings.autoUnvoteDelay*1000000L;
         }
         return true;
+    }
+
+    /** Observers always take their autovotes back; playing keeps the Unvote after voting option. */
+    static boolean shouldAutoUnvote(boolean setting,boolean observing){
+        return setting||observing;
     }
 
     /**

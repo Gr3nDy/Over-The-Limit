@@ -153,6 +153,57 @@ public class ChatRulesTest {
         assertFalse(ChatRules.commandNotice("<Alex>: Unknown command"));
         assertFalse(ChatRules.commandNotice("(Obs) Alex: Changed your chat setting"));
     }
+    @Test public void chatAuthorIsFoundForIgnoreFiltering(){
+        assertEquals("Alex",ChatRules.author("\u00a7f<Alex>: hello"));
+        assertEquals("Alex",ChatRules.author("<*Alex> hello"));
+        assertEquals("Alex",ChatRules.author("[Member] <Alex> hello"));
+        assertEquals("Alex",ChatRules.author("(Blue) Alex: hello"));
+        assertEquals("Alex",ChatRules.author("\u00a7e(Party) \u00a7bAlex\u00a7f: hello"));
+        assertEquals("Alex",ChatRules.author("From: \u00a7bAlex\u00a7r hello"));
+        assertEquals("Alex",ChatRules.author("Alex: hello"));
+        assertEquals("Alex",ChatRules.author("[VIP] Alex: hello"));
+        assertEquals("Alex",ChatRules.author("(Blue) [VIP] Alex [MOD]: hello"));
+        assertEquals("Flamiix",ChatRules.author("\u00a7b(Obs) \u00a7f*Flamiix\u00a7f: hello"));
+        assertNull(ChatRules.author("To: \u00a7bAlex\u00a7r: hello"));
+        assertNull(ChatRules.author("Blue wins!"));
+        assertNull(ChatRules.author("Match starts in 10 seconds"));
+        assertNull(ChatRules.author("Announcement (Blue): game starts"));
+        assertNull(ChatRules.author(null));
+    }
+    private static net.minecraftforge.client.event.ClientChatReceivedEvent chatEvent(byte type,String text){
+        return new net.minecraftforge.client.event.ClientChatReceivedEvent(type,new net.minecraft.util.ChatComponentText(text)){
+            @Override public boolean isCancelable(){return true;}
+        };
+    }
+    @Test public void ignoreFilterCancelsOnlyIgnoredPlayerChat(){
+        java.util.List<String> before=UtilitySettings.ignoredPlayerList();
+        try{
+            com.google.gson.JsonObject settings=new com.google.gson.JsonObject();
+            com.google.gson.JsonArray ignore=new com.google.gson.JsonArray();
+            ignore.add(new com.google.gson.JsonPrimitive("Alex"));
+            settings.add("ignored_players",ignore);
+            UtilitySettings.read(settings);
+            net.minecraftforge.client.event.ClientChatReceivedEvent player=chatEvent((byte)0,"\u00a7f<Alex>: hello");
+            IgnoredChat.INSTANCE.chat(player);
+            assertTrue(player.isCanceled());
+            net.minecraftforge.client.event.ClientChatReceivedEvent other=chatEvent((byte)0,"\u00a7f<Steve>: hello");
+            IgnoredChat.INSTANCE.chat(other);
+            assertFalse(other.isCanceled());
+            net.minecraftforge.client.event.ClientChatReceivedEvent server=chatEvent((byte)0,"Match starts in 10 seconds");
+            IgnoredChat.INSTANCE.chat(server);
+            assertFalse(server.isCanceled());
+            net.minecraftforge.client.event.ClientChatReceivedEvent outgoing=chatEvent((byte)0,"To: Alex: hello");
+            IgnoredChat.INSTANCE.chat(outgoing);
+            assertFalse(outgoing.isCanceled());
+            net.minecraftforge.client.event.ClientChatReceivedEvent actionBar=chatEvent((byte)2,"<Alex>: hello");
+            IgnoredChat.INSTANCE.chat(actionBar);
+            assertFalse(actionBar.isCanceled());
+        }finally{
+            UtilitySettings.ignoredPlayers.clear();
+            for(String name:before)UtilitySettings.ignoredPlayers.add(name);
+            UtilitySettings.refreshIgnoredLower();
+        }
+    }
     /** PM tabs are no longer capped at three visible; the strip scrolls instead. */
     @Test public void pmTabsAreNotCappedAtThree(){
         ReliableChat.Session session=new ReliableChat.Session("testhost");
