@@ -37,10 +37,11 @@ import org.lwjgl.input.Mouse;
 /** Client-side "Stats" player head in the observer hotbar; nothing is sent to the server. */
 final class ObserverStatsItem {
     static final ObserverStatsItem INSTANCE=new ObserverStatsItem();
-    /** Slot 8 on the hotbar (0-based inventory index 7). */
-    static final int SLOT=7;
+    /** Slot 5 on the hotbar (0-based inventory index 4). */
+    static final int SLOT=4;
     static final int INVENTORY=36;
-    static final String NAME="\u00a76\u00a7lStats";
+    static final String NAME="\u00a7cPlayer Stats";
+    private static final String HEAD_TAG="OTLStatsHead";
     static final String LORE="\u00a77Click to open player's stats";
 
     private static final Map<UUID,Property> SKINS=new ConcurrentHashMap<>();
@@ -63,13 +64,13 @@ final class ObserverStatsItem {
         State(ItemStack fake){this.fake=fake;}
 
         private int locate(InventoryPlayer inv){
-            if(slot>=0&&slot<INVENTORY&&inv.mainInventory[slot]==fake)return slot;
-            for(int i=0;i<INVENTORY;i++)if(inv.mainInventory[i]==fake)return i;
+            if(slot>=0&&slot<INVENTORY&&isHead(inv.mainInventory[slot]))return slot;
+            for(int i=0;i<INVENTORY;i++)if(isHead(inv.mainInventory[i]))return i;
             return -1;
         }
 
         boolean grant(InventoryPlayer inv){
-            if(dropped||carried||slot>=0||inv.getItemStack()==fake||locate(inv)>=0)return false;
+            if(dropped||carried||slot>=0||isHead(inv.getItemStack())||locate(inv)>=0)return false;
             slot=SLOT;
             replaced=inv.mainInventory[slot];
             inv.mainInventory[slot]=fake;
@@ -78,13 +79,13 @@ final class ObserverStatsItem {
 
         void tick(InventoryPlayer inv){
             if(dropped||slot<0||fake==null)return;
-            if(inv.getItemStack()==fake){
+            if(isHead(inv.getItemStack())){
                 // Head is on the cursor: keep one copy only and never re-inject at the old slot.
                 if(slot>=0&&slot<INVENTORY){
                     ItemStack current=inv.mainInventory[slot];
-                    if(current!=null&&current!=fake){replaced=current;inv.mainInventory[slot]=null;}
+                    if(current!=null&&!isHead(current)){replaced=current;inv.mainInventory[slot]=null;}
                 }
-                for(int i=0;i<INVENTORY;i++)if(inv.mainInventory[i]==fake)inv.mainInventory[i]=null;
+                for(int i=0;i<INVENTORY;i++)if(isHead(inv.mainInventory[i]))inv.mainInventory[i]=null;
                 carried=true;
                 return;
             }
@@ -93,12 +94,13 @@ final class ObserverStatsItem {
                 if(at!=slot){
                     // A move that bypassed our handler landed the head elsewhere: follow it and
                     // put the hidden stack back where it came from.
-                    if(slot>=0&&slot<INVENTORY&&(inv.mainInventory[slot]==null||inv.mainInventory[slot]==fake))
+                    if(slot>=0&&slot<INVENTORY&&(inv.mainInventory[slot]==null||isHead(inv.mainInventory[slot])))
                         inv.mainInventory[slot]=replaced;
                     replaced=null;
                     slot=at;
                 }
-                for(int i=0;i<INVENTORY;i++)if(i!=at&&inv.mainInventory[i]==fake)inv.mainInventory[i]=null;
+                for(int i=0;i<INVENTORY;i++)if(i!=at&&isHead(inv.mainInventory[i]))inv.mainInventory[i]=null;
+                inv.mainInventory[at]=fake;
                 carried=false;
                 return;
             }
@@ -108,14 +110,14 @@ final class ObserverStatsItem {
                 dropped=true;
                 return;
             }
-            if(inv.mainInventory[slot]!=fake){
+            if(!isHead(inv.mainInventory[slot])){
                 replaced=inv.mainInventory[slot];
                 inv.mainInventory[slot]=fake;
             }
         }
 
         boolean pick(InventoryPlayer inv){
-            if(dropped||carried||slot<0||slot>=INVENTORY||inv.mainInventory[slot]!=fake||inv.getItemStack()!=null)return false;
+            if(dropped||carried||slot<0||slot>=INVENTORY||!isHead(inv.mainInventory[slot])||inv.getItemStack()!=null)return false;
             inv.mainInventory[slot]=null;
             inv.setItemStack(fake);
             carried=true;
@@ -123,13 +125,13 @@ final class ObserverStatsItem {
         }
 
         boolean place(InventoryPlayer inv,int target){
-            if(dropped||!carried||target<0||target>=INVENTORY||inv.getItemStack()!=fake)return false;
+            if(dropped||!carried||target<0||target>=INVENTORY||!isHead(inv.getItemStack()))return false;
             if(target!=slot){
                 if(inv.mainInventory[target]!=null)return false;
                 inv.mainInventory[slot]=replaced;
                 replaced=null;
                 slot=target;
-            }else if(inv.mainInventory[slot]!=null&&inv.mainInventory[slot]!=fake){
+            }else if(inv.mainInventory[slot]!=null&&!isHead(inv.mainInventory[slot])){
                 replaced=inv.mainInventory[slot];
             }
             inv.mainInventory[slot]=fake;
@@ -140,7 +142,7 @@ final class ObserverStatsItem {
 
         boolean move(InventoryPlayer inv,int target){
             if(dropped||carried||slot<0||slot>=INVENTORY||target<0||target>=INVENTORY||target==slot)return false;
-            if(inv.mainInventory[slot]!=fake||inv.mainInventory[target]!=null)return false;
+            if(!isHead(inv.mainInventory[slot])||inv.mainInventory[target]!=null)return false;
             inv.mainInventory[slot]=replaced;
             replaced=null;
             slot=target;
@@ -149,7 +151,7 @@ final class ObserverStatsItem {
         }
 
         boolean quickMove(InventoryPlayer inv){
-            if(dropped||carried||slot<0||slot>=INVENTORY||inv.mainInventory[slot]!=fake)return false;
+            if(dropped||carried||slot<0||slot>=INVENTORY||!isHead(inv.mainInventory[slot]))return false;
             int start=slot<9?9:0,end=slot<9?INVENTORY:9;
             for(int i=start;i<end;i++)if(inv.mainInventory[i]==null)return move(inv,i);
             return false;
@@ -169,26 +171,22 @@ final class ObserverStatsItem {
 
         void refresh(InventoryPlayer inv,ItemStack next){
             if(next==fake)return;
-            if(carried){
-                if(inv.getItemStack()==fake)inv.setItemStack(next);
-            }else if(slot>=0&&slot<INVENTORY&&inv.mainInventory[slot]==fake){
-                inv.mainInventory[slot]=next;
-            }
-            for(int i=0;i<INVENTORY;i++)if(inv.mainInventory[i]==fake)inv.mainInventory[i]=next;
+            if(isHead(inv.getItemStack()))inv.setItemStack(next);
+            for(int i=0;i<INVENTORY;i++)if(isHead(inv.mainInventory[i]))inv.mainInventory[i]=next;
             fake=next;
         }
 
         void restore(InventoryPlayer inv){
             if(slot>=0&&slot<INVENTORY){
                 if(carried){
-                    if(inv.getItemStack()==fake)inv.setItemStack(null);
-                    if(inv.mainInventory[slot]==null||inv.mainInventory[slot]==fake)inv.mainInventory[slot]=replaced;
-                }else if(inv.mainInventory[slot]==fake){
+                    if(isHead(inv.getItemStack()))inv.setItemStack(null);
+                    if(inv.mainInventory[slot]==null||isHead(inv.mainInventory[slot]))inv.mainInventory[slot]=replaced;
+                }else if(isHead(inv.mainInventory[slot])){
                     inv.mainInventory[slot]=replaced;
                 }
-            }else if(inv.getItemStack()==fake)inv.setItemStack(null);
-            for(int i=0;i<INVENTORY;i++)if(inv.mainInventory[i]==fake)inv.mainInventory[i]=null;
-            if(inv.getItemStack()==fake)inv.setItemStack(null);
+            }else if(isHead(inv.getItemStack()))inv.setItemStack(null);
+            for(int i=0;i<INVENTORY;i++)if(isHead(inv.mainInventory[i]))inv.mainInventory[i]=null;
+            if(isHead(inv.getItemStack()))inv.setItemStack(null);
             replaced=null;
             slot=-1;
             carried=false;
@@ -225,7 +223,7 @@ final class ObserverStatsItem {
         state.tick(inv);
         if(pending){
             pending=false;
-            if(mc.currentScreen==null&&mc.thePlayer.getHeldItem()==state.fake)
+            if(mc.currentScreen==null&&isHead(mc.thePlayer.getHeldItem()))
                 mc.displayGuiScreen(new PlayerStatsScreen(name));
         }
     }
@@ -250,7 +248,7 @@ final class ObserverStatsItem {
 
     @SubscribeEvent public void interact(PlayerInteractEvent event){
         Minecraft mc=MinecraftAccess.get();
-        boolean holding=state!=null&&state.fake!=null&&event.entityPlayer.getHeldItem()==state.fake;
+        boolean holding=state!=null&&state.fake!=null&&isHead(event.entityPlayer.getHeldItem());
         if(!shouldOpen(event.action,event.world.isRemote,event.entityPlayer==mc.thePlayer,holding))return;
         event.setCanceled(true);
         pending=true;
@@ -262,7 +260,7 @@ final class ObserverStatsItem {
         if((button!=0&&button!=1)||!Mouse.getEventButtonState())return;
         Minecraft mc=MinecraftAccess.get();
         if(!mc.inGameHasFocus||mc.currentScreen!=null||mc.thePlayer==null||state==null||state.fake==null
-            ||mc.thePlayer.getHeldItem()!=state.fake)return;
+            ||!isHead(mc.thePlayer.getHeldItem()))return;
         KeyBinding binding=button==0?mc.gameSettings.keyBindAttack:mc.gameSettings.keyBindUseItem;
         KeyBinding.setKeyBindState(binding.getKeyCode(),false);
         binding.isPressed();
@@ -286,14 +284,14 @@ final class ObserverStatsItem {
         int my=sr.getScaledHeight()-Mouse.getEventY()*sr.getScaledHeight()/mc.displayHeight-1;
         Slot hover=slotAt(gui,mx,my);
         int target=playerIndex(hover,inv);
-        boolean cursorFake=inv.getItemStack()==s.fake;
-        boolean slotFake=target>=0&&inv.mainInventory[target]==s.fake;
+        boolean cursorFake=isHead(inv.getItemStack());
+        boolean slotFake=target>=0&&isHead(inv.mainInventory[target]);
         if(!cursorFake&&!slotFake)return;
         event.setCanceled(true);
         clearDoubleClick(gui);
         s.tick(inv);
         if(!press||button>1)return;
-        if(cursorFake){
+        if(isHead(inv.getItemStack())){
             if(hover==null){
                 if(outside(gui,mx,my))s.drop(inv);
                 return;
@@ -314,13 +312,15 @@ final class ObserverStatsItem {
         Minecraft mc=MinecraftAccess.get();
         if(mc.thePlayer==null||mc.thePlayer.inventory==null)return;
         InventoryPlayer inv=mc.thePlayer.inventory;
-        boolean cursorFake=inv.getItemStack()==s.fake;
+        boolean cursorFake=isHead(inv.getItemStack());
         Slot hover;
         try{hover=(Slot)theSlot.get(event.gui);}catch(Exception ex){fieldsFailed=true;return;}
         int index=playerIndex(hover,inv);
-        boolean slotFake=index>=0&&inv.mainInventory[index]==s.fake;
+        boolean slotFake=index>=0&&isHead(inv.mainInventory[index]);
         if(!cursorFake&&!slotFake)return;
         s.tick(inv);
+        cursorFake=isHead(inv.getItemStack());
+        slotFake=index>=0&&isHead(inv.mainInventory[index]);
         int key=Keyboard.getEventKey();
         if(key==mc.gameSettings.keyBindDrop.getKeyCode()){
             event.setCanceled(true);
@@ -348,7 +348,13 @@ final class ObserverStatsItem {
         NBTTagList lore=new NBTTagList();
         lore.appendTag(new NBTTagString(LORE));
         stack.getTagCompound().getCompoundTag("display").setTag("Lore",lore);
+        stack.getTagCompound().setBoolean(HEAD_TAG,true);
         return stack;
+    }
+
+    /** Vanilla swaps and shift-clicks can copy a stack, so the hidden tag identifies the head even after a copy. */
+    static boolean isHead(ItemStack stack){
+        return stack!=null&&stack.hasTagCompound()&&stack.getTagCompound().getBoolean(HEAD_TAG);
     }
 
     static NBTTagCompound skullTag(GameProfile profile){

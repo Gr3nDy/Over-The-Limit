@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.12.9
+
+- Observer "Player Stats" player head now sits in hotbar slot 5 and has the red name "Player Stats", with the same skin, lore, clicks and client-side moving and dropping.
+- Fixed the observer Player Stats head sometimes leaving a second copy behind when moved: copies made by vanilla inventory swaps or shift-clicks are now cleaned up, so only one head exists.
+
 ## v0.12.8
 
 - New observer "Stats" player head in hotbar slot 8 while observing: gold bold name, the player's own skin and the lore "Click to open player's stats". Left-click or right-click opens `/stats`. It behaves like a normal item client-side: you can pick it up, move it around the inventory and hotbar, swap it with hotbar keys and quick-move it; dropping it removes it until you leave and re-enter observer mode or rejoin. Moving the head always keeps exactly one copy, so it no longer duplicates in hotbar slot 8.
